@@ -54,6 +54,7 @@ final class Engine {
 
   private volatile long busySince;
   private volatile boolean reading;
+  private volatile String app = "";
 
   private final Object scrollLock = new Object();
   private int scrolls;
@@ -591,7 +592,13 @@ final class Engine {
     return current;
   }
 
+  /** The app in which the reader is. */
+  String app() {
+    return app;
+  }
+
   private void remember(AccessibilityNodeInfo item) {
+    app = String.valueOf(item.getPackageName());
     current = item;
     currentChanges = changes;
     currentState = Nodes.state(service, item);
@@ -694,6 +701,12 @@ final class Engine {
       // A list may have got its rows after Android has looked at it.
       forgetScreenSlowly();
       found = Order.next(from, forward, filter);
+      AccessibilityNodeInfo root =
+          found == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.O ? root() : null;
+      if (root != null) {
+        found = Order.nextFromTop(root, from, forward, filter);
+        Log.i("TalkAccessSpeed", "order: from the top " + (found != null));
+      }
     }
     if (found != null) {
       showWhole(found);
@@ -1022,6 +1035,10 @@ final class Engine {
     }
     // The app tells the new value a moment later, and onChanged says it.
     handler.postDelayed(() -> guard(this::sayNewState), 100);
+  }
+
+  void page(boolean forward) {
+    page(here(), forward);
   }
 
   /** Moves the list by one page and goes to its first item. */

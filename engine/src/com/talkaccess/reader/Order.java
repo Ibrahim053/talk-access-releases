@@ -37,6 +37,41 @@ final class Order {
     return null;
   }
 
+  /**
+   * The same, but from the top of the screen down to the item. Old phones sometimes do not know the
+   * way from a row back to its list, and then the short way ends too early.
+   */
+  static AccessibilityNodeInfo nextFromTop(
+      AccessibilityNodeInfo root, AccessibilityNodeInfo from, boolean forward,
+      Nodes.Filter filter) {
+    parentOfChildren = null;
+    AccessibilityNodeInfo before = null;
+    boolean passed = false;
+    List<AccessibilityNodeInfo> open = new ArrayList<>();
+    open.add(root);
+    for (int steps = 0; !open.isEmpty() && steps < MAX_STEPS; steps++) {
+      AccessibilityNodeInfo node = open.remove(open.size() - 1);
+      if (node.equals(from)) {
+        if (!forward) {
+          return before;
+        }
+        passed = true;
+      } else if ((passed || !forward) && filter.accepts(node)) {
+        if (passed) {
+          return node;
+        }
+        before = node;
+      }
+      if (canEnter(node)) {
+        List<AccessibilityNodeInfo> inside = children(node);
+        for (int i = inside.size() - 1; i >= 0; i--) {
+          open.add(inside.get(i));
+        }
+      }
+    }
+    return null;
+  }
+
   /** The first or the last item inside. */
   static AccessibilityNodeInfo edge(AccessibilityNodeInfo root, boolean first, Nodes.Filter filter) {
     if (first) {
