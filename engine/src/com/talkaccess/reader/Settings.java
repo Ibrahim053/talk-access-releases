@@ -17,6 +17,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String ECHO = "echo";
   static final String NOTIFICATIONS = "notifications";
 
+  static final String AUTO_UPDATE = "auto_update";
+
   static final int ECHO_LETTERS = 0;
   static final int ECHO_WORDS = 1;
   static final int ECHO_BOTH = 2;
@@ -33,6 +35,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile int movement;
   volatile int echo;
   volatile boolean notifications;
+  volatile boolean autoUpdate;
   volatile boolean sounds;
   volatile String voice;
 
@@ -55,6 +58,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     movement = stored.getInt(MOVEMENT, RIGHT_IS_NEXT);
     echo = stored.getInt(ECHO, ECHO_LETTERS);
     notifications = stored.getBoolean(NOTIFICATIONS, true);
+    autoUpdate = stored.getBoolean(AUTO_UPDATE, true);
     sounds = stored.getBoolean(SOUNDS, true);
     voice = stored.getString(VOICE, "");
   }

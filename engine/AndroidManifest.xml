@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.talkaccess.reader">
   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <queries>
     <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
   </queries>
   <application android:label="@string/app_name" android:icon="@drawable/icon"
       android:allowBackup="false" android:supportsRtl="true" android:directBootAware="true"
+      android:networkSecurityConfig="@xml/network"
       android:defaultToDeviceProtectedStorage="true"
       android:theme="@android:style/Theme.DeviceDefault">
     <activity android:name=".MainActivity" android:exported="true">
@@ -21,5 +25,6 @@
       </intent-filter>
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/reader" />
     </service>
+    <receiver android:name=".UpdateResult" android:exported="false" />
   </application>
 </manifest>

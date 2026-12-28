@@ -117,6 +117,18 @@
   <string name="time_battery">الوقت والبطارية</string>
   <string name="settings">إعدادات توك اكسس</string>
   <string name="unlock_first">افتح قفل الجوال أول</string>
+  <string name="update_check">البحث عن تحديث. نسختك %1$d</string>
+  <string name="update_checking">أبحث عن تحديث</string>
+  <string name="update_none">عندك آخر نسخة، %1$d</string>
+  <string name="update_found">فيه نسخة جديدة، %1$d. اضغط لتنزيلها وتثبيتها</string>
+  <string name="update_new">فيه نسخة جديدة من توك اكسس، %1$d. ثبتها من إعدادات توك اكسس</string>
+  <string name="update_loading">ينزل التحديث، %1$d بالمية</string>
+  <string name="update_allow">التحديث نزل. اضغط للسماح لتوك اكسس بالتثبيت، ثم ارجع واضغط مرة ثانية</string>
+  <string name="update_installing">يتثبت التحديث. القارئ يسكت لحظات ويرجع لحاله</string>
+  <string name="update_confirm">اضغط لتأكيد التثبيت</string>
+  <string name="update_failed">ما نجح التحديث: %1$s. اضغط للمحاولة مرة ثانية</string>
+  <string name="update_auto_on">البحث عن تحديث كل يوم شغال</string>
+  <string name="update_auto_off">البحث عن تحديث كل يوم طافي</string>
   <string-array name="gestures">
     <item>اسحب لفوق أو لتحت: التنقل حسب إعداد الدوّار</item>
     <item>اسحب بأربع أصابع لليسار، أو بإصبع لليمين ثم لتحت: إعداد الدوّار التالي</item>

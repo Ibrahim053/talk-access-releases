@@ -24,6 +24,8 @@ import java.util.Date;
 public final class ReaderService extends AccessibilityService {
 
   private static final long STUCK_MS = 1500;
+  private static final long UPDATE_FIRST_MS = 60_000;
+  private static final long UPDATE_EVERY_MS = 24L * 60 * 60 * 1000;
 
   static volatile boolean running;
 
@@ -59,6 +61,22 @@ public final class ReaderService extends AccessibilityService {
         }
       };
 
+  private final Runnable lookForUpdate = this::lookForUpdate;
+
+  private void lookForUpdate() {
+    main.removeCallbacks(lookForUpdate);
+    main.postDelayed(lookForUpdate, UPDATE_EVERY_MS);
+    Updater updater = Updater.get(this);
+    if (settings.autoUpdate) {
+      updater.checkQuietly(
+          () -> {
+            if (speaker != null) {
+              speaker.say(getString(R.string.update_new, updater.build()), false);
+            }
+          });
+    }
+  }
+
   @Override
   protected void onServiceConnected() {
     Errors.watch(this);
@@ -81,6 +99,8 @@ public final class ReaderService extends AccessibilityService {
       registerReceiver(screen, filter);
     }
     running = true;
+    main.removeCallbacks(lookForUpdate);
+    main.postDelayed(lookForUpdate, UPDATE_FIRST_MS);
     speaker.say(getString(R.string.welcome), true);
   }
 
@@ -91,6 +111,7 @@ public final class ReaderService extends AccessibilityService {
     }
     // Leaves the voice a moment to say it.
     menu.close();
+    main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
     speaker = null;
     if (engine != null) {

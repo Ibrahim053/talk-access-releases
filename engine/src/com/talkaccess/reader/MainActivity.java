@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
   private LinearLayout content;
   private Button status;
   private Button restricted;
+  private Button update;
 
   @Override
   protected void onCreate(Bundle state) {
@@ -105,6 +106,23 @@ public final class MainActivity extends Activity {
           notifications.setText(on ? R.string.notifications_on : R.string.notifications_off);
         });
 
+    update = addButton("", this::pressUpdate);
+    Button autoUpdate = addButton("", null);
+    autoUpdate.setText(settings.autoUpdate ? R.string.update_auto_on : R.string.update_auto_off);
+    autoUpdate.setOnClickListener(
+        view -> {
+          boolean on = !settings.autoUpdate;
+          settings.stored.edit().putBoolean(Settings.AUTO_UPDATE, on).apply();
+          autoUpdate.setText(on ? R.string.update_auto_on : R.string.update_auto_off);
+        });
+    Updater.get(this)
+        .listen(
+            stage -> {
+              String text = Updater.get(this).describe();
+              update.setText(text);
+              content.announceForAccessibility(text);
+            });
+
     addButton(getString(R.string.speed), this::showSpeed);
     addButton(getString(R.string.guide), this::showGuide);
     if (Errors.read(this) != null) {
@@ -115,6 +133,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onResume() {
     super.onResume();
+    update.setText(Updater.get(this).describe());
     status.setText(ReaderService.running ? R.string.status_on : R.string.status_off);
     boolean asked = !ReaderService.running && Build.VERSION.SDK_INT >= 33;
     restricted.setVisibility(asked ? Button.VISIBLE : Button.GONE);
@@ -122,6 +141,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
+    Updater.get(this).listen(null);
     if (test != null) {
       test.cancel();
     }
@@ -136,6 +156,19 @@ public final class MainActivity extends Activity {
         new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
             .putExtra(":settings:fragment_args_key", name)
             .putExtra(":settings:show_fragment_args", place));
+  }
+
+  private void pressUpdate() {
+    Updater updater = Updater.get(this);
+    if (updater.describe().equals(getString(R.string.update_allow)) && !updater.mayInstall()) {
+      // Only asked from Android 8 on, where this screen exists.
+      open(
+          new Intent(
+              "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+              Uri.fromParts("package", getPackageName(), null)));
+      return;
+    }
+    updater.next(this);
   }
 
   private void openDetails() {
