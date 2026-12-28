@@ -231,6 +231,18 @@
   <string name="gesture_runs">Extension %1$s</string>
   <string name="ext_no_action">Talk Access does not have this action yet</string>
   <string name="ta_ext_confirm">Install extensions: %1$d?</string>
+  <string name="ocr">Read text from pictures</string>
+  <string name="ocr_item">Read this item</string>
+  <string name="ocr_screen">Read the whole screen</string>
+  <string name="ocr_ask">This needs one download of %1$d megabytes. Then it works without the internet, and the pictures stay on your phone.</string>
+  <string name="ocr_yes">Download it</string>
+  <string name="ocr_loading">Loading, %1$d percent</string>
+  <string name="ocr_wait">Reading the picture</string>
+  <string name="ocr_failed">Reading failed: %1$s</string>
+  <string name="ocr_nothing">I found no text</string>
+  <string name="ocr_found">The text that I found. Press a line to touch its place</string>
+  <string name="ocr_secret">This app does not allow pictures of its screen</string>
+  <string name="ocr_old">This needs Android 11 or newer</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -268,6 +280,8 @@
     <item>Extensions</item>
     <item>Read from the top</item>
     <item>Previous setting of the rotor</item>
+    <item>Read the text in the picture of the item</item>
+    <item>Read the text in the picture of the screen</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">

@@ -231,6 +231,18 @@
   <string name="gesture_runs">إضافة %1$s</string>
   <string name="ext_no_action">هذا الأمر مو موجود في توك اكسس للحين</string>
   <string name="ta_ext_confirm">تثبيت إضافات، عددها %1$d؟</string>
+  <string name="ocr">قراءة النص من الصور</string>
+  <string name="ocr_item">قراءة هذا العنصر</string>
+  <string name="ocr_screen">قراءة الشاشة كلها</string>
+  <string name="ocr_ask">تحتاج تنزيل %1$d ميجا مرة وحدة فقط. بعدها تشتغل بدون إنترنت، والصور ما تطلع من جوالك.</string>
+  <string name="ocr_yes">تنزيل</string>
+  <string name="ocr_loading">ينزل، %1$d بالمية</string>
+  <string name="ocr_wait">أقرأ الصورة</string>
+  <string name="ocr_failed">ما نجحت القراءة: %1$s</string>
+  <string name="ocr_nothing">ما لقيت نص</string>
+  <string name="ocr_found">النص اللي لقيته. اضغط على سطر للمس مكانه</string>
+  <string name="ocr_secret">التطبيق هذا يمنع تصوير شاشته</string>
+  <string name="ocr_old">هذي تحتاج أندرويد 11 أو أحدث</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -268,6 +280,8 @@
     <item>الإضافات</item>
     <item>قراءة الشاشة من البداية</item>
     <item>إعداد الدوّار السابق</item>
+    <item>قراءة النص من صورة العنصر</item>
+    <item>قراءة النص من صورة الشاشة</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">

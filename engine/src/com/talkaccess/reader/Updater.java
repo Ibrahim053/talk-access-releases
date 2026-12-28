@@ -62,7 +62,7 @@ final class Updater {
   /** The computer that runs the emulator. Only somebody with adb can write this setting. */
   private static final String TEST = "talk_access_test_update";
 
-  private static final String TEST_ADDRESS = "http://10.0.2.2:8765/releases.json";
+  static final String TEST_PLACE = "http://10.0.2.2:8765/";
 
   private static final String TAG_START = "build-";
   private static final int ATTEMPTS = 5;
@@ -86,7 +86,7 @@ final class Updater {
 
   private Updater(Context context) {
     this.context = context;
-    stored = context.getSharedPreferences("update", Context.MODE_PRIVATE);
+    stored = Store.settings(context, "update");
   }
 
   static synchronized Updater get(Context context) {
@@ -203,10 +203,16 @@ final class Updater {
         });
   }
 
+  static boolean isTest(Context context) {
+    return android.provider.Settings.Global.getInt(context.getContentResolver(), TEST, 0) == 1;
+  }
+
+  interface Percent {
+    void onPercent(int percent);
+  }
+
   private JSONObject findBest() throws IOException, JSONException {
-    boolean test =
-        android.provider.Settings.Global.getInt(context.getContentResolver(), TEST, 0) == 1;
-    JSONArray releases = new JSONArray(read(test ? TEST_ADDRESS : ADDRESS));
+    JSONArray releases = new JSONArray(read(isTest(context) ? TEST_PLACE + "releases.json" : ADDRESS));
     JSONObject best = null;
     for (int i = 0; i < releases.length(); i++) {
       JSONObject release = releases.getJSONObject(i);
@@ -265,7 +271,19 @@ final class Updater {
     }
     for (int attempt = 1; target.length() < length; attempt++) {
       try {
-        loadPart(from, target, length);
+        int[] told = new int[1];
+        loadPart(
+            from, target, length,
+            now -> {
+              if (now >= told[0] + 25 && now < 100) {
+                told[0] = now;
+                main.post(
+                    () -> {
+                      percent = now;
+                      set(Stage.LOADING);
+                    });
+              }
+            });
       } catch (IOException e) {
         if (attempt >= ATTEMPTS) {
           throw e;
@@ -285,7 +303,9 @@ final class Updater {
     return target;
   }
 
-  private void loadPart(String from, File target, long length) throws IOException {
+  /** Loads what is still missing of the file. */
+  static void loadPart(String from, File target, long length, Percent progress)
+      throws IOException {
     HttpURLConnection connection = open(from);
     long there = target.length();
     if (there > 0) {
@@ -301,19 +321,10 @@ final class Updater {
       try (InputStream input = connection.getInputStream();
           FileOutputStream output = new FileOutputStream(target, goesOn)) {
         byte[] buffer = new byte[16 * 1024];
-        int told = 0;
         for (int count = input.read(buffer); count >= 0; count = input.read(buffer)) {
           output.write(buffer, 0, count);
           written += count;
-          int now = (int) (written * 100 / Math.max(1, length));
-          if (now >= told + 25 && now < 100) {
-            told = now;
-            main.post(
-                () -> {
-                  percent = now;
-                  set(Stage.LOADING);
-                });
-          }
+          progress.onPercent((int) (written * 100 / Math.max(1, length)));
         }
       }
     } finally {
