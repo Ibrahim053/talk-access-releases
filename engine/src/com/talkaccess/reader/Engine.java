@@ -1,0 +1,1012 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.content.pm.PackageManager;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Process;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.LinkedHashMap;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * Follows the screen and moves on it. All of it runs on one thread of its own: an app that hangs
+ * can make this thread wait, but never the main thread, so Android does not close the reader.
+ */
+final class Engine {
+
+  private static final int FOCUS = AccessibilityNodeInfo.FOCUS_ACCESSIBILITY;
+  private static final long SCROLL_WAIT_MS = 500;
+  private static final long SCROLL_END_MS = 120;
+  private static final long NEW_WINDOW_MS = 250;
+  private static final long TYPING_MS = 200;
+  private static final long OWN_MOVE_MS = 600;
+
+  private final AccessibilityService service;
+  private final Speaker speaker;
+  private final Rotor rotor;
+  private final HandlerThread thread;
+  private final Handler handler;
+
+  /** Gestures come before the events that wait. */
+  private final Queue<Runnable> gestures = new ConcurrentLinkedQueue<>();
+
+  /** Counts the changes on the screen, to know whether the item must be read again. */
+  private volatile int changes;
+
+  private volatile long busySince;
+  private volatile boolean reading;
+
+  private final Object scrollLock = new Object();
+  private int scrolls;
+
+  private AccessibilityNodeInfo current;
+
+  /** Where the item is, to stay at the same place when the app takes the item away. */
+  private final Rect currentPlace = new Rect();
+
+  private int currentWindow = -1;
+
+  /** The last item of each window, to come back to it. */
+  private final LinkedHashMap<Integer, AccessibilityNodeInfo> lastItems = new LinkedHashMap<>();
+  private int currentChanges;
+  private String currentState = "";
+  private String windowTitle = "";
+  private long windowTime;
+  private int waits;
+  private long movedAt;
+  private long typedAt;
+  private long cursorAt;
+  private int typingWindow = -1;
+
+  /** For the lists that the user scrolls with two fingers. */
+  private volatile long touchAt;
+
+  private volatile int touches;
+  private int touchOfItem;
+  private AccessibilityNodeInfo touchedItem;
+
+  private volatile long gestureAt;
+  private volatile long ownScrollAt;
+  private volatile String place = "";
+
+  private AccessibilityNodeInfo touchedKey;
+  private boolean atEdge;
+  private String lastLive = "";
+
+  private final Runnable ahead = () -> guard(this::lookAhead);
+  private final Runnable tellPlace = () -> guard(this::sayPlace);
+  private final Runnable enterWindow = () -> guard(this::enterNewWindow);
+
+  Engine(AccessibilityService service, Speaker speaker) {
+    this.service = service;
+    this.speaker = speaker;
+    rotor = new Rotor(service, this, speaker);
+    thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
+    thread.start();
+    handler = new Handler(thread.getLooper());
+  }
+
+  void close() {
+    handler.removeCallbacksAndMessages(null);
+    thread.quit();
+  }
+
+  // ---------------------------------------------------------------- the thread
+
+  void onGesture(Runnable task) {
+    reading = false;
+    gestureAt = SystemClock.uptimeMillis();
+    gestures.add(task);
+    handler.postAtFrontOfQueue(() -> guard(null));
+  }
+
+  private void post(Runnable task) {
+    handler.post(() -> guard(task));
+  }
+
+  /** An error in one task ends only this task. The reader stays. */
+  private void guard(Runnable task) {
+    busySince = SystemClock.uptimeMillis();
+    try {
+      Runnable gesture;
+      while ((gesture = gestures.poll()) != null) {
+        busySince = SystemClock.uptimeMillis();
+        gesture.run();
+      }
+      if (task != null) {
+        task.run();
+      }
+    } catch (RuntimeException | StackOverflowError e) {
+      Errors.save(service, e, "skipped");
+    } finally {
+      busySince = 0;
+    }
+  }
+
+  /** True when an app lets the engine wait for a long time. */
+  boolean isStuck() {
+    long since = busySince;
+    return since != 0 && SystemClock.uptimeMillis() - since > 1200;
+  }
+
+  // ---------------------------------------------------------------- events, on the main thread
+
+  void onEvent(AccessibilityEvent event) {
+    switch (event.getEventType()) {
+      case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
+        changes++;
+        int types = event.getContentChangeTypes();
+        // Most changes are only about the structure. They cost nothing here.
+        if (types == AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED
+            || types == AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE) {
+          return;
+        }
+        break;
+      case AccessibilityEvent.TYPE_VIEW_SCROLLED:
+        changes++;
+        synchronized (scrollLock) {
+          scrolls++;
+          scrollLock.notifyAll();
+        }
+        onScrolled(event);
+        return;
+      case AccessibilityEvent.TYPE_TOUCH_INTERACTION_START:
+        reading = false;
+        touches++;
+        touchAt = SystemClock.uptimeMillis();
+        speaker.stop();
+        return;
+      case AccessibilityEvent.TYPE_TOUCH_INTERACTION_END:
+        touchAt = SystemClock.uptimeMillis();
+        return;
+      case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
+      case AccessibilityEvent.TYPE_WINDOWS_CHANGED:
+        changes++;
+        break;
+      case AccessibilityEvent.TYPE_VIEW_HOVER_ENTER:
+      case AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_END:
+      case AccessibilityEvent.TYPE_VIEW_CLICKED:
+      case AccessibilityEvent.TYPE_VIEW_FOCUSED:
+      case AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED:
+      case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED:
+      case AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED:
+      case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
+      case AccessibilityEvent.TYPE_ANNOUNCEMENT:
+        break;
+      default:
+        return;
+    }
+    // Android uses the event again after this call.
+    AccessibilityEvent copy = AccessibilityEvent.obtain(event);
+    post(() -> handle(copy));
+  }
+
+  private void sayPlace() {
+    speaker.say(place, true);
+  }
+
+  /** Says which rows are on the screen after the user moved a list with the fingers. */
+  private void onScrolled(AccessibilityEvent event) {
+    long now = SystemClock.uptimeMillis();
+    int first = event.getFromIndex();
+    int last = event.getToIndex();
+    int count = event.getItemCount();
+    if (now - touchAt > 2000 || now - gestureAt < 1500 || now - ownScrollAt < 1500
+        || first < 0 || last < first || last >= count) {
+      return;
+    }
+    place = service.getString(R.string.place, first + 1, last + 1, count);
+    handler.removeCallbacks(tellPlace);
+    handler.postDelayed(tellPlace, 350);
+  }
+
+  // ---------------------------------------------------------------- events, on the engine
+
+  private void handle(AccessibilityEvent event) {
+    switch (event.getEventType()) {
+      case AccessibilityEvent.TYPE_VIEW_HOVER_ENTER:
+        // A swipe that came after this touch has moved the reader already.
+        if (event.getEventTime() >= gestureAt) {
+          onTouched(event.getSource());
+        }
+        break;
+      case AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_END:
+        onLifted();
+        break;
+      case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
+        onWindow(event);
+        break;
+      case AccessibilityEvent.TYPE_WINDOWS_CHANGED:
+        onWindows();
+        break;
+      case AccessibilityEvent.TYPE_VIEW_CLICKED:
+        speaker.play(speaker.clickSound);
+        handler.postDelayed(() -> guard(this::sayNewState), 120);
+        break;
+      case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
+        onChanged(event);
+        break;
+      case AccessibilityEvent.TYPE_VIEW_FOCUSED:
+        onInputFocus(event.getSource());
+        break;
+      case AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED:
+        onFocusMoved(event.getSource());
+        break;
+      case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED:
+        onTyped(event);
+        break;
+      case AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED:
+        onCursor(event);
+        break;
+      case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
+        onNotification(event);
+        break;
+      case AccessibilityEvent.TYPE_ANNOUNCEMENT:
+        speaker.say(join(event), false);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private static String join(AccessibilityEvent event) {
+    StringBuilder text = new StringBuilder();
+    for (CharSequence part : event.getText()) {
+      String clean = Nodes.clean(part);
+      if (!clean.isEmpty()) {
+        text.append(text.length() > 0 ? ", " : "").append(clean);
+      }
+    }
+    return text.length() > 0 ? text.toString() : Nodes.clean(event.getContentDescription());
+  }
+
+  private void onTouched(AccessibilityNodeInfo touched) {
+    AccessibilityNodeInfo item = touched == null ? null : Nodes.stopFor(touched);
+    touchedKey = item != null && item.getWindowId() == typingWindow ? item : null;
+    if (item == null) {
+      return;
+    }
+    // The finger moves over the parts of one item. It is spoken once for each touch.
+    boolean again = touches == touchOfItem && item.equals(touchedItem);
+    touchOfItem = touches;
+    touchedItem = item;
+    if (again) {
+      return;
+    }
+    if (item.equals(current) && isFocused(item)) {
+      speaker.say(describe(item), true);
+    } else {
+      focus(item, true);
+    }
+  }
+
+  private String describe(AccessibilityNodeInfo item) {
+    String text = Nodes.describe(service, item);
+    return Actions.hasOwn(item)
+        ? text + ", " + service.getString(R.string.has_actions)
+        : text;
+  }
+
+  private static boolean isFocused(AccessibilityNodeInfo item) {
+    return item.isAccessibilityFocused();
+  }
+
+  /** On a keyboard, lifting the finger types the letter. */
+  private void onLifted() {
+    AccessibilityNodeInfo key = touchedKey;
+    touchedKey = null;
+    if (key != null) {
+      key.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+  }
+
+  private void onWindow(AccessibilityEvent event) {
+    if (isBehind(event.getWindowId())) {
+      return;
+    }
+    String title = join(event);
+    long now = SystemClock.uptimeMillis();
+    if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
+      windowTitle = title;
+      windowTime = now;
+      speaker.play(speaker.windowSound);
+      speaker.say(title, true);
+    }
+    waits = 0;
+    handler.removeCallbacks(enterWindow);
+    handler.postDelayed(enterWindow, NEW_WINDOW_MS);
+  }
+
+  /** The status bar tells about itself while the user works in an app. */
+  private boolean isBehind(int id) {
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      if (window.getId() == id) {
+        return window.getType() == AccessibilityWindowInfo.TYPE_SYSTEM
+            && !window.isActive() && !window.isFocused();
+      }
+    }
+    return false;
+  }
+
+  /** Puts the reader on the first item, or on the text box where the user can write. */
+  private void enterNewWindow() {
+    AccessibilityNodeInfo focused = service.findFocus(FOCUS);
+    AccessibilityNodeInfo root = root();
+    if (root == null || focused != null && focused.getWindowId() == root.getWindowId()) {
+      return;
+    }
+    AccessibilityNodeInfo input = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+    AccessibilityNodeInfo last = lastItems.get(root.getWindowId());
+    AccessibilityNodeInfo item = null;
+    if (input != null && input.isEditable()) {
+      item = input;
+    } else if (last != null && last.refresh() && Nodes.isStop(last)) {
+      item = last;
+    }
+    if (item == null) {
+      item = Order.edge(root, true, Nodes::isStop);
+    }
+    if (waits < 6 && (item == null || isOpening(item))) {
+      // The app shows only its picture at first.
+      waits++;
+      handler.postDelayed(enterWindow, NEW_WINDOW_MS);
+      return;
+    }
+    if (item == null) {
+      return;
+    }
+    if (Nodes.name(item).equals(windowTitle)) {
+      // The title was spoken just now.
+      show(item);
+    } else {
+      focus(item, false);
+    }
+  }
+
+  private static boolean isOpening(AccessibilityNodeInfo item) {
+    return !Nodes.isActionable(item) && Order.next(item, true, Nodes::isStop) == null;
+  }
+
+  private void onWindows() {
+    int keyboard = -1;
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+        keyboard = window.getId();
+      }
+    }
+    if ((keyboard < 0) != (typingWindow < 0)) {
+      speaker.say(
+          service.getString(keyboard < 0 ? R.string.keyboard_off : R.string.keyboard_on), false);
+    }
+    typingWindow = keyboard;
+  }
+
+  private void sayNewState() {
+    if (current == null || !current.refresh()) {
+      return;
+    }
+    String state = Nodes.state(service, current);
+    if (!state.equals(currentState)) {
+      currentState = state;
+      speaker.say(state, true);
+    }
+  }
+
+  private void onChanged(AccessibilityEvent event) {
+    AccessibilityNodeInfo source = event.getSource();
+    if (source == null) {
+      return;
+    }
+    if (source.equals(current)) {
+      sayNewState();
+    }
+    int live = source.getLiveRegion();
+    if (live != 0) {
+      String text = Nodes.name(source);
+      if (!text.isEmpty() && !text.equals(lastLive)) {
+        lastLive = text;
+        speaker.say(text, live == 2);
+      }
+    }
+  }
+
+  private void onInputFocus(AccessibilityNodeInfo source) {
+    // Only text boxes: other views take the input focus without the user.
+    if (source != null && source.isEditable() && !source.equals(current)) {
+      focus(source, true);
+    }
+  }
+
+  /** Something else moved the reader, for example the app itself. */
+  private void onFocusMoved(AccessibilityNodeInfo source) {
+    if (source == null || source.equals(current)) {
+      return;
+    }
+    // During fast swipes the event of an older item comes after the reader has moved on.
+    if (SystemClock.uptimeMillis() - movedAt < OWN_MOVE_MS
+        || !source.refresh() || !source.isAccessibilityFocused()) {
+      return;
+    }
+    remember(source);
+    speaker.say(describe(source), true);
+  }
+
+  private void onTyped(AccessibilityEvent event) {
+    typedAt = SystemClock.uptimeMillis();
+    CharSequence before = event.getBeforeText();
+    CharSequence after = event.getText().isEmpty() ? "" : event.getText().get(0);
+    int from = event.getFromIndex();
+    int added = event.getAddedCount();
+    int removed = event.getRemovedCount();
+    if (added > removed && from >= 0 && from + added <= after.length()) {
+      if (event.isPassword()) {
+        speaker.say(service.getString(R.string.hidden_char), true);
+        return;
+      }
+      // Keyboards replace the whole word at each letter. Only the end of it is new.
+      int same = 0;
+      while (before != null && same < removed && from + same < before.length()
+          && before.charAt(from + same) == after.charAt(from + same)) {
+        same++;
+      }
+      int echo = Settings.get(service).echo;
+      String letters = after.subSequence(from + same, from + added).toString();
+      String word = echo == Settings.ECHO_LETTERS || letters.length() != 1
+          ? "" : wordBefore(after, from + added);
+      if (echo == Settings.ECHO_NOTHING) {
+        return;
+      }
+      if (echo != Settings.ECHO_WORDS || letters.length() > 1) {
+        speaker.say(rotor.spell(letters), true);
+      }
+      speaker.say(word, echo == Settings.ECHO_WORDS);
+    } else if (removed > added && before != null && from >= 0
+        && from + removed <= before.length()) {
+      String gone =
+          event.isPassword()
+              ? service.getString(R.string.hidden_char)
+              : rotor.spell(before.subSequence(from + added, from + removed).toString());
+      speaker.say(service.getString(R.string.deleted, gone), true);
+    }
+  }
+
+  /** The word that a space or a mark at the end has just finished, or an empty text. */
+  private static String wordBefore(CharSequence text, int end) {
+    int last = end - 1;
+    if (last < 1 || Character.isLetterOrDigit(text.charAt(last))
+        || Character.getType(text.charAt(last)) == Character.NON_SPACING_MARK) {
+      return "";
+    }
+    int first = last;
+    while (first > 0 && !Character.isWhitespace(text.charAt(first - 1))) {
+      first--;
+    }
+    return text.subSequence(first, last).toString();
+  }
+
+  /** The reader moves the cursor itself and has said the letter already. */
+  void expectCursor() {
+    cursorAt = SystemClock.uptimeMillis();
+  }
+
+  private void onCursor(AccessibilityEvent event) {
+    long now = SystemClock.uptimeMillis();
+    if (now - typedAt < TYPING_MS || now - cursorAt < 2 * TYPING_MS || event.isPassword()) {
+      return;
+    }
+    int place = event.getFromIndex();
+    CharSequence text = event.getText().isEmpty() ? "" : event.getText().get(0);
+    if (place == event.getToIndex() && place >= 0 && place < text.length() && current != null
+        && current.equals(event.getSource())) {
+      speaker.say(rotor.spell(String.valueOf(text.charAt(place))), true);
+    }
+  }
+
+  private void onNotification(AccessibilityEvent event) {
+    String text = join(event);
+    if (event.getParcelableData() instanceof Notification) {
+      if (!Settings.get(service).notifications) {
+        return;
+      }
+      String app = appName(event.getPackageName());
+      KeyguardManager lock =
+          (KeyguardManager) service.getSystemService(AccessibilityService.KEYGUARD_SERVICE);
+      if (lock != null && lock.isKeyguardLocked()) {
+        text = service.getString(R.string.locked_notification, app);
+      } else if (!text.isEmpty()) {
+        text = app + ": " + text;
+      }
+    }
+    speaker.say(text, false);
+  }
+
+  private String appName(CharSequence name) {
+    if (name == null) {
+      return "";
+    }
+    PackageManager apps = service.getPackageManager();
+    try {
+      return String.valueOf(apps.getApplicationLabel(apps.getApplicationInfo(name.toString(), 0)));
+    } catch (PackageManager.NameNotFoundException e) {
+      return "";
+    }
+  }
+
+  // ---------------------------------------------------------------- moving
+
+  private AccessibilityNodeInfo root() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      return service.getRootInActiveWindow(
+          AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
+    }
+    return service.getRootInActiveWindow();
+  }
+
+  /** The item of the reader as it is now, or null. */
+  private AccessibilityNodeInfo here() {
+    if (current != null && (currentChanges == changes || current.refresh())) {
+      currentChanges = changes;
+      if (Nodes.isVisible(current)) {
+        return current;
+      }
+    }
+    current = service.findFocus(FOCUS);
+    currentChanges = changes;
+    return current;
+  }
+
+  private void remember(AccessibilityNodeInfo item) {
+    current = item;
+    currentChanges = changes;
+    currentState = Nodes.state(service, item);
+    item.getBoundsInScreen(currentPlace);
+    currentWindow = item.getWindowId();
+    lastItems.remove(currentWindow);
+    lastItems.put(currentWindow, item);
+    if (lastItems.size() > 8) {
+      lastItems.remove(lastItems.keySet().iterator().next());
+    }
+    atEdge = false;
+    rotor.onNewItem();
+  }
+
+  private boolean focus(AccessibilityNodeInfo item, boolean now) {
+    // The text comes first. Android needs a moment to move its frame.
+    speaker.say(describe(item), now);
+    speaker.play(speaker.focusSound);
+    show(item);
+    return true;
+  }
+
+  private void show(AccessibilityNodeInfo item) {
+    remember(item);
+    movedAt = SystemClock.uptimeMillis();
+    ownScrollAt = movedAt;
+    if (!item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS)
+        && item.refresh()) {
+      item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+    }
+    AccessibilityNodeInfo list = listAround(item);
+    if (list != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        && Nodes.isCut(item, list)) {
+      item.performAction(
+          AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
+    }
+    handler.removeCallbacks(ahead);
+    handler.postDelayed(ahead, 30);
+  }
+
+  void move(boolean forward) {
+    moveTo(Nodes::isStop, forward);
+  }
+
+  void moveTo(Nodes.Filter kind, boolean forward) {
+    Nodes.Filter filter = node -> Nodes.isStop(node) && kind.accepts(node);
+    AccessibilityNodeInfo from = here();
+    if (from == null) {
+      AccessibilityNodeInfo near = nearest();
+      if (near == null) {
+        first(true);
+      } else {
+        focus(near, true);
+      }
+      return;
+    }
+    AccessibilityNodeInfo found = Order.next(from, forward, filter);
+    // Before the reader leaves a list, the rest of the list comes on the screen.
+    AccessibilityNodeInfo list = Nodes.scrollable(from, forward);
+    for (int i = 0; list != null && i < 20; i++) {
+      if (found != null && Order.isInside(found, list)) {
+        break;
+      }
+      AccessibilityNodeInfo inList = scroll(list, from, forward, filter);
+      if (inList != null) {
+        found = inList;
+        break;
+      }
+      if (!list.refresh() || Nodes.scrollable(list, forward) == null) {
+        break;
+      }
+      if (!Nodes.scrollable(list, forward).equals(list)) {
+        list = Nodes.scrollable(list, forward);
+      }
+    }
+    if (found != null) {
+      showWhole(found);
+      focus(found, true);
+      return;
+    }
+    speaker.play(speaker.edgeSound);
+    if (atEdge) {
+      // The second swipe at the end starts again at the other end.
+      first(forward);
+      return;
+    }
+    atEdge = true;
+    speaker.say(service.getString(R.string.not_found), true);
+  }
+
+  /** The item at the place of the one that is gone, for example after a message was deleted. */
+  private AccessibilityNodeInfo nearest() {
+    AccessibilityNodeInfo root = root();
+    if (root == null || root.getWindowId() != currentWindow || currentPlace.isEmpty()) {
+      return null;
+    }
+    AccessibilityNodeInfo best = null;
+    long distance = Long.MAX_VALUE;
+    Rect place = new Rect();
+    AccessibilityNodeInfo item = Order.edge(root, true, Nodes::isStop);
+    for (int i = 0; item != null && i < 200 && gestures.isEmpty(); i++) {
+      item.getBoundsInScreen(place);
+      // The height counts more, because lists go from the top to the bottom.
+      long away = 4L * Math.abs(place.centerY() - currentPlace.centerY())
+          + Math.abs(place.centerX() - currentPlace.centerX());
+      if (away < distance) {
+        distance = away;
+        best = item;
+      }
+      item = Order.next(item, true, Nodes::isStop);
+    }
+    return best;
+  }
+
+  /** Gets the neighbours of the item from the app now, so that the next swipe does not wait. */
+  private void lookAhead() {
+    AccessibilityNodeInfo from = current;
+    if (from == null || !gestures.isEmpty()) {
+      return;
+    }
+    // It ends at once when the user swipes.
+    Order.next(from, true, node -> !gestures.isEmpty() || Nodes.isStop(node));
+    Order.next(from, false, node -> !gestures.isEmpty() || Nodes.isStop(node));
+  }
+
+  /** Returns false when the reader closes. */
+  private boolean waitForScroll(int before) {
+    long end = SystemClock.uptimeMillis() + SCROLL_WAIT_MS;
+    synchronized (scrollLock) {
+      while (scrolls == before) {
+        long left = end - SystemClock.uptimeMillis();
+        if (left <= 0) {
+          break;
+        }
+        try {
+          scrollLock.wait(left);
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          return false;
+        }
+      }
+    }
+    // The first event comes when the list starts to move.
+    SystemClock.sleep(60);
+    return true;
+  }
+
+  private static boolean isIncomplete(AccessibilityNodeInfo item) {
+    if (item.getChildCount() == 0) {
+      return false;
+    }
+    AccessibilityNodeInfo list = listAround(item);
+    if (list == null || !Nodes.isCut(item, list)) {
+      return false;
+    }
+    for (int i = 0; i < item.getChildCount() && i < 8; i++) {
+      AccessibilityNodeInfo child = item.getChild(i);
+      if (child != null && !Nodes.isVisible(child) && !Nodes.ownText(child).isEmpty()) {
+        return true;
+      }
+    }
+    return Nodes.name(item).isEmpty();
+  }
+
+  private static AccessibilityNodeInfo listAround(AccessibilityNodeInfo item) {
+    AccessibilityNodeInfo list = item.getParent();
+    while (list != null && !list.isScrollable()) {
+      list = list.getParent();
+    }
+    return list;
+  }
+
+  /** The texts of a row that is cut at the edge of its list are missing, so it moves first. */
+  private void showWhole(AccessibilityNodeInfo item) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !isIncomplete(item)) {
+      return;
+    }
+    int before;
+    synchronized (scrollLock) {
+      before = scrolls;
+    }
+    if (item.performAction(
+        AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId())) {
+      waitForScroll(before);
+      item.refresh();
+    }
+  }
+
+  private AccessibilityNodeInfo scroll(
+      AccessibilityNodeInfo list, AccessibilityNodeInfo from, boolean forward,
+      Nodes.Filter filter) {
+    String text = Nodes.name(from);
+    ownScrollAt = SystemClock.uptimeMillis();
+    int before;
+    synchronized (scrollLock) {
+      before = scrolls;
+    }
+    if (!list.performAction(
+        forward
+            ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+      return null;
+    }
+    speaker.play(speaker.scrollSound);
+    // The next row comes in at the beginning of the movement, so there is no need to wait for its
+    // end. The old row is still there then, which also makes sure that no row is left out.
+    long start = SystemClock.uptimeMillis();
+    int seen = before;
+    long moved = start;
+    while (waitForNextScroll(seen)) {
+      long now = SystemClock.uptimeMillis();
+      // The app answers. A long list is not an app that hangs.
+      busySince = now;
+      synchronized (scrollLock) {
+        if (scrolls != seen) {
+          seen = scrolls;
+          moved = now;
+        }
+      }
+      boolean ended = seen != before ? now - moved > SCROLL_END_MS : now - start > SCROLL_WAIT_MS;
+      if (!list.refresh()) {
+        return null;
+      }
+      AccessibilityNodeInfo found = nextInList(list, from, text, forward, filter, ended);
+      if (found != null || ended) {
+        Log.i("TalkAccessSpeed", "scroll: start " + (start - ownScrollAt) + ", first "
+            + (seen == before ? -1 : moved - start) + ", all "
+            + (SystemClock.uptimeMillis() - ownScrollAt) + (found == null ? ", nothing" : ""));
+        return found;
+      }
+    }
+    return null;
+  }
+
+  private static AccessibilityNodeInfo nextInList(
+      AccessibilityNodeInfo list, AccessibilityNodeInfo from, String text, boolean forward,
+      Nodes.Filter filter, boolean ended) {
+    // Lists use the same view again for another row, so the text tells whether it is the same item.
+    AccessibilityNodeInfo same = null;
+    if (from.refresh() && Nodes.isVisible(from) && Nodes.name(from).equals(text)) {
+      same = from;
+    } else if (!text.isEmpty()) {
+      same = Order.edge(list, !forward, node -> Nodes.isStop(node)
+          && Nodes.name(node).equals(text));
+    }
+    if (same == null && !ended) {
+      return null;
+    }
+    AccessibilityNodeInfo found =
+        same == null ? Order.edge(list, forward, filter) : Order.next(same, forward, filter);
+    if (found == null || !Order.isInside(found, list)) {
+      return null;
+    }
+    // Android may still remember the row that this view showed before the movement.
+    return refreshWhole(found) && filter.accepts(found) ? found : null;
+  }
+
+  /** Gets the item and the texts inside it from the app and not from the memory of Android. */
+  private static boolean refreshWhole(AccessibilityNodeInfo item) {
+    if (!item.refresh()) {
+      return false;
+    }
+    for (int i = 0; i < item.getChildCount() && i < 8; i++) {
+      AccessibilityNodeInfo child = item.getChild(i);
+      if (child != null) {
+        child.refresh();
+        for (int j = 0; j < child.getChildCount() && j < 4; j++) {
+          AccessibilityNodeInfo part = child.getChild(j);
+          if (part != null) {
+            part.refresh();
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  /** Waits a moment, or until the list moves. Returns false when the reader closes. */
+  private boolean waitForNextScroll(int seen) {
+    synchronized (scrollLock) {
+      if (scrolls == seen) {
+        try {
+          scrollLock.wait(20);
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  void first(boolean first) {
+    AccessibilityNodeInfo root = root();
+    AccessibilityNodeInfo item = root == null ? null : Order.edge(root, first, Nodes::isStop);
+    if (item == null) {
+      speaker.play(speaker.edgeSound);
+      speaker.say(service.getString(R.string.no_text), true);
+    } else {
+      focus(item, true);
+    }
+  }
+
+  void rotor(boolean forward) {
+    // A swipe up means more. With the movement up and down, a swipe to the right does.
+    boolean sideways = Settings.get(service).movement == Settings.DOWN_IS_NEXT;
+    rotor.move(here(), forward, forward == sideways);
+  }
+
+  void chooseRotor(int step) {
+    rotor.choose(here(), step);
+  }
+
+  /** While an action is chosen, a double tap comes to the reader and not to the item. */
+  void takeDoubleTap(boolean on) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+      return;
+    }
+    AccessibilityServiceInfo info = service.getServiceInfo();
+    if (info == null) {
+      return;
+    }
+    int flag = AccessibilityServiceInfo.FLAG_SERVICE_HANDLES_DOUBLE_TAP;
+    int flags = on ? info.flags | flag : info.flags & ~flag;
+    if (flags != info.flags) {
+      info.flags = flags;
+      service.setServiceInfo(info);
+    }
+  }
+
+  void slide(AccessibilityNodeInfo item, boolean more) {
+    String before = Nodes.state(service, item);
+    if (!Actions.slide(item, more)) {
+      speaker.play(speaker.edgeSound);
+      speaker.say(before, true);
+      return;
+    }
+    // The app tells the new value a moment later, and onChanged says it.
+    handler.postDelayed(() -> guard(this::sayNewState), 100);
+  }
+
+  /** Moves the list by one page and goes to its first item. */
+  void page(AccessibilityNodeInfo from, boolean forward) {
+    AccessibilityNodeInfo list = from == null ? null : Nodes.scrollable(from, forward);
+    AccessibilityNodeInfo root = list == null ? root() : null;
+    if (root != null) {
+      list = Order.edge(root, true,
+          node -> Nodes.isVisible(node) && node.equals(Nodes.scrollable(node, forward)));
+    }
+    int before;
+    synchronized (scrollLock) {
+      before = scrolls;
+    }
+    ownScrollAt = SystemClock.uptimeMillis();
+    if (list == null || !list.performAction(
+        forward
+            ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+      speaker.play(speaker.edgeSound);
+      speaker.say(service.getString(R.string.not_found), true);
+      return;
+    }
+    speaker.play(speaker.scrollSound);
+    if (!waitForScroll(before) || !list.refresh()) {
+      return;
+    }
+    // A row that is cut at the top would move the list back.
+    AccessibilityNodeInfo top = list;
+    AccessibilityNodeInfo item =
+        Order.edge(list, true, node -> Nodes.isStop(node) && !Nodes.isCut(node, top));
+    if (item == null) {
+      item = Order.edge(list, true, Nodes::isStop);
+    }
+    if (item != null) {
+      focus(item, true);
+    }
+  }
+
+  void sayRate() {
+    speaker.say(
+        service.getString(R.string.rate_now, Settings.get(service).rate), true);
+  }
+
+  void click(boolean isLong) {
+    AccessibilityNodeInfo node = here();
+    if (rotor.act(node)) {
+      return;
+    }
+    int action =
+        isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
+    for (int depth = 0; node != null && depth < 20; depth++) {
+      if ((isLong ? node.isLongClickable() : node.isClickable()) && node.performAction(action)) {
+        return;
+      }
+      node = node.getParent();
+    }
+    speaker.play(speaker.edgeSound);
+  }
+
+  // ---------------------------------------------------------------- reading on
+
+  void readFromHere() {
+    AccessibilityNodeInfo item = here();
+    if (item == null) {
+      AccessibilityNodeInfo root = root();
+      item = root == null ? null : Order.edge(root, true, Nodes::isStop);
+    }
+    if (item != null) {
+      reading = true;
+      read(item, true);
+    }
+  }
+
+  private void read(AccessibilityNodeInfo item, boolean now) {
+    show(item);
+    String text = describe(item);
+    speaker.say(text, now, () -> post(this::readNext));
+  }
+
+  private void readNext() {
+    AccessibilityNodeInfo from = reading ? here() : null;
+    if (from == null) {
+      reading = false;
+      return;
+    }
+    AccessibilityNodeInfo found = Order.next(from, true, Nodes::isStop);
+    AccessibilityNodeInfo list = Nodes.scrollable(from, true);
+    if (list != null && (found == null || !Order.isInside(found, list))) {
+      AccessibilityNodeInfo inList = scroll(list, from, true, Nodes::isStop);
+      found = inList == null ? found : inList;
+    }
+    if (found == null) {
+      reading = false;
+      speaker.play(speaker.edgeSound);
+    } else {
+      read(found, false);
+    }
+  }
+}

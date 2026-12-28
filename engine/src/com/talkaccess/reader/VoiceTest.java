@@ -1,0 +1,156 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import java.util.Arrays;
+import java.util.List;
+
+/** Measures how long each voice of the phone needs until it starts to speak. */
+final class VoiceTest {
+
+  interface Listener {
+    /** @param times milliseconds for each voice, or -1 when it did not answer. */
+    void onResults(int[] times);
+  }
+
+  private static final int ROUNDS = 5;
+  private static final long CONNECT_MS = 8000;
+  private static final long ROUND_MS = 4000;
+
+  private final Context context;
+  private final List<String> names;
+  private final String text;
+  private final Listener listener;
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final Bundle quiet = new Bundle();
+  private final int[] times;
+  private final int[] rounds = new int[ROUNDS];
+
+  private TextToSpeech voice;
+  private int index = -1;
+  private int round;
+  private long asked;
+
+  /** Changes with each question, so that a late answer of an older one is ignored. */
+  private int question;
+
+  private final Runnable tooLate = () -> finish(-1);
+
+  VoiceTest(Context context, List<String> names, String text, Listener listener) {
+    this.context = context.getApplicationContext();
+    this.names = names;
+    this.text = text;
+    this.listener = listener;
+    times = new int[names.size()];
+    // The reader speaks at the same time, so the test itself makes no sound.
+    quiet.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f);
+  }
+
+  void start() {
+    nextVoice();
+  }
+
+  void cancel() {
+    question++;
+    main.removeCallbacksAndMessages(null);
+    if (voice != null) {
+      voice.shutdown();
+      voice = null;
+    }
+  }
+
+  private void nextVoice() {
+    index++;
+    round = 0;
+    if (index >= names.size()) {
+      listener.onResults(times);
+      return;
+    }
+    int now = ++question;
+    main.postDelayed(tooLate, CONNECT_MS);
+    TextToSpeech.OnInitListener ready =
+        status ->
+            main.post(
+                () -> {
+                  if (now == question) {
+                    if (status == TextToSpeech.SUCCESS) {
+                      listen();
+                      ask();
+                    } else {
+                      finish(-1);
+                    }
+                  }
+                });
+    String name = names.get(index);
+    voice =
+        name.isEmpty()
+            ? new TextToSpeech(context, ready)
+            : new TextToSpeech(context, ready, name);
+  }
+
+  private void listen() {
+    voice.setOnUtteranceProgressListener(
+        new UtteranceProgressListener() {
+          @Override
+          public void onStart(String id) {
+            long now = SystemClock.uptimeMillis();
+            main.post(() -> started(id, now));
+          }
+
+          @Override
+          public void onDone(String id) {}
+
+          @Override
+          @SuppressWarnings("deprecation")
+          public void onError(String id) {
+            main.post(
+                () -> {
+                  if (id != null && id.equals(String.valueOf(question))) {
+                    finish(-1);
+                  }
+                });
+          }
+        });
+  }
+
+  private void ask() {
+    int now = ++question;
+    main.removeCallbacks(tooLate);
+    main.postDelayed(tooLate, ROUND_MS);
+    asked = SystemClock.uptimeMillis();
+    if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, quiet, String.valueOf(now))
+        != TextToSpeech.SUCCESS) {
+      finish(-1);
+    }
+  }
+
+  private void started(String id, long when) {
+    if (!String.valueOf(question).equals(id)) {
+      return;
+    }
+    rounds[round++] = (int) (when - asked);
+    if (round < ROUNDS) {
+      question++;
+      main.removeCallbacks(tooLate);
+      main.postDelayed(this::ask, 150);
+      return;
+    }
+    // The first one is slow because the voice loads, so the middle one counts.
+    Arrays.sort(rounds);
+    finish(rounds[ROUNDS / 2]);
+  }
+
+  private void finish(int time) {
+    times[index] = time;
+    cancel();
+    nextVoice();
+  }
+}
