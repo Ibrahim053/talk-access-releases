@@ -244,7 +244,7 @@ final class Nodes {
   }
 
   /** Like "3 of 20" in a list. */
-  private static String row(Context context, AccessibilityNodeInfo node) {
+  static String row(Context context, AccessibilityNodeInfo node) {
     AccessibilityNodeInfo.CollectionItemInfo item = null;
     AccessibilityNodeInfo part = node;
     for (int depth = 0; part != null && depth < 8; depth++) {
