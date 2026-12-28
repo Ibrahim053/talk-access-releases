@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -509,17 +509,53 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("قراءة عنصر", text, place.split(",")[0].split(" ")[0])
         adb("shell", "settings", "delete", "global", "talk_access_test_update")
         sys.exit(1 if bad else 0)
-    if "web" in sys.argv:
+    if {"web", "form"} & set(sys.argv):
         def rotor(name):
             for _ in range(20):
-                said = hear(swipe(4, L))
+                said = hear(swipe(4, L) if "several" in sys.argv else swipe(1, R, D))
                 if name in said:
                     return said
             return ""
 
-        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/com.talkaccess.ext.compat.LuaActivity "
-            "--es path /data/data/com.talkaccess.reader/files/extensions/tools/web/main.lua")
-        time.sleep(8)
+        def tool(name):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/com.talkaccess.ext.compat.LuaActivity "
+                "--es path /data/data/com.talkaccess.reader/files/extensions/tools/%s/main.lua" % name)
+            time.sleep(8)
+
+    if "form" in sys.argv:
+        tool("form")
+        expect("زر بدون اسم", go_to("no name", 8), "no name")
+        open_menu()
+        go_to("Give the item a name", 18)
+        print("مربع الاسم:", hear(tap(1, 2), 4))
+        adb("shell", "input", "text", "zebra")
+        time.sleep(2)
+        go_to("OK")
+        expect("حفظ الاسم", hear(tap(1, 2), 3), "Its name is now zebra")
+        tool("form")
+        expect("الاسم الجديد", go_to("zebra", 8), "zebra, button")
+        if "several" not in sys.argv:
+            sys.exit(1 if bad else 0)
+        go_to("Ali came", 8)
+        rotor("Sentences")
+        expect("الجملة", hear(swipe(1, D), 2) + " | " + hear(swipe(1, D), 2), "sat down")
+        rotor("Lines")
+        lines = [hear(swipe(1, D), 2) for _ in range(3)]
+        expect("السطر", " | ".join(lines), "The last line")
+        go_to("one two three", 8)
+        rotor("Actions")
+        for wanted in ("Start of the text", "Start or end selecting"):
+            for _ in range(8):
+                if wanted in hear(swipe(1, D), 1.5):
+                    break
+            print("إجراء:", wanted, hear(tap(1, 2), 2))
+        rotor("Words")
+        expect("التحديد", hear(swipe(1, D), 2), "one, selected")
+        expect("تحديد أكثر", hear(swipe(1, D), 2), "two, selected")
+        expect("تحديد أقل", hear(swipe(1, U), 2), "two, not selected")
+        sys.exit(1 if bad else 0)
+    if "web" in sys.argv:
+        tool("web")
         expect("فتح صفحة", go_to("Cities", 8), "Cities")
         expect("الدوّار: العناوين", rotor("Headings"), "Headings")
         plain = hear

@@ -136,7 +136,23 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web
+  mkdir -p ext/tools/web ext/tools/form
+  cat > ext/tools/form/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local first = TextView(activity)
+first.setText("Ali came. He sat down.\nThe last line")
+local picture = ImageButton(activity)
+picture.setImageResource(17301533)
+local box = EditText(activity)
+box.setText("one two three")
+rows.addView(first)
+rows.addView(picture)
+rows.addView(box)
+activity.setTitle("form")
+activity.setContentView(rows)
+L
   cat > ext/tools/web/main.lua <<'L'
 import "android.webkit.WebView"
 local page = "<h1>Cities</h1><p>About some cities.</p><h2>Numbers</h2>" ..
@@ -210,6 +226,8 @@ test_on() {
     put_extensions
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" ext $several || BAD=1
     check "أندرويد $api: الإضافات"
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" form $several || BAD=1
+    check "أندرويد $api: التسمية والتحديد"
     if [ "$api" -ge 30 ]; then
       timeout 900 python3 -I ci/gestures.py "أندرويد $api" web $several || BAD=1
       check "أندرويد $api: صفحات الإنترنت"
