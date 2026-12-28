@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -380,7 +380,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate"} & 
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
-            if word in item or word.upper() in item and word == "Delete":
+            if word in item or word.upper() in item and word in ("Delete", "Agree and translate"):
                 return item
             way.append(item)
         print("ما لقى", word, "في:", way)
@@ -449,6 +449,25 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate"} & 
         time.sleep(4)
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
+    if "ext" in sys.argv:
+        # ci/test.sh has put the extensions there.
+        def run(name, wait=4):
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+            for _ in range(3):
+                hear(swipe(1, R))
+            open_menu()
+            go_to("Extensions", 14)
+            print("الإضافات:", hear(tap(1, 2), 3))
+            found = go_to(name, 14)
+            return hear(tap(1, 2), wait) if found else ""
+
+        expect("إضافة تنطق وتقرأ الشاشة", run("talker"), "lua says 42")
+        expect("إضافة فيها خطأ", run("broken"), "Error in broken")
+        expect("أداة لها شاشة", run("window", 6), "lua screen")
+        expect("أمر مكتوب", run("order", 6), "order done")
+        expect("إدارة الإضافات", run("Add and manage"), "Extensions")
         sys.exit(1 if bad else 0)
     if "translate" in sys.argv:
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")

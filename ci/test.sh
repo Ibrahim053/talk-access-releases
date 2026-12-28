@@ -90,6 +90,31 @@ J
   SERVER=$!
 }
 
+put_extensions() {
+  # مجلد التطبيق نفسه، والجوال الافتراضي يسمح للجذر يكتب فيه
+  local home=/data/user_de/0/$PKG owner
+  adb shell "[ -d $home ]" 2> /dev/null; adb shell "ls -d $home" | grep -q "^$home" || home=/data/data/$PKG
+  rm -rf ext && mkdir -p ext/plugins/talker ext/plugins/broken ext/tools/window ext/commands
+  cat > ext/plugins/talker/main.lua <<'L'
+local count = #service.getAllTextList()
+print(count > 3 and "lua says " .. (6 * 7) or "few items " .. count)
+L
+  echo 'local x = nil; x.y = 1' > ext/plugins/broken/main.lua
+  cat > ext/tools/window/main.lua <<'L'
+import "android.widget.*"
+local text = TextView(activity)
+text.setText("lua screen")
+activity.setTitle("lua screen")
+activity.setContentView(text)
+L
+  printf '%%%%انطق/order done\n' > ext/commands/order
+  adb shell mkdir -p "$home/files/extensions"
+  adb push ext/plugins ext/tools ext/commands "$home/files/extensions/" > /dev/null
+  owner=$(adb shell "dumpsys package $PKG" | grep -m1 -o "userId=[0-9]*" | cut -d= -f2)
+  adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; restorecon -R $home/files" 2> /dev/null
+  adb shell "ls -lR $home/files/extensions" | head -20
+}
+
 test_on() {
   local api="$1" several=""
   [ "$api" -ge 30 ] && several=several
@@ -130,6 +155,9 @@ test_on() {
   if [ "$api" -lt 24 ] || [ "$api" -ge 29 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" voice $several || BAD=1
     check "أندرويد $api: المساعد الصوتي"
+    put_extensions
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" ext $several || BAD=1
+    check "أندرويد $api: الإضافات"
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" translate $several || BAD=1
     check "أندرويد $api: الترجمة"
   fi
