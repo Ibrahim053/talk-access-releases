@@ -403,7 +403,8 @@ if "work" in sys.argv or "menu" in sys.argv:
         text = go_to(place[:12])
         expect("النص المنسوخ في الحافظة", text, place[:12])
         expect("استعماله", hear(tap(1, 2), 2.5), "Copied")
-        if "several" in sys.argv:
+        # Android 11 does not know a tap that is held with several fingers.
+        if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 31:
             expect("نسخ العنصر", hear(tap(3, 1, True), 2.5), "Copied")
             adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
             time.sleep(5)

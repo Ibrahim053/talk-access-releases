@@ -132,9 +132,9 @@
     <item>Left then up: notifications</item>
     <item>Down then right: the menu, with the clipboard, the last speech and the settings</item>
     <item>Two fingers triple tap: time and battery</item>
-    <item>Three fingers tap and hold: copy the item</item>
-    <item>Two fingers triple tap and hold: add the item to the last copied text</item>
-    <item>Three fingers triple tap and hold: the clipboard</item>
+    <item>Three fingers tap and hold: copy the item (Android 12 and newer)</item>
+    <item>Two fingers triple tap and hold: add the item to the last copied text (Android 12 and newer)</item>
+    <item>Three fingers triple tap and hold: the clipboard (Android 12 and newer)</item>
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>Up then right: long press</item>
     <item>Three fingers up: home. Down: notifications. Left: recent apps. Right: quick settings</item>
