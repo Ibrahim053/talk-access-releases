@@ -138,7 +138,9 @@ L
   printf '%%انطق/order done\n' > ext/commands/order
   adb shell mkdir -p "$home/files/extensions"
   adb push ext/plugins ext/tools ext/commands "$home/files/extensions/" > /dev/null
-  owner=$(adb shell "dumpsys package $PKG" | grep -m1 -o "userId=[0-9]*" | cut -d= -f2)
+  # أندرويد 14 غيّر الاسم في هذا التقرير
+  owner=$(adb shell "dumpsys package $PKG" | grep -m1 -oE "(userId|appId)=[0-9]+" | cut -d= -f2)
+  [ -n "$owner" ] || echo "ما انعرف رقم التطبيق"
   adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; chcon -R \$(ls -Zd $home | tr ' ' '\n' | grep -m1 :object_r:) $home/files"
   adb shell "ls -lR $home/files/extensions" | head -20
 }

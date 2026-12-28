@@ -385,7 +385,17 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         for _ in range(most):
             item = hear(swipe(1, R), 1)
             if word in item or word.upper() in item and word in ("Delete", "Agree and translate", "Download it"):
-                return item
+                if not way or way[-1]:
+                    return item
+                # The swipe before was slow, so this one may still move the reader on.
+                time.sleep(1)
+                moved = heard()[-1:]
+                if not moved or word in moved[0]:
+                    return item
+                back = hear(swipe(1, L), 2)
+                if word in back:
+                    return back
+                item = moved[0] + " <- " + back
             way.append(item)
         print("ما لقى", word, "في:", way)
         if "No text" in way:
