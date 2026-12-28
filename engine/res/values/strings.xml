@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Talk Access Fast</string>
+  <string name="about">Reads the screen aloud. Talk Access has its own light engine.</string>
+  <string name="status_on">The reader is on</string>
+  <string name="status_off">The reader is off. Press to turn it on</string>
+  <string name="restricted">If Android refuses to turn it on: open the app details, press More, then Allow restricted settings</string>
+  <string name="rate_up">Faster speech</string>
+  <string name="rate_down">Slower speech</string>
+  <string name="rate_now">Speed %1$d percent</string>
+  <string name="voice">Voice: %1$s</string>
+  <string name="voice_default">The voice of the phone</string>
+  <string name="voice_settings">Voice settings of the phone</string>
+  <string name="movement">Movement: %1$s</string>
+  <string name="move_right">swipe right for the next item</string>
+  <string name="move_left">swipe left for the next item</string>
+  <string name="move_down">swipe down for the next item</string>
+  <string name="sounds_on">Sounds are on</string>
+  <string name="sounds_off">Sounds are off</string>
+  <string name="speed">Speed test</string>
+  <string name="speed_none">Move with the reader for a while, then open this again</string>
+  <string name="speed_result">From the swipe until the text is ready: %1$d ms. Until the voice starts: %2$d ms. Measured %3$d times.</string>
+  <string name="guide">Gestures</string>
+  <string name="error_copy">Copy the last error</string>
+  <string name="copied">Copied</string>
+  <string name="welcome">Talk Access is on</string>
+  <string name="bye">Talk Access is off</string>
+  <string name="button">button</string>
+  <string name="checkbox">check box</string>
+  <string name="radio">radio button</string>
+  <string name="switch_">switch</string>
+  <string name="edit">edit box</string>
+  <string name="password">password</string>
+  <string name="slider">slider</string>
+  <string name="progress">progress</string>
+  <string name="dropdown">drop-down list</string>
+  <string name="image">image</string>
+  <string name="heading">heading</string>
+  <string name="tab">tab</string>
+  <string name="link">link</string>
+  <string name="checked">checked</string>
+  <string name="unchecked">not checked</string>
+  <string name="on">on</string>
+  <string name="off">off</string>
+  <string name="selected">selected</string>
+  <string name="disabled">disabled</string>
+  <string name="expanded">expanded</string>
+  <string name="collapsed">collapsed</string>
+  <string name="unlabelled">no name</string>
+  <string name="percent">%1$d percent</string>
+  <string name="empty">empty</string>
+  <string name="keyboard_on">Keyboard shown</string>
+  <string name="keyboard_off">Keyboard hidden</string>
+  <string name="hidden_char">dot</string>
+  <string name="deleted">%1$s deleted</string>
+  <string name="locked_notification">Notification from %1$s</string>
+  <string name="frozen">The app does not answer</string>
+  <string name="no_text">No text</string>
+  <string name="rotor_chars">Characters</string>
+  <string name="rotor_words">Words</string>
+  <string name="rotor_headings">Headings</string>
+  <string name="rotor_controls">Buttons and controls</string>
+  <string name="rotor_links">Links</string>
+  <string name="rotor_rate">Speech speed</string>
+  <string name="paused">Speech off</string>
+  <string name="resumed">Speech on</string>
+  <string name="not_found">Nothing more</string>
+  <string name="time">%1$s, battery %2$d percent</string>
+  <string name="rotor_actions">Actions</string>
+  <string name="rotor_scroll">Scrolling</string>
+  <string name="rotor_fields">Edit boxes</string>
+  <string name="has_actions">has actions</string>
+  <string name="act_press">Activate</string>
+  <string name="act_failed">The action failed</string>
+  <string name="act_select_all">Select all</string>
+  <string name="act_start">Start of the text</string>
+  <string name="act_end">End of the text</string>
+  <string name="act_copy">Copy</string>
+  <string name="act_cut">Cut</string>
+  <string name="act_paste">Paste</string>
+  <string name="act_expand">Expand</string>
+  <string name="act_collapse">Collapse</string>
+  <string name="act_dismiss">Dismiss</string>
+  <string name="act_long">Long press</string>
+  <string name="act_copy_text">Copy the text</string>
+  <string name="place">%1$d to %2$d of %3$d</string>
+  <string name="screen_off">Screen off</string>
+  <string name="echo">Typing: %1$s</string>
+  <string name="echo_letters">letters</string>
+  <string name="echo_words">words</string>
+  <string name="echo_both">letters and words</string>
+  <string name="echo_nothing">silent</string>
+  <string name="notifications_on">Notifications are spoken</string>
+  <string name="notifications_off">Notifications are not spoken</string>
+  <string name="voices_compare">Compare the speed of the voices</string>
+  <string name="voices_wait">Measuring the voices, please wait</string>
+  <string name="voices_title">The fastest first. Press a voice to choose it</string>
+  <string name="voices_time">%1$s: %2$d ms</string>
+  <string name="voices_failed">%1$s: no answer</string>
+  <string-array name="gestures">
+    <item>Swipe up or down: move by the setting of the rotor</item>
+    <item>Swipe with four fingers to the left, or with one finger to the right and then down: next setting of the rotor</item>
+    <item>Double tap: activate</item>
+    <item>When an item has actions: swipe up or down to choose one, then double tap. On Android 10 and older swipe up then right to do it</item>
+    <item>On a slider: up for more, down for less</item>
+    <item>Drag with two fingers: scroll. The reader says where you are</item>
+    <item>Right then up: read from here</item>
+    <item>Up then down: first item</item>
+    <item>Down then up: last item</item>
+    <item>Right then left: back</item>
+    <item>Left then right: recent apps</item>
+    <item>Left then up: notifications</item>
+    <item>Down then right: time and battery</item>
+    <item>Up then right: long press</item>
+    <item>Three fingers up: home. Down: notifications. Left: recent apps. Right: quick settings</item>
+    <item>Two fingers, one tap: activate</item>
+    <item>Four fingers, one tap: speech off or on</item>
+  </string-array>
+  <string-array name="symbol_names">
+    <item>dot</item>
+    <item>comma</item>
+    <item>comma</item>
+    <item>question mark</item>
+    <item>question mark</item>
+    <item>exclamation mark</item>
+    <item>colon</item>
+    <item>semicolon</item>
+    <item>dash</item>
+    <item>underscore</item>
+    <item>slash</item>
+    <item>backslash</item>
+    <item>at</item>
+    <item>hash</item>
+    <item>star</item>
+    <item>plus</item>
+    <item>equals</item>
+    <item>open bracket</item>
+    <item>close bracket</item>
+    <item>percent</item>
+    <item>and</item>
+    <item>dollar</item>
+    <item>apostrophe</item>
+    <item>quote</item>
+    <item>space</item>
+    <item>new line</item>
+  </string-array>
+</resources>

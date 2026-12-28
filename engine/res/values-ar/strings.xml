@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">توك اكسس السريع</string>
+  <string name="about">يقرأ لك الشاشة. توك اكسس بمحركه الخاص الخفيف.</string>
+  <string name="status_on">القارئ شغال</string>
+  <string name="status_off">القارئ طافي. اضغط لتشغيله</string>
+  <string name="restricted">إذا رفض أندرويد يشغله: اضغط هنا لفتح معلومات التطبيق، ثم خيارات أكثر، ثم السماح بالإعدادات المقيدة</string>
+  <string name="rate_up">نطق أسرع</string>
+  <string name="rate_down">نطق أبطأ</string>
+  <string name="rate_now">السرعة %1$d بالمية</string>
+  <string name="voice">محرك النطق: %1$s</string>
+  <string name="voice_default">محرك الجوال الأساسي</string>
+  <string name="voice_settings">إعدادات النطق في الجوال</string>
+  <string name="movement">التنقل: %1$s</string>
+  <string name="move_right">لليمين العنصر التالي</string>
+  <string name="move_left">لليسار العنصر التالي</string>
+  <string name="move_down">لتحت العنصر التالي</string>
+  <string name="sounds_on">الأصوات شغالة</string>
+  <string name="sounds_off">الأصوات طافية</string>
+  <string name="speed">قياس السرعة</string>
+  <string name="speed_none">تنقل بالقارئ شوي، ثم افتح هذا مرة ثانية</string>
+  <string name="speed_result">من السحبة لين يجهز النص: %1$d ملي ثانية. ولين يبدأ الصوت: %2$d ملي ثانية. عدد مرات القياس: %3$d.</string>
+  <string name="guide">الإيماءات</string>
+  <string name="error_copy">نسخ آخر خطأ</string>
+  <string name="copied">تم النسخ</string>
+  <string name="welcome">توك اكسس اشتغل</string>
+  <string name="bye">توك اكسس طفى</string>
+  <string name="button">زر</string>
+  <string name="checkbox">مربع اختيار</string>
+  <string name="radio">زر اختيار</string>
+  <string name="switch_">مفتاح</string>
+  <string name="edit">مربع كتابة</string>
+  <string name="password">كلمة مرور</string>
+  <string name="slider">شريط تمرير</string>
+  <string name="progress">شريط تقدم</string>
+  <string name="dropdown">قائمة منسدلة</string>
+  <string name="image">صورة</string>
+  <string name="heading">عنوان</string>
+  <string name="tab">علامة تبويب</string>
+  <string name="link">رابط</string>
+  <string name="checked">محدد</string>
+  <string name="unchecked">غير محدد</string>
+  <string name="on">شغال</string>
+  <string name="off">طافي</string>
+  <string name="selected">مختار</string>
+  <string name="disabled">معطل</string>
+  <string name="expanded">مفتوحة</string>
+  <string name="collapsed">مطوية</string>
+  <string name="unlabelled">بدون اسم</string>
+  <string name="percent">%1$d بالمية</string>
+  <string name="empty">فاضي</string>
+  <string name="keyboard_on">ظهرت لوحة المفاتيح</string>
+  <string name="keyboard_off">اختفت لوحة المفاتيح</string>
+  <string name="hidden_char">نقطة</string>
+  <string name="deleted">انحذف %1$s</string>
+  <string name="locked_notification">إشعار من %1$s</string>
+  <string name="frozen">التطبيق ما يستجيب</string>
+  <string name="no_text">ما فيه نص</string>
+  <string name="rotor_chars">الحروف</string>
+  <string name="rotor_words">الكلمات</string>
+  <string name="rotor_headings">العناوين</string>
+  <string name="rotor_controls">الأزرار وعناصر التحكم</string>
+  <string name="rotor_links">الروابط</string>
+  <string name="rotor_rate">سرعة النطق</string>
+  <string name="paused">النطق طافي</string>
+  <string name="resumed">النطق شغال</string>
+  <string name="not_found">ما فيه غيرها</string>
+  <string name="time">الساعة %1$s، والبطارية %2$d بالمية</string>
+  <string name="rotor_actions">الإجراءات</string>
+  <string name="rotor_scroll">التمرير</string>
+  <string name="rotor_fields">مربعات الكتابة</string>
+  <string name="has_actions">فيه إجراءات</string>
+  <string name="act_press">تفعيل</string>
+  <string name="act_failed">ما نجح الإجراء</string>
+  <string name="act_select_all">تحديد الكل</string>
+  <string name="act_start">أول النص</string>
+  <string name="act_end">آخر النص</string>
+  <string name="act_copy">نسخ</string>
+  <string name="act_cut">قص</string>
+  <string name="act_paste">لصق</string>
+  <string name="act_expand">فتح القائمة</string>
+  <string name="act_collapse">طي القائمة</string>
+  <string name="act_dismiss">إزالة</string>
+  <string name="act_long">ضغطة طويلة</string>
+  <string name="act_copy_text">نسخ النص</string>
+  <string name="place">من %1$d إلى %2$d من أصل %3$d</string>
+  <string name="screen_off">انطفت الشاشة</string>
+  <string name="echo">نطق الكتابة: %1$s</string>
+  <string name="echo_letters">الحروف</string>
+  <string name="echo_words">الكلمات</string>
+  <string name="echo_both">الحروف والكلمات</string>
+  <string name="echo_nothing">بدون نطق</string>
+  <string name="notifications_on">نطق الإشعارات شغال</string>
+  <string name="notifications_off">نطق الإشعارات طافي</string>
+  <string name="voices_compare">مقارنة سرعة محركات النطق</string>
+  <string name="voices_wait">أقيس المحركات، انتظر شوي</string>
+  <string name="voices_title">الأسرع أول. اضغط على محرك لاختياره</string>
+  <string name="voices_time">%1$s: %2$d ملي ثانية</string>
+  <string name="voices_failed">%1$s: ما رد</string>
+  <string-array name="gestures">
+    <item>اسحب لفوق أو لتحت: التنقل حسب إعداد الدوّار</item>
+    <item>اسحب بأربع أصابع لليسار، أو بإصبع لليمين ثم لتحت: إعداد الدوّار التالي</item>
+    <item>نقرتين: تفعيل</item>
+    <item>إذا قال فيه إجراءات: اسحب لفوق أو لتحت لاختيار الإجراء، ثم نقرتين لتنفيذه. في أندرويد 10 وأقدم نفذه بإصبع لفوق ثم لليمين</item>
+    <item>على شريط التمرير: لفوق يزيد، ولتحت ينقص</item>
+    <item>إصبعين مع السحب: تمرير الشاشة، ويقول وين وصلت</item>
+    <item>لليمين ثم لفوق: القراءة من هنا</item>
+    <item>لفوق ثم لتحت: أول عنصر</item>
+    <item>لتحت ثم لفوق: آخر عنصر</item>
+    <item>لليمين ثم لليسار: رجوع</item>
+    <item>لليسار ثم لليمين: التطبيقات الأخيرة</item>
+    <item>لليسار ثم لفوق: الإشعارات</item>
+    <item>لتحت ثم لليمين: الوقت والبطارية</item>
+    <item>لفوق ثم لليمين: ضغطة طويلة</item>
+    <item>ثلاث أصابع لفوق: الرئيسية. لتحت: الإشعارات. لليسار: التطبيقات الأخيرة. لليمين: الإعدادات السريعة</item>
+    <item>إصبعين نقرة: تفعيل</item>
+    <item>أربع أصابع نقرة: إيقاف النطق وتشغيله</item>
+  </string-array>
+  <string-array name="symbol_names">
+    <item>نقطة</item>
+    <item>فاصلة</item>
+    <item>فاصلة</item>
+    <item>علامة استفهام</item>
+    <item>علامة استفهام</item>
+    <item>علامة تعجب</item>
+    <item>نقطتين</item>
+    <item>فاصلة منقوطة</item>
+    <item>شرطة</item>
+    <item>شرطة سفلية</item>
+    <item>شرطة مائلة</item>
+    <item>شرطة عكسية</item>
+    <item>آت</item>
+    <item>مربع</item>
+    <item>نجمة</item>
+    <item>زائد</item>
+    <item>يساوي</item>
+    <item>قوس مفتوح</item>
+    <item>قوس مغلق</item>
+    <item>بالمية</item>
+    <item>علامة و</item>
+    <item>دولار</item>
+    <item>فاصلة علوية</item>
+    <item>علامة تنصيص</item>
+    <item>مسافة</item>
+    <item>سطر جديد</item>
+  </string-array>
+</resources>

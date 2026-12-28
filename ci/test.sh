@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# يفحص المحرك الجديد على جوال افتراضي: test.sh ملف.apk إصدار
+set -uo pipefail
+APK="$1"
+API="$2"
+PKG=com.talkaccess.reader
+SERVICE="$PKG/$PKG.ReaderService"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+BAD=0
+# مساحة للجوال الافتراضي
+sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+sudo chmod 666 /dev/kvm
+(yes || true) | sdkmanager --licenses > /dev/null
+stop_phone() {
+  adb emu kill > /dev/null 2>&1
+  for _ in $(seq 30); do pgrep -f qemu-system > /dev/null || break; sleep 1; done
+}
+
+start_phone() {
+  local image="system-images;android-$1;google_apis;x86_64"
+  sdkmanager "platform-tools" "emulator" "$image" > /dev/null || return 1
+  echo no | avdmanager create avd -f -n test -k "$image" -d pixel_5 > /dev/null || return 1
+  sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+  echo "disk.dataPartition.size=3G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+  emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+    -memory 3072 > emulator.log 2>&1 &
+  timeout 600 adb wait-for-device shell \
+    'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+    || { echo "الجوال الافتراضي $1 ما اشتغل"; tail -20 emulator.log; return 1; }
+  sleep 15
+  # بدون هذا تنطفي الشاشة في الانتظار الطويل، واللمس ما يوصل
+  adb shell svc power stayon true
+  adb shell settings put system screen_off_timeout 1800000
+}
+
+trap stop_phone EXIT
+
+diagnose() {
+  adb shell dumpsys accessibility | head -30 | cut -c1-300
+  adb shell dumpsys window | grep "mCurrentFocus\|mFocusedApp"
+  adb logcat -d | grep -i "talkaccess\|AndroidRuntime\|AccessibilityManagerService\|dalvikvm\|VerifyError\|art  " | tail -60 | cut -c1-300
+}
+
+check() {
+  local pid
+  # الأجهزة القديمة ما فيها pidof، وبعضها ما يعرف ps -A
+  pid=$(adb shell "ps -A; ps" 2> /dev/null | grep -F "$PKG" | head -1)
+  if ! adb shell dumpsys accessibility | grep -i "bound services\|Service\[" | grep -q "توك\|Talk Access"; then
+    echo "error: $1: أندرويد ما ربط القارئ"; BAD=1; diagnose
+  fi
+  if [ -z "$pid" ]; then echo "error: $1: القارئ مو شغال"; BAD=1; fi
+  if adb logcat -d -s TalkAccessCrash | grep -qE "skipped|closing"; then
+    echo "error: $1: خطأ داخل القارئ"; adb logcat -d -s TalkAccessCrash | head -50; BAD=1
+  elif adb logcat -d | grep -q "ANR in $PKG"; then
+    echo "error: $1: تجمد"; adb logcat -d | grep -A4 "ANR in $PKG" | head; BAD=1
+  else
+    echo "سليم: $1"
+  fi
+}
+
+test_on() {
+  local api="$1" several=""
+  [ "$api" -ge 30 ] && several=several
+  [ "$api" -lt 30 ] && several=straight
+  [ "$api" -lt 23 ] && several="straight old"
+  adb root > /dev/null; sleep 5; adb wait-for-device
+  adb install "$APK" || { echo "error: أندرويد $api: التثبيت"; BAD=1; return; }
+  # النظام نفسه يتأخر في الجوال البطيء، ونافذته تغطي الشاشة
+  adb shell settings put global hide_error_dialogs 1
+  sleep 60
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+  adb shell dumpsys window | grep mCurrentFocus | grep -q "Not Responding" && { adb reboot; adb wait-for-device; sleep 90; adb root > /dev/null; sleep 5; adb wait-for-device; }
+  adb shell setprop log.tag.TalkAccessSpeech VERBOSE
+  adb logcat -G 4M
+  adb logcat -c
+  adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 3
+  adb shell settings put secure enabled_accessibility_services $SERVICE
+  adb shell settings put secure accessibility_enabled 1
+  sleep 12
+  check "أندرويد $api: التشغيل"
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" walk $several || BAD=1
+  check "أندرويد $api: المشي"
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" engine $several || BAD=1
+  check "أندرويد $api: الإيماءات"
+  if [ "$api" -ge 30 ]; then
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" work || BAD=1
+    check "أندرويد $api: الإجراءات والتمرير"
+    adb logcat -c
+    adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 3
+    timeout 900 python3 -I ci/gestures.py stress || BAD=1
+    check "أندرويد $api: اللمس العشوائي"
+  fi
+  echo "الذاكرة: أندرويد $api: $(adb shell dumpsys meminfo $PKG | grep -m1 'TOTAL' | tr -s ' ')"
+}
+
+if start_phone "$API"; then test_on "$API"; else echo "error: ما اشتغل جوال أندرويد $API"; BAD=1; fi
+[ "$BAD" = 0 ] || exit 1
+echo "سليم: أندرويد $API: كل الفحوص"
