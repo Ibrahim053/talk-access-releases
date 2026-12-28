@@ -402,7 +402,7 @@ if {"work", "menu", "update", "own"} & set(sys.argv):
             return int(found.group(1)) if found else 0
 
         old = version()
-        adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity")
         time.sleep(3)
         button = go_to("Check for updates", 30)
         expect("زر التحديث", button, "Check for updates")
@@ -592,7 +592,7 @@ if {"work", "menu", "update", "own"} & set(sys.argv):
     print("الكتابة:", " | ".join(heard()))
     adb("shell", "am", "force-stop", "com.android.settings")
     # The comparison of the voices is a button of our own screen.
-    adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
+    adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity")
     time.sleep(3)
     for _ in range(40):
         if "Compare the speed" in hear(swipe(1, R)):

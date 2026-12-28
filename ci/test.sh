@@ -97,7 +97,7 @@ test_on() {
   [ "$api" -lt 24 ] && several="straight old"
   adb root > /dev/null; sleep 5; adb wait-for-device
   steady
-  adb install "$APK" || { echo "error: أندرويد $api: التثبيت"; BAD=1; return; }
+  adb install "$APK" || { sleep 30; adb install "$APK"; } || { echo "error: أندرويد $api: التثبيت"; BAD=1; return; }
   # النظام نفسه يتأخر في الجوال البطيء، ونافذته تغطي الشاشة
   adb shell settings put global hide_error_dialogs 1
   sleep 60
