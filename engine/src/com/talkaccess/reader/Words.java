@@ -23,6 +23,8 @@ final class Words {
   /** Replaced as a whole with each change, so that the speech never waits. */
   private volatile Map<String, String> words;
 
+  private volatile boolean paused;
+
   private Words(Context context) {
     stored = context.getSharedPreferences(WORDS, Context.MODE_PRIVATE);
     words = read();
@@ -77,9 +79,14 @@ final class Words {
     stored.edit().putString(WORDS, new JSONObject(changed).toString()).apply();
   }
 
+  /** While the user changes the words, he must hear them as they are. */
+  void pause(boolean on) {
+    paused = on;
+  }
+
   String apply(String text) {
     Map<String, String> now = words;
-    return now.isEmpty() ? text : apply(text, now);
+    return paused || now.isEmpty() ? text : apply(text, now);
   }
 
   /**

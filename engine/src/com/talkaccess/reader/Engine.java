@@ -62,6 +62,8 @@ final class Engine {
   private final String[] recent = new String[12];
 
   private int recentCount;
+  private String lastNotification = "";
+  private long notifiedAt;
 
   /** Only for Android 5.0. */
   private AccessibilityNodeInfo lastWindow;
@@ -568,18 +570,36 @@ final class Engine {
       if (!Settings.get(service).notifications) {
         return;
       }
+      if (text.isEmpty()) {
+        text = textOf((Notification) event.getParcelableData());
+      }
+      long now = SystemClock.uptimeMillis();
+      if (text.isEmpty() || text.equals(lastNotification) && now - notifiedAt < 3000) {
+        // Apps send a group and its message together.
+        return;
+      }
+      lastNotification = text;
+      notifiedAt = now;
       String app = appName(event.getPackageName());
       KeyguardManager lock =
           (KeyguardManager) service.getSystemService(AccessibilityService.KEYGUARD_SERVICE);
       if (lock != null && lock.isKeyguardLocked()) {
         text = service.getString(R.string.locked_notification, app);
-      } else if (!text.isEmpty()) {
+      } else {
         text = app + ": " + text;
       }
       second.say(SecondVoice.FOR_NOTIFICATIONS, text, false);
       return;
     }
     speaker.say(text, false);
+  }
+
+  /** Newer apps give no text for the event, so it comes from the notification itself. */
+  private static String textOf(Notification notification) {
+    Bundle extras = notification.extras;
+    String title = extras == null ? "" : Nodes.clean(extras.getCharSequence(Notification.EXTRA_TITLE));
+    String text = extras == null ? "" : Nodes.clean(extras.getCharSequence(Notification.EXTRA_TEXT));
+    return title.isEmpty() || text.isEmpty() ? title + text : title + ", " + text;
   }
 
   private String appName(CharSequence name) {
@@ -1177,11 +1197,40 @@ final class Engine {
         });
   }
 
+  /** Writes at the end of the box where the user is writing. */
+  void type(String text) {
+    post(
+        () -> {
+          AccessibilityNodeInfo box = editor();
+          if (box == null) {
+            speaker.say(service.getString(R.string.assistant_no_box), true);
+            return;
+          }
+          CharSequence old = box.getText();
+          boolean isHint =
+              Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && box.isShowingHintText();
+          Bundle arguments = new Bundle();
+          arguments.putCharSequence(
+              AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+              old == null || old.length() == 0 || isHint ? text : old + " " + text);
+          boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments);
+          typedAt = SystemClock.uptimeMillis();
+          speaker.say(done ? text : service.getString(R.string.act_failed), true);
+        });
+  }
+
   void goTo(AccessibilityNodeInfo item) {
+    goTo(item, false);
+  }
+
+  void goTo(AccessibilityNodeInfo item, boolean press) {
     post(
         () -> {
           if (item.refresh() && Nodes.isStop(item)) {
             focus(item, true);
+            if (press) {
+              click(false);
+            }
           } else {
             speaker.play(speaker.edgeSound);
             speaker.say(service.getString(R.string.item_gone), true);
