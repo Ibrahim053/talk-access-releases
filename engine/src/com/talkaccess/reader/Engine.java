@@ -67,6 +67,7 @@ final class Engine {
   private long notifiedAt;
   private volatile String app = "";
   private final SecondVoice second;
+  private final Tables tables;
 
   private final Object scrollLock = new Object();
   private int scrolls;
@@ -111,6 +112,7 @@ final class Engine {
 
   Engine(AccessibilityService service, Speaker speaker, SecondVoice second) {
     this.second = second;
+    tables = new Tables(service);
     this.service = service;
     this.speaker = speaker;
     rotor = new Rotor(service, this, speaker);
@@ -481,7 +483,7 @@ final class Engine {
       return;
     }
     remember(source);
-    speaker.say(describe(source), true);
+    speaker.say(describe(source) + tables.place(source), true);
   }
 
   private void onTyped(AccessibilityEvent event) {
@@ -658,7 +660,7 @@ final class Engine {
 
   private boolean focus(AccessibilityNodeInfo item, boolean now) {
     // The text comes first. Android needs a moment to move its frame.
-    speaker.say(describe(item), now);
+    speaker.say(describe(item) + tables.place(item), now);
     speaker.play(speaker.focusSound);
     show(item);
     return true;
@@ -680,6 +682,63 @@ final class Engine {
     }
     handler.removeCallbacks(ahead);
     handler.postDelayed(ahead, 30);
+  }
+
+  /** In a web page the browser knows the whole page, also the parts that are not on the screen. */
+  void moveTo(String element, Nodes.Filter kind, boolean forward) {
+    AccessibilityNodeInfo from = here();
+    int action =
+        forward
+            ? AccessibilityNodeInfo.ACTION_NEXT_HTML_ELEMENT
+            : AccessibilityNodeInfo.ACTION_PREVIOUS_HTML_ELEMENT;
+    if (from == null || !Nodes.isWeb(from) || (from.getActions() & action) == 0) {
+      moveTo(kind, forward);
+      return;
+    }
+    Bundle arguments = new Bundle();
+    arguments.putString(AccessibilityNodeInfo.ACTION_ARGUMENT_HTML_ELEMENT_STRING, element);
+    movedAt = SystemClock.uptimeMillis();
+    ownScrollAt = movedAt;
+    if (from.performAction(action, arguments)) {
+      for (int i = 0; i < 25; i++) {
+        AccessibilityNodeInfo found = service.findFocus(FOCUS);
+        if (found != null && !found.equals(from)) {
+          movedAt = SystemClock.uptimeMillis();
+          speaker.say(describe(found) + tables.place(found), true);
+          speaker.play(speaker.focusSound);
+          remember(found);
+          return;
+        }
+        SystemClock.sleep(20);
+      }
+    }
+    speaker.play(speaker.edgeSound);
+    speaker.say(service.getString(R.string.not_found), true);
+  }
+
+  void moveInTable(AccessibilityNodeInfo from, boolean byRows, boolean forward) {
+    AccessibilityNodeInfo cell = Tables.beside(from, byRows, forward);
+    if (cell == null) {
+      speaker.play(speaker.edgeSound);
+      speaker.say(service.getString(R.string.not_found), true);
+      return;
+    }
+    if (!Nodes.isVisible(cell) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      ownScrollAt = SystemClock.uptimeMillis();
+      cell.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
+      SystemClock.sleep(150);
+      forgetScreen();
+      cell.refresh();
+    }
+    // The text of a cell can be a link in it. An empty cell is also a place.
+    AccessibilityNodeInfo inside = Order.edge(cell, true, Nodes::isStop);
+    AccessibilityNodeInfo item = inside == null ? cell : inside;
+    String text =
+        inside == null && Nodes.name(cell).isEmpty()
+            ? service.getString(R.string.empty) : describe(item);
+    speaker.say(text + tables.place(item), true);
+    speaker.play(speaker.focusSound);
+    show(item);
   }
 
   void move(boolean forward) {

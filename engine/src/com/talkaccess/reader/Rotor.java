@@ -20,12 +20,34 @@ final class Rotor {
     CONTROLS(R.string.rotor_controls),
     FIELDS(R.string.rotor_fields),
     LINKS(R.string.rotor_links),
+    LANDMARKS(R.string.rotor_landmarks),
+    LISTS(R.string.rotor_lists),
+    TABLES(R.string.rotor_tables),
+    IMAGES(R.string.rotor_images),
+    ROWS(R.string.rotor_rows),
+    COLUMNS(R.string.rotor_columns),
     RATE(R.string.rotor_rate);
 
     final int title;
 
     Setting(int title) {
       this.title = title;
+    }
+
+    /** Some settings are only for web pages, and some only for tables. */
+    boolean fits(AccessibilityNodeInfo item) {
+      switch (this) {
+        case LANDMARKS:
+        case LISTS:
+        case TABLES:
+        case IMAGES:
+          return item != null && Nodes.isWeb(item);
+        case ROWS:
+        case COLUMNS:
+          return item != null && Tables.tableOf(item) != null;
+        default:
+          return true;
+      }
     }
   }
 
@@ -61,12 +83,19 @@ final class Rotor {
 
   /** Like the iPhone: when the app has actions for an item, up and down go through them. */
   private Setting settingFor(AccessibilityNodeInfo item) {
-    return !turned && item != null && Actions.hasOwn(item) ? Setting.ACTIONS : setting;
+    if (!turned && item != null && Actions.hasOwn(item)) {
+      return Setting.ACTIONS;
+    }
+    return setting.fits(item) ? setting : Setting.CHARACTERS;
   }
 
   void choose(AccessibilityNodeInfo item, int step) {
     Setting[] all = Setting.values();
-    setting = all[(settingFor(item).ordinal() + step + all.length) % all.length];
+    int place = settingFor(item).ordinal();
+    do {
+      place = (place + step + all.length) % all.length;
+    } while (!all[place].fits(item));
+    setting = all[place];
     onNewItem();
     turned = true;
     speaker.say(context.getString(setting.title), true);
@@ -91,20 +120,38 @@ final class Rotor {
         engine.page(item, forward);
         break;
       case FIELDS:
-        engine.moveTo(AccessibilityNodeInfo::isEditable, forward);
+        engine.moveTo("TEXT_FIELD", AccessibilityNodeInfo::isEditable, forward);
         break;
       case CHARACTERS:
       case WORDS:
         moveInText(item, forward);
         break;
       case HEADINGS:
-        engine.moveTo(Nodes::isHeading, forward);
+        engine.moveTo("HEADING", Nodes::isHeading, forward);
         break;
       case CONTROLS:
-        engine.moveTo(Nodes::isActionable, forward);
+        engine.moveTo("CONTROL", Nodes::isActionable, forward);
         break;
       case LINKS:
-        engine.moveTo(Nodes::isLink, forward);
+        engine.moveTo("LINK", Nodes::isLink, forward);
+        break;
+      case LANDMARKS:
+        engine.moveTo("LANDMARK", node -> false, forward);
+        break;
+      case LISTS:
+        engine.moveTo("LIST", node -> false, forward);
+        break;
+      case TABLES:
+        engine.moveTo("TABLE", node -> false, forward);
+        break;
+      case IMAGES:
+        engine.moveTo("GRAPHIC", node -> false, forward);
+        break;
+      case ROWS:
+        engine.moveInTable(item, true, forward);
+        break;
+      case COLUMNS:
+        engine.moveInTable(item, false, forward);
         break;
       case RATE:
         Settings settings = Settings.get(context);
