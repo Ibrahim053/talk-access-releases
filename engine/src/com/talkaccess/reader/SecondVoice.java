@@ -26,6 +26,7 @@ final class SecondVoice {
 
   static final String FOR_NOTIFICATIONS = "voice2_notifications";
   static final String FOR_STATUS = "voice2_status";
+  static final String FOR_ASSISTANT = "voice2_assistant";
   static final String ENGINE = "voice2_engine";
   static final String VOICE = "voice2_voice";
   static final String RATE = "voice2_rate";

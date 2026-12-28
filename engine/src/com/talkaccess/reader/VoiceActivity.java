@@ -85,6 +85,7 @@ public final class VoiceActivity extends ListActivity {
     tasks.clear();
     addSwitch(R.string.voice2_notifications, SecondVoice.FOR_NOTIFICATIONS);
     addSwitch(R.string.voice2_status, SecondVoice.FOR_STATUS);
+    addSwitch(R.string.voice2_assistant, SecondVoice.FOR_ASSISTANT);
     add(
         getString(R.string.voice, engineName(stored.getString(SecondVoice.ENGINE, ""))),
         this::chooseEngine);

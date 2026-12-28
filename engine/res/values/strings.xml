@@ -171,6 +171,16 @@
   <string name="words_word">Word</string>
   <string name="words_spoken">How to say it</string>
   <string name="words_row">%1$s is said as %2$s</string>
+  <string name="assistant">Voice assistant</string>
+  <string name="assistant_microphone">Allow the microphone for the voice assistant</string>
+  <string name="assistant_allow">Allow the microphone first, in the settings of Talk Access</string>
+  <string name="assistant_missing">This phone has no speech recognition</string>
+  <string name="assistant_nothing">I heard nothing</string>
+  <string name="assistant_error">I could not listen, error %1$d</string>
+  <string name="assistant_unknown">I did not understand: %1$s</string>
+  <string name="assistant_not_here">%1$s is not on the screen</string>
+  <string name="assistant_no_box">There is no open edit box</string>
+  <string name="voice2_assistant">For the voice assistant: %1$s</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -203,6 +213,7 @@
     <item>Items on the screen and search</item>
     <item>Repeat the last speech</item>
     <item>Talk Access settings</item>
+    <item>Voice assistant</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -272,6 +283,7 @@
     <item>Three fingers up: home. Down: notifications. Left: recent apps. Right: quick settings</item>
     <item>Two fingers, one tap: activate</item>
     <item>Four fingers, one tap: speech off or on</item>
+    <item>Down then left: the voice assistant. Say for example: open WhatsApp, press send, type hello, search for weather, what time is it</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>

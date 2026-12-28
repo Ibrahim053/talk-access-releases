@@ -3,6 +3,7 @@
  */
 package com.talkaccess.reader;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -41,6 +42,7 @@ public final class MainActivity extends Activity {
   private Button status;
   private Button restricted;
   private Button update;
+  private Button microphone;
 
   @Override
   protected void onCreate(Bundle state) {
@@ -79,6 +81,12 @@ public final class MainActivity extends Activity {
         getString(R.string.voice_settings),
         () -> open(new Intent("com.android.settings.TTS_SETTINGS")));
 
+    if (!Assistant.isAllowed(this)) {
+      microphone =
+          addButton(
+              getString(R.string.assistant_microphone),
+              () -> requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1));
+    }
     addButton(
         getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
 
@@ -144,6 +152,9 @@ public final class MainActivity extends Activity {
   protected void onResume() {
     super.onResume();
     update.setText(Updater.get(this).describe());
+    if (microphone != null && Assistant.isAllowed(this)) {
+      microphone.setVisibility(Button.GONE);
+    }
     status.setText(ReaderService.running ? R.string.status_on : R.string.status_off);
     boolean asked = !ReaderService.running && Build.VERSION.SDK_INT >= 33;
     restricted.setVisibility(asked ? Button.VISIBLE : Button.GONE);

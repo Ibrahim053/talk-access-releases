@@ -34,6 +34,18 @@ public final class WordActivity extends ListActivity {
     fill();
   }
 
+  @Override
+  protected void onResume() {
+    super.onResume();
+    words.pause(true);
+  }
+
+  @Override
+  protected void onPause() {
+    words.pause(false);
+    super.onPause();
+  }
+
   private void fill() {
     rows.setNotifyOnChange(false);
     rows.clear();
