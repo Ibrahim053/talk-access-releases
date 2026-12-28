@@ -35,3 +35,4 @@ runs:
         path: |
           app.apk
           next.apk
+          ocr-*.zip

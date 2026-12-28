@@ -6,10 +6,15 @@ BUILD="$1"; NAME="$2"; BUILT="$3"; TESTED="$4"; SIGNED="$5"; ALL="$6"
 {
   cat engine/NOTES.md
   echo; echo "### نتيجة الاختبار الآلي"
-  cat logs/*.txt 2> /dev/null | grep -E "^(سليم|error|معلومة|السرعة|الذاكرة|إيماءات)" | grep -v "الإيماءة:" | sed 's/^/- /' | cut -c1-200
+  cat logs/*.txt 2> /dev/null | grep -E "^(سليم|error|السرعة|الذاكرة|إيماءات)" | grep -v "الإيماءة:" | sed 's/^/- /' | cut -c1-200
 } > notes.md
 
 if [ "$BUILT" = success ] && [ "$TESTED" = success ] && [ "$ALL" = yes ] && [ "$SIGNED" = yes ]; then
+  # حزمة قراءة الصور تنرفع مرة وحدة، إلا إذا تغيرت
+  KEY=$(unzip -p "$NAME" assets/ocr.txt | head -1)
+  gh release view "ocr-$KEY" > /dev/null 2>&1 ||
+    gh release create "ocr-$KEY" ocr-*.zip --prerelease --title "حزمة قراءة النص من الصور" \
+      --notes "ينزلها توك اكسس لحاله. ما تحتاج تنزلها بنفسك." || exit 1
   gh release create "build-$BUILD" "$NAME" --prerelease --title "توك اكسس السريع $BUILD" --notes-file notes.md
   exit $?
 fi
@@ -24,7 +29,7 @@ TITLE="فشل البناء $BUILD"
     [ -f "$file" ] || continue
     # الجوال اللي نجح يكفي منه القياس
     if grep -q "كل الفحوص" "$file"; then
-      echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات|القائمة|معلومة)|Abort message" "$file" | cut -c1-300
+      echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات)" "$file" | cut -c1-250
     else
       echo "----- $file"; grep -v "^سليم.*الإيماءة:" "$file" | tail -110 | cut -c1-400
     fi

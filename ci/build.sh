@@ -20,6 +20,7 @@ mkdir -p "$O/luaj" "$O/lua" "$O/assets"
 cp -r "$O/luaj/src/core/org" "$O/luaj/src/jse/org" "$O/lua/"
 (cd "$O/lua/org/luaj/vm2" && rm -rf luajc script server parser ast lib/jme)
 python3 -I ci/patch_luaj.py "$O/lua"
+bash ci/ocr.sh "$O"
 cp "$O/luaj/LICENSE"* "$O/assets/" 2> /dev/null || cp "$O/luaj/license.txt" "$O/assets/"
 
 python3 -I engine/sounds.py engine/res/raw
@@ -41,6 +42,8 @@ cat > "$O/rules.pro" <<'R'
 # الإضافات تنادي هذي بالاسم
 -keep class com.talkaccess.ext.** { *; }
 -keep class org.luaj.vm2.** { *; }
+-keep class com.googlecode.** { *; }
+-keep class com.talkaccess.reader.TextReader { public static void load(...); }
 -dontwarn org.luaj.**
 -dontwarn javax.**
 -keepattributes SourceFile,LineNumberTable
