@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# يجمع نتائج الفحص، وينشر النسخة إذا نجحت كلها، أو يفتح تقرير
+# publish.sh رقم_النسخة ملف.apk نتيجة_البناء نتيجة_الفحص موقّعة كل_الإصدارات
+set -uo pipefail
+BUILD="$1"; NAME="$2"; BUILT="$3"; TESTED="$4"; SIGNED="$5"; ALL="$6"
+{
+  cat engine/NOTES.md
+  echo; echo "### نتيجة الاختبار الآلي"
+  cat logs/*.txt 2> /dev/null | grep -E "^(سليم|error|السرعة|الذاكرة|إيماءات)" | grep -v "الإيماءة:" | sed 's/^/- /' | cut -c1-200
+} > notes.md
+
+if [ "$BUILT" = success ] && [ "$TESTED" = success ] && [ "$ALL" = yes ] && [ "$SIGNED" = yes ]; then
+  gh release create "build-$BUILD" "$NAME" --prerelease --title "توك اكسس السريع $BUILD" --notes-file notes.md
+  exit $?
+fi
+
+TITLE="فشل البناء $BUILD"
+[ "$TESTED" = success ] && TITLE="نجح الفحص $BUILD، ولم تنشر النسخة"
+{
+  echo "البناء: $BUILT، الفحص: $TESTED، موقّعة: ${SIGNED:-لا}، كل الإصدارات: $ALL"
+  echo; echo '```'
+  cat logs/*.txt 2> /dev/null | grep -E "error:|^سليم: أندرويد [0-9]*: كل" | cut -c1-300 | head -120
+  for file in logs/*.txt; do
+    [ -f "$file" ] || continue
+    # الجوال اللي نجح يكفي منه القياس
+    if grep -q "كل الفحوص" "$file"; then
+      echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات)" "$file" | cut -c1-250
+    else
+      echo "----- $file"; grep -v "^سليم.*الإيماءة:" "$file" | tail -110 | cut -c1-400
+    fi
+  done
+  echo '```'
+} | head -c 60000 > report.md
+gh issue create --title "$TITLE" --body-file report.md
