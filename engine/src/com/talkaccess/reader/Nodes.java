@@ -188,6 +188,11 @@ final class Nodes {
 
   /** The name of the item without its state. */
   static String name(AccessibilityNodeInfo node) {
+    return Labels.find(node, givenName(node));
+  }
+
+  /** The name that the app gives, or an empty text. */
+  static String givenName(AccessibilityNodeInfo node) {
     String text = ownText(node);
     if (!text.isEmpty()) {
       return text;
@@ -210,8 +215,9 @@ final class Nodes {
 
   static String describe(Context context, AccessibilityNodeInfo node) {
     StringBuilder text = new StringBuilder();
-    String name = name(node);
-    String role = role(context, node);
+    Settings settings = Settings.get(context);
+    String name = Marks.name(context, name(node), settings.marks);
+    String role = settings.kinds || node.isEditable() ? role(context, node) : "";
     if (node.isPassword() && !ownText(node).isEmpty()) {
       add(text, context.getString(R.string.password));
     } else if (!name.isEmpty()) {
@@ -228,7 +234,48 @@ final class Nodes {
     if (node.isEditable() && ownText(node).isEmpty()) {
       add(text, context.getString(R.string.empty));
     }
+    if (settings.rows) {
+      add(text, row(context, node));
+    }
+    if (settings.hints) {
+      add(text, hint(context, node));
+    }
     return text.toString();
+  }
+
+  /** Like "3 of 20" in a list. */
+  private static String row(Context context, AccessibilityNodeInfo node) {
+    AccessibilityNodeInfo.CollectionItemInfo item = null;
+    AccessibilityNodeInfo part = node;
+    for (int depth = 0; part != null && depth < 8; depth++) {
+      AccessibilityNodeInfo.CollectionInfo list = part.getCollectionInfo();
+      if (item != null && list != null) {
+        boolean plain = list.getColumnCount() <= 1 && list.getRowCount() > 1;
+        return plain && item.getRowIndex() >= 0 && item.getRowIndex() < list.getRowCount()
+            ? context.getString(R.string.row_of, item.getRowIndex() + 1, list.getRowCount())
+            : "";
+      }
+      if (item == null) {
+        item = part.getCollectionItemInfo();
+      }
+      part = part.getParent();
+    }
+    return "";
+  }
+
+  private static String hint(Context context, AccessibilityNodeInfo node) {
+    if (!node.isEnabled()) {
+      return "";
+    }
+    int text = 0;
+    if (Actions.isSlider(node)) {
+      text = R.string.hint_slider;
+    } else if (node.isEditable()) {
+      text = R.string.hint_edit;
+    } else if (node.isClickable()) {
+      text = node.isLongClickable() ? R.string.hint_long : R.string.hint_press;
+    }
+    return text == 0 ? "" : context.getString(text);
   }
 
   private static void add(StringBuilder text, String part) {
