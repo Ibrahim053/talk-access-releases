@@ -134,7 +134,107 @@
   <string name="items_search">اكتب للبحث</string>
   <string name="items_count">%1$d عناصر</string>
   <string name="item_gone">العنصر ما عاد موجود</string>
+  <string name="gestures_change">تغيير الإيماءات</string>
+  <string name="gestures_all">كل التطبيقات</string>
+  <string name="gestures_of">إيماءات %1$s</string>
+  <string name="gestures_count">%1$s، إيماءات متغيرة: %2$d</string>
+  <string name="gestures_app">إيماءات خاصة لتطبيق</string>
+  <string name="gestures_here">إيماءات هذا التطبيق</string>
+  <string name="gestures_clear">رجوع كل الإيماءات للأصل هنا</string>
+  <string name="gestures_cleared">رجعت للأصل</string>
+  <string name="gesture_does">%1$s: %2$s</string>
+  <string name="gesture_usual">الأصل، %1$s</string>
+  <string name="gesture_opens">فتح %1$s</string>
+  <string name="gesture_open_app">اختيار تطبيق</string>
+  <string name="app_gone">التطبيق ما عاد موجود</string>
+  <string name="pack">حزمة %1$s</string>
+  <string name="pack_keep">حفظ إيماءاتي كحزمة</string>
+  <string name="pack_name">اسم الحزمة</string>
+  <string name="pack_use">استعمال الحزمة</string>
+  <string name="pack_used">تستعمل الحين حزمة %1$s</string>
+  <string name="pack_share">مشاركة الحزمة</string>
+  <string name="pack_take">إضافة حزمة من الحافظة</string>
+  <string name="pack_taken">انضافت حزمة %1$s</string>
+  <string name="pack_wrong">النص المنسوخ مو حزمة إيماءات</string>
+  <string-array name="action_names">
+    <item>العنصر التالي</item>
+    <item>العنصر السابق</item>
+    <item>إعداد الدوّار، للأمام</item>
+    <item>إعداد الدوّار، للخلف</item>
+    <item>تغيير إعداد الدوّار</item>
+    <item>أول عنصر</item>
+    <item>آخر عنصر</item>
+    <item>تفعيل العنصر</item>
+    <item>ضغطة طويلة</item>
+    <item>القراءة من هنا</item>
+    <item>الوقت والبطارية</item>
+    <item>قائمة توك اكسس</item>
+    <item>الحافظة</item>
+    <item>نسخ العنصر</item>
+    <item>إلحاق العنصر بآخر نص منسوخ</item>
+    <item>إيقاف النطق وتشغيله</item>
+    <item>رجوع</item>
+    <item>الرئيسية</item>
+    <item>التطبيقات الأخيرة</item>
+    <item>الإشعارات</item>
+    <item>الإعدادات السريعة</item>
+    <item>قائمة إيقاف الجوال</item>
+    <item>قفل الشاشة</item>
+    <item>تصوير الشاشة</item>
+    <item>العنوان التالي</item>
+    <item>العنوان السابق</item>
+    <item>الصفحة التالية من القائمة</item>
+    <item>الصفحة السابقة من القائمة</item>
+    <item>عناصر الشاشة والبحث فيها</item>
+    <item>إعادة آخر كلام</item>
+    <item>إعدادات توك اكسس</item>
+    <item>بدون عمل</item>
+  </string-array>
+  <string-array name="gesture_names">
+    <item>لليمين</item>
+    <item>لليسار</item>
+    <item>لفوق</item>
+    <item>لتحت</item>
+    <item>لفوق ثم لتحت</item>
+    <item>لتحت ثم لفوق</item>
+    <item>لليسار ثم لليمين</item>
+    <item>لليمين ثم لليسار</item>
+    <item>لفوق ثم لليمين</item>
+    <item>لفوق ثم لليسار</item>
+    <item>لتحت ثم لليمين</item>
+    <item>لتحت ثم لليسار</item>
+    <item>لليمين ثم لفوق</item>
+    <item>لليمين ثم لتحت</item>
+    <item>لليسار ثم لفوق</item>
+    <item>لليسار ثم لتحت</item>
+    <item>إصبعين نقرة</item>
+    <item>إصبعين نقرتين</item>
+    <item>إصبعين ثلاث نقرات</item>
+    <item>ثلاث أصابع نقرة</item>
+    <item>ثلاث أصابع نقرتين</item>
+    <item>ثلاث أصابع ثلاث نقرات</item>
+    <item>أربع أصابع نقرة</item>
+    <item>أربع أصابع نقرتين</item>
+    <item>أربع أصابع ثلاث نقرات</item>
+    <item>ثلاث أصابع لليمين</item>
+    <item>ثلاث أصابع لليسار</item>
+    <item>ثلاث أصابع لفوق</item>
+    <item>ثلاث أصابع لتحت</item>
+    <item>أربع أصابع لليمين</item>
+    <item>أربع أصابع لليسار</item>
+    <item>أربع أصابع لفوق</item>
+    <item>أربع أصابع لتحت</item>
+    <item>إصبعين نقرتين مع تثبيت</item>
+    <item>إصبعين ثلاث نقرات مع تثبيت</item>
+    <item>ثلاث أصابع نقرة مع تثبيت</item>
+    <item>ثلاث أصابع نقرتين مع تثبيت</item>
+    <item>ثلاث أصابع ثلاث نقرات مع تثبيت</item>
+    <item>أربع أصابع نقرتين مع تثبيت</item>
+    <item>من الحافة اليسرى لليمين</item>
+    <item>من الحافة اليمنى لليسار</item>
+  </string-array>
   <string-array name="gestures">
+    <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل</item>
     <item>اسحب لفوق أو لتحت: التنقل حسب إعداد الدوّار</item>
     <item>اسحب بأربع أصابع لليسار، أو بإصبع لليمين ثم لتحت: إعداد الدوّار التالي</item>
     <item>نقرتين: تفعيل</item>

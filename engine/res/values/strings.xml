@@ -134,7 +134,107 @@
   <string name="items_search">Type to search</string>
   <string name="items_count">%1$d items</string>
   <string name="item_gone">The item is gone</string>
+  <string name="gestures_change">Change the gestures</string>
+  <string name="gestures_all">All apps</string>
+  <string name="gestures_of">Gestures of %1$s</string>
+  <string name="gestures_count">%1$s, changed gestures: %2$d</string>
+  <string name="gestures_app">Own gestures for an app</string>
+  <string name="gestures_here">Gestures of this app</string>
+  <string name="gestures_clear">Bring all gestures here back to the usual</string>
+  <string name="gestures_cleared">Back to the usual</string>
+  <string name="gesture_does">%1$s: %2$s</string>
+  <string name="gesture_usual">Usual, %1$s</string>
+  <string name="gesture_opens">Open %1$s</string>
+  <string name="gesture_open_app">Choose an app</string>
+  <string name="app_gone">The app is not there any more</string>
+  <string name="pack">Pack %1$s</string>
+  <string name="pack_keep">Keep my gestures as a pack</string>
+  <string name="pack_name">Name of the pack</string>
+  <string name="pack_use">Use the pack</string>
+  <string name="pack_used">Now you use the pack %1$s</string>
+  <string name="pack_share">Share the pack</string>
+  <string name="pack_take">Add a pack from the clipboard</string>
+  <string name="pack_taken">Added the pack %1$s</string>
+  <string name="pack_wrong">The copied text is not a pack of gestures</string>
+  <string-array name="action_names">
+    <item>Next item</item>
+    <item>Previous item</item>
+    <item>Rotor, forward</item>
+    <item>Rotor, backward</item>
+    <item>Next setting of the rotor</item>
+    <item>First item</item>
+    <item>Last item</item>
+    <item>Activate the item</item>
+    <item>Long press</item>
+    <item>Read from here</item>
+    <item>Time and battery</item>
+    <item>Talk Access menu</item>
+    <item>Clipboard</item>
+    <item>Copy the item</item>
+    <item>Add the item to the copied text</item>
+    <item>Speech off or on</item>
+    <item>Back</item>
+    <item>Home</item>
+    <item>Recent apps</item>
+    <item>Notifications</item>
+    <item>Quick settings</item>
+    <item>Power menu</item>
+    <item>Lock the screen</item>
+    <item>Screenshot</item>
+    <item>Next heading</item>
+    <item>Previous heading</item>
+    <item>Scroll one page forward</item>
+    <item>Scroll one page back</item>
+    <item>Items on the screen and search</item>
+    <item>Repeat the last speech</item>
+    <item>Talk Access settings</item>
+    <item>Nothing</item>
+  </string-array>
+  <string-array name="gesture_names">
+    <item>Right</item>
+    <item>Left</item>
+    <item>Up</item>
+    <item>Down</item>
+    <item>Up then down</item>
+    <item>Down then up</item>
+    <item>Left then right</item>
+    <item>Right then left</item>
+    <item>Up then right</item>
+    <item>Up then left</item>
+    <item>Down then right</item>
+    <item>Down then left</item>
+    <item>Right then up</item>
+    <item>Right then down</item>
+    <item>Left then up</item>
+    <item>Left then down</item>
+    <item>Two fingers one tap</item>
+    <item>Two fingers double tap</item>
+    <item>Two fingers triple tap</item>
+    <item>Three fingers one tap</item>
+    <item>Three fingers double tap</item>
+    <item>Three fingers triple tap</item>
+    <item>Four fingers one tap</item>
+    <item>Four fingers double tap</item>
+    <item>Four fingers triple tap</item>
+    <item>Three fingers right</item>
+    <item>Three fingers left</item>
+    <item>Three fingers up</item>
+    <item>Three fingers down</item>
+    <item>Four fingers right</item>
+    <item>Four fingers left</item>
+    <item>Four fingers up</item>
+    <item>Four fingers down</item>
+    <item>Two fingers double tap and hold</item>
+    <item>Two fingers triple tap and hold</item>
+    <item>Three fingers one tap and hold</item>
+    <item>Three fingers double tap and hold</item>
+    <item>Three fingers triple tap and hold</item>
+    <item>Four fingers double tap and hold</item>
+    <item>From the left edge to the right</item>
+    <item>From the right edge to the left</item>
+  </string-array>
   <string-array name="gestures">
+    <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones</item>
     <item>Swipe up or down: move by the setting of the rotor</item>
     <item>Swipe with four fingers to the left, or with one finger to the right and then down: next setting of the rotor</item>
     <item>Double tap: activate</item>
