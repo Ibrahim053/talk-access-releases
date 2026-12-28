@@ -174,6 +174,10 @@ final class Order {
     for (int i = 0; i < count; i++) {
       AccessibilityNodeInfo child = parent.getChild(i);
       if (child != null) {
+        // Android 5.0 may remember it as it was before the window appeared.
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.LOLLIPOP && !Nodes.isVisible(child)) {
+          child.refresh();
+        }
         all.add(child);
       }
     }

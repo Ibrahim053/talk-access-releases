@@ -603,7 +603,8 @@ final class Engine {
     }
     AccessibilityNodeInfo root = service.getRootInActiveWindow();
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP
-        || root != null && root.getChildCount() > 0) {
+        || root != null && root.getChildCount() > 0
+            && (Nodes.isVisible(root) || root.refresh() && Nodes.isVisible(root))) {
       return root;
     }
     // Android 5.0 sometimes does not notice that another window is in front.
