@@ -16,9 +16,12 @@ final class Actions {
   /** The ids below this one belong to Android, and the ones that begin with 1 too. */
   private static final int FIRST_OWN_ID = 0x02000000;
 
+  /** Not an action of Android: moving in the text selects it, until it is chosen again. */
+  static final int SELECT = -7;
+
   static final class Action {
     final String title;
-    private final int id;
+    final int id;
     private final int start;
     private final int end;
     private final boolean copy;
@@ -95,6 +98,7 @@ final class Actions {
         int select = AccessibilityNodeInfo.ACTION_SET_SELECTION;
         result.add(
             new Action(context.getString(R.string.act_select_all), select, 0, length, false));
+        result.add(new Action(context.getString(R.string.act_select), SELECT));
         result.add(new Action(context.getString(R.string.act_start), select, 0, 0, false));
         result.add(new Action(context.getString(R.string.act_end), select, length, length, false));
       }

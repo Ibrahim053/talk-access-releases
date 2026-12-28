@@ -1259,6 +1259,12 @@ final class Engine {
     return item == null || item.isPassword() ? "" : Nodes.name(item);
   }
 
+  /** Under which the user's name for the item is kept, or an empty text. */
+  String itemKey() {
+    AccessibilityNodeInfo item = here();
+    return item == null || item.isEditable() ? "" : Labels.key(item, Nodes.givenName(item));
+  }
+
   /** The place of the item on the screen, or null. */
   Rect itemPlace() {
     AccessibilityNodeInfo item = here();
