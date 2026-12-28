@@ -41,6 +41,7 @@ final class Engine {
   private static final long NEW_WINDOW_MS = 250;
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
+  private static final long LETTER_MS = 900;
   private static final int MOST_ITEMS = 400;
   private static final int MOST_PAGES = 15;
 
@@ -1197,6 +1198,22 @@ final class Engine {
     if (item != null) {
       focus(item, true);
     }
+  }
+
+  /** Says it only when the user stays here for a moment. */
+  void sayLater(String text) {
+    long gesture = gestureAt;
+    int touch = touches;
+    if (text.isEmpty()) {
+      return;
+    }
+    handler.postDelayed(
+        () -> {
+          if (gesture == gestureAt && touch == touches) {
+            speaker.say(text, false);
+          }
+        },
+        LETTER_MS);
   }
 
   void sayRate() {

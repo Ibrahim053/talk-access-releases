@@ -51,8 +51,6 @@ final class Rotor {
     }
   }
 
-  private static final String SYMBOLS = ".,\u060C?\u061F!:;-_/\\@#*+=()%&$'\" \n";
-
   private final Context context;
   private final Engine engine;
   private final Speaker speaker;
@@ -221,7 +219,15 @@ final class Rotor {
       speaker.play(speaker.edgeSound);
       return;
     }
-    speaker.say(spell(text.substring(Math.min(from, to), Math.max(from, to))), true);
+    String part = text.substring(Math.min(from, to), Math.max(from, to));
+    if (setting == Setting.WORDS) {
+      speaker.say(spell(part, symbolNames), true);
+      return;
+    }
+    speaker.say(spell(part), true);
+    if (Settings.get(context).phonetic) {
+      engine.sayLater(Marks.word(context, part));
+    }
   }
 
   private static int character(String text, int from, boolean forward) {
@@ -253,12 +259,16 @@ final class Rotor {
 
   /** Voices are silent for a symbol alone, so it gets its name. */
   String spell(String text) {
+    if (text.length() == 1 && Character.isUpperCase(text.charAt(0))
+        && Settings.get(context).capitals) {
+      return context.getString(R.string.capital, text);
+    }
     return spell(text, symbolNames);
   }
 
   static String spell(String text, String[] symbolNames) {
     if (text.length() == 1) {
-      int symbol = SYMBOLS.indexOf(text.charAt(0));
+      int symbol = Marks.ALL.indexOf(text.charAt(0));
       if (symbol >= 0 && symbol < symbolNames.length) {
         return symbolNames[symbol];
       }
