@@ -165,6 +165,12 @@
   <string name="voice2_pitch">Pitch: %1$s</string>
   <string name="voice2_volume">Volume: %1$s</string>
   <string name="voice2_sample">Hear the voice</string>
+  <string name="words">Dictionary</string>
+  <string name="words_add">Add a word</string>
+  <string name="words_change">Change the word</string>
+  <string name="words_word">Word</string>
+  <string name="words_spoken">How to say it</string>
+  <string name="words_row">%1$s is said as %2$s</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>

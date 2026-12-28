@@ -165,6 +165,12 @@
   <string name="voice2_pitch">حدة الصوت: %1$s</string>
   <string name="voice2_volume">علو الصوت: %1$s</string>
   <string name="voice2_sample">تجربة الصوت</string>
+  <string name="words">القاموس</string>
+  <string name="words_add">إضافة كلمة</string>
+  <string name="words_change">تعديل الكلمة</string>
+  <string name="words_word">الكلمة</string>
+  <string name="words_spoken">كيف تنقال</string>
+  <string name="words_row">%1$s تنقال %2$s</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
