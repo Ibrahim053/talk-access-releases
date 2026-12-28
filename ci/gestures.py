@@ -272,7 +272,7 @@ if "engine" in sys.argv:
         ("لفوق ثم لتحت", swipe(1, U, D), "FIRST"), ("لتحت ثم لفوق", swipe(1, D, U), "LAST"),
         ("لليمين ثم لتحت", swipe(1, R, D), "ROTOR_SETTING"),
         ("لليمين ثم لفوق", swipe(1, R, U), "READ"),
-        ("لليمين ثم لليسار", swipe(1, R, L), "BACK"), ("لتحت ثم لليمين", swipe(1, D, R), "TIME"),
+        ("لليمين ثم لليسار", swipe(1, R, L), "BACK"), ("لتحت ثم لليمين", swipe(1, D, R), "MENU"),
         ("لليسار ثم لفوق", swipe(1, L, U), "NOTIFICATIONS"),
     ]
     if "several" not in sys.argv:
@@ -284,6 +284,7 @@ if "engine" in sys.argv:
             ("إصبعين نقرة", tap(2), "CLICK"), ("3 أصابع لفوق", swipe(3, U), "HOME"),
             ("3 أصابع لتحت", swipe(3, D), "NOTIFICATIONS"),
             ("4 أصابع لليسار", swipe(4, L), "ROTOR_SETTING"),
+            ("إصبعين 3 نقرات", tap(2, 3), "TIME"),
         ]
 
 
@@ -347,7 +348,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if "work" in sys.argv:
+if "work" in sys.argv or "menu" in sys.argv:
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -362,9 +363,56 @@ if "work" in sys.argv:
         bad += not good
         print("%s: %s: %s: %s" % ("سليم" if good else "error", label, name, text[:150]))
 
+    def go_to(word, most=12):
+        for _ in range(most):
+            item = hear(swipe(1, R), 1)
+            if word in item:
+                return item
+        return ""
+
+    def open_menu():
+        for _ in range(5):
+            text = hear(swipe(1, D, R), 2.5)
+            if "Talk Access menu" in text:
+                return text
+        return ""
+
     adb("shell", "am", "force-stop", "com.android.settings")
     adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
     time.sleep(4)
+    if "menu" in sys.argv:
+        for _ in range(4):
+            place = hear(swipe(1, R))
+        opened = open_menu()
+        if not opened and "several" not in sys.argv:
+            print("القائمة: ما انرسمت الإيماءة على هذا الإصدار")
+            sys.exit(0)
+        expect("القائمة", opened, "Talk Access menu")
+        expect("نسخ آخر كلام", go_to("Copy the last speech"), "Copy the last speech")
+        expect("تنفيذ من القائمة", hear(tap(1, 2), 2.5), "Copied")
+        # The reader must be back at the place in the app.
+        back = hear(swipe(1, L))
+        ahead = hear(swipe(1, R))
+        expect("الرجوع لنفس المكان", "نعم" if ahead == place else "%s | %s | %s" % (place, back, ahead), "نعم")
+        open_menu()
+        expect("الحافظة", go_to("Clipboard"), "Clipboard")
+        print("فتح الحافظة:", hear(tap(1, 2), 3))
+        text = go_to(place[:12])
+        expect("النص المنسوخ في الحافظة", text, place[:12])
+        expect("استعماله", hear(tap(1, 2), 2.5), "Copied")
+        if "several" in sys.argv:
+            expect("نسخ العنصر", hear(tap(3, 1, True), 2.5), "Copied")
+            adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+            time.sleep(5)
+            opened = hear(tap(3, 3, True), 3)
+            expect("إيماءة الحافظة", opened, "Clipboard")
+            go_to(place[:12])
+            expect("اللصق في مربع الكتابة", hear(tap(1, 2), 3), "Pasted")
+        open_menu()
+        go_to("Time and battery")
+        expect("الوقت", hear(tap(1, 2), 2.5), "battery", "Battery")
+        adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
     for _ in range(3):
         item = hear(swipe(1, R))
     print("العنصر:", item)

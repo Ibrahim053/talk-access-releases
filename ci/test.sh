@@ -96,6 +96,8 @@ test_on() {
   check "أندرويد $api: المشي"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" engine $several || BAD=1
   check "أندرويد $api: الإيماءات"
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" menu $several || BAD=1
+  check "أندرويد $api: القائمة والحافظة"
   if [ "$api" -ge 30 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" work || BAD=1
     check "أندرويد $api: الإجراءات والتمرير"
