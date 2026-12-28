@@ -31,7 +31,7 @@ TITLE="فشل البناء $BUILD"
     if grep -q "كل الفحوص" "$file"; then
       echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات)" "$file" | cut -c1-250
     else
-      echo "----- $file"; grep -v "^سليم.*الإيماءة:" "$file" | tail -110 | cut -c1-400
+      echo "----- $file"; grep -vE "^(سليم|scroll|السرعة|total|drwx|-rw|/data|I/|V/|$)" "$file" | tail -120 | cut -c1-320
     fi
   done
   echo '```'

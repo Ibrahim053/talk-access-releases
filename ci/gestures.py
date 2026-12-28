@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -498,6 +498,31 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         print("العنصر:", place)
         expect("قراءة عنصر", text, place.split(",")[0].split(" ")[0])
         adb("shell", "settings", "delete", "global", "talk_access_test_update")
+        sys.exit(1 if bad else 0)
+    if "web" in sys.argv:
+        def rotor(name):
+            for _ in range(20):
+                said = hear(swipe(4, L))
+                if name in said:
+                    return said
+            return ""
+
+        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/com.talkaccess.ext.compat.LuaActivity "
+            "--es path /data/data/com.talkaccess.reader/files/extensions/tools/web/main.lua")
+        time.sleep(8)
+        expect("فتح صفحة", go_to("Cities", 8), "Cities")
+        expect("الدوّار: العناوين", rotor("Headings"), "Headings")
+        expect("العنوان التالي", hear(swipe(1, D), 2), "Numbers")
+        expect("عنوان تحت الشاشة", hear(swipe(1, D), 2), "Far away")
+        expect("العنوان السابق", hear(swipe(1, U), 2), "Numbers")
+        expect("دخول الجدول", go_to("City"), "table with 3 rows and 3 columns")
+        expect("الدوّار: الصفوف", rotor("Rows of the table"), "Rows")
+        expect("الصف التالي", hear(swipe(1, D), 2), "Riyadh, row 2")
+        expect("الدوّار: الأعمدة", rotor("Columns of the table"), "Columns")
+        expect("العمود التالي", hear(swipe(1, D), 2), "7 million, column 2, People")
+        expect("المشي في الجدول", hear(swipe(1, R), 2), "column 3, Area")
+        expect("الدوّار: الروابط", rotor("Links"), "Links")
+        expect("الرابط التالي", hear(swipe(1, D), 2), "Last link")
         sys.exit(1 if bad else 0)
     if "locked" in sys.argv:
         print("عند التشغيل:", " | ".join(heard())[:300])
