@@ -8,6 +8,7 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,6 +40,7 @@ final class Menu {
   private final Speaker speaker;
   private final Engine engine;
   private final Clips clips;
+  private final TextReader textReader;
   private final Handler main = new Handler(Looper.getMainLooper());
   private AlertDialog dialog;
   private Translator translator;
@@ -49,7 +51,8 @@ final class Menu {
   /** What was spoken before the menu opened. */
   private String spoken = "";
 
-  Menu(ReaderService service, Speaker speaker, Engine engine) {
+  Menu(ReaderService service, Speaker speaker, Engine engine, TextReader textReader) {
+    this.textReader = textReader;
     this.service = service;
     this.speaker = speaker;
     this.engine = engine;
@@ -77,6 +80,9 @@ final class Menu {
     add(titles, tasks, R.string.assistant,
         () -> main.postDelayed(() -> service.perform(Gesture.ASSISTANT), CLOSE_MS));
     add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
+    if (textReader.isSupported()) {
+      add(titles, tasks, R.string.ocr, this::showOcr);
+    }
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.translate, () -> translate(item));
     }
@@ -228,6 +234,103 @@ final class Menu {
         builder(R.string.extensions)
             .setItems(
                 titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  // ---------------------------------------------------------------- text in pictures
+
+  private void showOcr() {
+    String[] choices = {
+      service.getString(R.string.ocr_item), service.getString(R.string.ocr_screen)
+    };
+    show(
+        builder(R.string.ocr)
+            .setItems(
+                choices,
+                (window, which) ->
+                    main.postDelayed(
+                        () ->
+                            service.perform(which == 0 ? Gesture.OCR_ITEM : Gesture.OCR_SCREEN),
+                        2 * CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  /** Reads the area, or the whole screen when it is null. */
+  void readPicture(Rect area) {
+    if (!textReader.isSupported()) {
+      tell(service.getString(R.string.ocr_old));
+      return;
+    }
+    if (textReader.isLoading()) {
+      tell(service.getString(R.string.ocr_loading, 0));
+      return;
+    }
+    if (!textReader.isReady()) {
+      if (!isLocked()) {
+        askForTextReader(area);
+      }
+      return;
+    }
+    speaker.say(service.getString(R.string.ocr_wait), true);
+    textReader.read(
+        area,
+        (lines, error) -> {
+          if (lines == null) {
+            speaker.say(service.getString(R.string.ocr_failed, error), true);
+          } else if (lines.isEmpty()) {
+            speaker.say(service.getString(R.string.ocr_nothing), true);
+          } else if (area != null) {
+            StringBuilder text = new StringBuilder();
+            for (TextReader.Line line : lines) {
+              text.append(line.text).append("\n");
+            }
+            speaker.say(text.toString().trim(), true);
+          } else {
+            showLines(lines);
+          }
+        });
+  }
+
+  private void askForTextReader(Rect area) {
+    show(
+        builder(R.string.ocr)
+            .setMessage(service.getString(R.string.ocr_ask, textReader.megabytes()))
+            .setPositiveButton(
+                R.string.ocr_yes,
+                (window, which) -> {
+                  tell(service.getString(R.string.ocr_loading, 0));
+                  textReader.download(
+                      new TextReader.Progress() {
+                        @Override
+                        public void onProgress(int percent) {
+                          speaker.say(service.getString(R.string.ocr_loading, percent), false);
+                        }
+
+                        @Override
+                        public void onEnd(String error) {
+                          if (error == null) {
+                            readPicture(area);
+                          } else {
+                            speaker.say(service.getString(R.string.ocr_failed, error), true);
+                          }
+                        }
+                      });
+                })
+            .setNegativeButton(R.string.close, null));
+  }
+
+  /** Pressing a line touches the screen at its place. */
+  private void showLines(List<TextReader.Line> lines) {
+    String[] texts = new String[lines.size()];
+    for (int i = 0; i < texts.length; i++) {
+      texts[i] = lines.get(i).text;
+    }
+    show(
+        builder(R.string.ocr_found)
+            .setItems(
+                texts,
+                (window, which) ->
+                    main.postDelayed(() -> engine.touch(lines.get(which).place), 2 * CLOSE_MS))
             .setNegativeButton(R.string.close, null));
   }
 
