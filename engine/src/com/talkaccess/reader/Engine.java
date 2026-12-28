@@ -19,7 +19,9 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -36,6 +38,7 @@ final class Engine {
   private static final long NEW_WINDOW_MS = 250;
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
+  private static final int MOST_ITEMS = 400;
 
   private final AccessibilityService service;
   private final Speaker speaker;
@@ -1051,6 +1054,41 @@ final class Engine {
     AccessibilityNodeInfo box =
         root == null ? null : root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
     return box != null && box.isEditable() ? box : null;
+  }
+
+  interface Items {
+    void onItems(List<AccessibilityNodeInfo> nodes, List<String> texts);
+  }
+
+  /** All items of the screen in their order. The answer comes on the thread of the engine. */
+  void collect(Items answer) {
+    post(
+        () -> {
+          List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+          List<String> texts = new ArrayList<>();
+          AccessibilityNodeInfo root = root();
+          AccessibilityNodeInfo item =
+              root == null ? null : Order.edge(root, true, Nodes::isStop);
+          while (item != null && nodes.size() < MOST_ITEMS && gestures.isEmpty()) {
+            busySince = SystemClock.uptimeMillis();
+            nodes.add(item);
+            texts.add(describe(item));
+            item = Order.next(item, true, Nodes::isStop);
+          }
+          answer.onItems(nodes, texts);
+        });
+  }
+
+  void goTo(AccessibilityNodeInfo item) {
+    post(
+        () -> {
+          if (item.refresh() && Nodes.isStop(item)) {
+            focus(item, true);
+          } else {
+            speaker.play(speaker.edgeSound);
+            speaker.say(service.getString(R.string.item_gone), true);
+          }
+        });
   }
 
   void copy(boolean append) {

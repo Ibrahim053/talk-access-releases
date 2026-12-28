@@ -84,7 +84,7 @@ public final class ReaderService extends AccessibilityService {
     settings = Settings.get(this);
     speaker = new Speaker(this);
     engine = new Engine(this, speaker);
-    menu = new Menu(this, speaker);
+    menu = new Menu(this, speaker, engine);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES;

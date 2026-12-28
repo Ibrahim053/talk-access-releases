@@ -12,9 +12,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** The one menu of the reader. It lies over the app, so the app keeps its place. */
 final class Menu {
@@ -26,6 +32,7 @@ final class Menu {
 
   private final ReaderService service;
   private final Speaker speaker;
+  private final Engine engine;
   private final Clips clips;
   private final Handler main = new Handler(Looper.getMainLooper());
   private AlertDialog dialog;
@@ -36,9 +43,10 @@ final class Menu {
   /** What was spoken before the menu opened. */
   private String spoken = "";
 
-  Menu(ReaderService service, Speaker speaker) {
+  Menu(ReaderService service, Speaker speaker, Engine engine) {
     this.service = service;
     this.speaker = speaker;
+    this.engine = engine;
     clips = Clips.get(service);
   }
 
@@ -56,6 +64,7 @@ final class Menu {
     List<String> titles = new ArrayList<>();
     List<Runnable> tasks = new ArrayList<>();
     add(titles, tasks, R.string.clipboard, () -> showClips(Clips.RECENT));
+    add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
     if (!spoken.isEmpty()) {
       add(titles, tasks, R.string.last_copy, () -> tell(copyText(spoken)));
       add(titles, tasks, R.string.last_repeat, () -> tell(spoken));
@@ -73,6 +82,100 @@ final class Menu {
   private void add(List<String> titles, List<Runnable> tasks, int title, Runnable task) {
     titles.add(service.getString(title));
     tasks.add(task);
+  }
+
+  // ---------------------------------------------------------------- the items of the screen
+
+  private void collectItems() {
+    engine.collect(
+        (nodes, texts) ->
+            main.post(
+                () -> {
+                  if (nodes.isEmpty()) {
+                    speaker.say(service.getString(R.string.no_text), true);
+                  } else {
+                    showItems(nodes, texts);
+                  }
+                }));
+  }
+
+  /** A box to search, and under it the items that have the text. */
+  private void showItems(List<AccessibilityNodeInfo> nodes, List<String> texts) {
+    AlertDialog.Builder builder = builder(R.string.items);
+    Context context = builder.getContext();
+    List<Integer> places = new ArrayList<>();
+    ArrayAdapter<String> rows =
+        new ArrayAdapter<>(
+            context, android.R.layout.simple_list_item_1, new ArrayList<String>());
+    EditText search = new EditText(context);
+    search.setHint(R.string.items_search);
+    search.setSingleLine(true);
+    ListView list = new ListView(context);
+    list.setAdapter(rows);
+    LinearLayout content = new LinearLayout(context);
+    content.setOrientation(LinearLayout.VERTICAL);
+    content.addView(search);
+    content.addView(list);
+    filter(rows, places, texts, "");
+    search.addTextChangedListener(
+        new TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence text, int start, int before, int count) {}
+
+          @Override
+          public void afterTextChanged(Editable text) {
+            filter(rows, places, texts, text.toString());
+            // The count comes after the letter that was typed.
+            speaker.say(service.getString(R.string.items_count, places.size()), false);
+          }
+        });
+    AlertDialog shown =
+        show(builder.setView(content).setNegativeButton(R.string.close, null));
+    list.setOnItemClickListener(
+        (parent, view, which, id) -> {
+          AccessibilityNodeInfo node = nodes.get(places.get(which));
+          if (shown != null) {
+            shown.dismiss();
+          }
+          main.postDelayed(() -> engine.goTo(node), CLOSE_MS);
+        });
+  }
+
+  private static void filter(
+      ArrayAdapter<String> rows, List<Integer> places, List<String> texts, String search) {
+    String wanted = simple(search);
+    places.clear();
+    rows.setNotifyOnChange(false);
+    rows.clear();
+    for (int i = 0; i < texts.size(); i++) {
+      if (simple(texts.get(i)).contains(wanted)) {
+        places.add(i);
+        rows.add(texts.get(i));
+      }
+    }
+    rows.notifyDataSetChanged();
+  }
+
+  /** Arabic is written with and without its marks and hamzas, so a search does not look at them. */
+  static String simple(String text) {
+    StringBuilder result = new StringBuilder(text.length());
+    for (char c : text.toLowerCase(Locale.ROOT).toCharArray()) {
+      if (c >= '\u064B' && c <= '\u0652' || c == '\u0640') {
+        continue;
+      }
+      if (c == '\u0623' || c == '\u0625' || c == '\u0622') {
+        c = '\u0627';
+      } else if (c == '\u0629') {
+        c = '\u0647';
+      } else if (c == '\u0649') {
+        c = '\u064A';
+      }
+      result.append(c);
+    }
+    return result.toString().trim();
   }
 
   // ---------------------------------------------------------------- the clipboard
