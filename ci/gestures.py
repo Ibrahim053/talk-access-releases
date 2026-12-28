@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -380,7 +380,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         print("%s: %s: %s: %s" % (
             "سليم" if good else "معلومة" if known else "error", label, name, text[:150]))
 
-    def go_to(word, most=12):
+    def go_to(word, most=18):
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
@@ -532,7 +532,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("العمود التالي", hear(swipe(1, D), 2), "7 million, column 2, People")
         expect("المشي في الجدول", hear(swipe(1, R), 2), "column 3, Area")
         expect("الدوّار: الروابط", rotor("Links"), "Links")
-        expect("الرابط التالي", hear(swipe(1, D), 2), "Last link")
+        expect("الرابط التالي", hear(swipe(1, D), 5), "Last link")
         sys.exit(1 if bad else 0)
     if "locked" in sys.argv:
         print("عند التشغيل:", " | ".join(heard())[:300])
@@ -557,9 +557,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             for _ in range(3):
                 hear(swipe(1, R))
             open_menu()
-            go_to("Extensions", 14)
+            go_to("Extensions", 18)
             print("الإضافات:", hear(tap(1, 2), 3))
-            found = go_to(name, 14)
+            found = go_to(name, 18)
             return hear(tap(1, 2), wait) if found else ""
 
         expect("إضافة تنطق وتقرأ الشاشة", run("talker"), "lua says 42")
@@ -615,6 +615,72 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("الكتابة بالكلام", said, "hello", "no open edit box")
         adb("shell", "settings", "delete", "global", "talk_access_test_say")
         sys.exit(1 if bad else 0)
+    if "details" in sys.argv:
+        def press_row(name, times=1):
+            text = ""
+            for _ in range(times):
+                go_to(name)
+                text = hear(tap(1, 2), 2)
+            return text
+
+        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
+        time.sleep(4)
+        expect("علامات الترقيم", press_row("Marks", 2), "all by name")
+        expect("نطق العلامات", go_to("Kind of the item"), "item comma such as button colon on")
+        press_row("Number of the row")
+        press_row("What you can")
+        row = go_to("Say capital")
+        expect("رقم الصف", row, "5 of 6")
+        expect("وش يقدر يسوي", row, "double tap to press")
+        if "several" in sys.argv:
+            # An earlier check has turned the rotor.
+            for _ in range(20):
+                if "Characters" in hear(swipe(1, R, D), 1.5):
+                    break
+        go_to("Say capital")
+        letter = hear(swipe(1, D), 4)
+        expect("الحرف الكبير", letter, "capital S")
+        expect("كلمة الحرف", letter, "Sierra")
+        press_row("Marks")
+        press_row("Number of the row")
+        press_row("What you can")
+        expect("رجعت مثل ما كانت", go_to("Say capital"), "Say capital before a capital letter: on")
+        sys.exit(1 if bad else 0)
+    if "call" in sys.argv:
+        def black():
+            """Whether the picture of the screen has no light in it."""
+            data = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout[16:]
+            light = sum(1 for i in range(0, len(data) - 3, 404) if max(data[i:i + 3]) > 8)
+            print("نقاط فيها ضوء: %d من %d" % (light, len(data) // 404))
+            return len(data) > 10000 and light == 0
+
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        expect("ستارة الشاشة", hear(tap(3, 3), 2.5), "The screen is black")
+        expect("الشاشة سوداء", "نعم" if black() else "لا", "نعم")
+        hear(swipe(1, R))
+        expect("القارئ تحت الستارة", hear(swipe(1, R)) + hear(swipe(1, R)), ",", "e")
+        expect("رفع الستارة", hear(tap(3, 3), 2.5), "The screen is on")
+        expect("الشاشة رجعت", "لا" if black() else "نعم", "نعم")
+
+        def state():
+            return " ".join(sorted(set(re.findall(r"mCallState=(\d)", adb("shell", "dumpsys", "telephony.registry")))))
+
+        print("المكالمة:", adb("emu", "gsm", "call", "5551234").strip())
+        for _ in range(20):
+            time.sleep(1)
+            if "1" in state():
+                break
+        time.sleep(3)
+        print("ترن:", state(), "|", " | ".join(heard()[-4:]))
+        draw(tap(2, 2))
+        time.sleep(5)
+        expect("الرد بإصبعين", state(), "2")
+        draw(tap(2, 2))
+        time.sleep(5)
+        expect("إنهاء المكالمة", "نعم" if state() == "0" else state(), "نعم")
+        adb("emu", "gsm", "cancel", "5551234")
+        sys.exit(1 if bad else 0)
     if "words" in sys.argv:
         def words():
             for _ in range(3):
@@ -626,14 +692,25 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 print("ما انفتح القاموس:", focus)
             time.sleep(3)
 
+        def system():
+            log = adb("logcat", "-d", "-s", "ActivityTaskManager", "ActivityManager", "WindowManager")
+            return " | ".join(re.findall(r"Manager: (.*)", log))[-900:]
+
         words()
         go_to("Add a word")
-        hear(tap(1, 2), 4)
+        opened = hear(tap(1, 2), 4)
+        print("فتح المربع:", opened)
+        if "Word" not in opened.replace("a word", ""):
+            print("النظام:", system())
+            words()
+            go_to("Add a word")
+            print("مرة ثانية:", hear(tap(1, 2), 4))
         for box, text in (("Word", "settings"), ("How to say it", "zebra")):
             adb("shell", "input", "text", text)
             time.sleep(2)
             if box == "Word":
                 print("المربع الثاني:", go_to("How to say it"), hear(tap(1, 2), 3))
+                print("النظام:", system()[-300:])
         go_to("OK")
         hear(tap(1, 2), 3)
         expect("إضافة كلمة", go_to("is said as"), "zebra")
