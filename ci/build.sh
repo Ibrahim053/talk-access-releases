@@ -26,7 +26,7 @@ javac -nowarn -source 11 -target 11 -classpath "$P" -d "$O/classes" \
 # R8 يصغّر الكود ويسرّعه
 cat > "$O/rules.pro" <<'R'
 -keep public class com.talkaccess.reader.ReaderService
--keep public class com.talkaccess.reader.MainActivity
+-keep public class * extends android.app.Activity
 -keep public class com.talkaccess.reader.UpdateResult
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
