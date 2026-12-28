@@ -7,6 +7,8 @@ import android.content.Context;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.text.BreakIterator;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Swiping up and down moves by the setting that is chosen here. */
@@ -29,7 +31,8 @@ final class Rotor {
     IMAGES(R.string.rotor_images),
     ROWS(R.string.rotor_rows),
     COLUMNS(R.string.rotor_columns),
-    RATE(R.string.rotor_rate);
+    RATE(R.string.rotor_rate),
+    VOLUME(R.string.rotor_volume);
 
     final int title;
 
@@ -81,6 +84,19 @@ final class Rotor {
     symbolNames = context.getResources().getStringArray(R.array.symbol_names);
   }
 
+  /** The settings that the user wants in the rotor, in his order. */
+  static List<Setting> chosen(String names) {
+    List<Setting> chosen = new ArrayList<>();
+    for (String name : names.split(",")) {
+      for (Setting setting : Setting.values()) {
+        if (setting.name().equals(name) && !chosen.contains(setting)) {
+          chosen.add(setting);
+        }
+      }
+    }
+    return chosen.isEmpty() ? Arrays.asList(Setting.values()) : chosen;
+  }
+
   void onNewItem() {
     anchor = -1;
     resetPlace();
@@ -101,12 +117,18 @@ final class Rotor {
   }
 
   void choose(AccessibilityNodeInfo item, int step) {
-    Setting[] all = Setting.values();
-    int place = settingFor(item).ordinal();
-    do {
-      place = (place + step + all.length) % all.length;
-    } while (!all[place].fits(item));
-    setting = all[place];
+    List<Setting> all = chosen(Settings.get(context).rotor);
+    int place = all.indexOf(settingFor(item));
+    if (place < 0) {
+      place = step > 0 ? -1 : all.size();
+    }
+    for (int i = 0; i < all.size(); i++) {
+      place = (place + step + all.size()) % all.size();
+      if (all.get(place).fits(item)) {
+        break;
+      }
+    }
+    setting = all.get(place);
     resetPlace();
     turned = true;
     speaker.say(context.getString(setting.title), true);
@@ -165,6 +187,9 @@ final class Rotor {
         break;
       case COLUMNS:
         engine.moveInTable(item, false, forward);
+        break;
+      case VOLUME:
+        engine.changeVolume(more);
         break;
       case RATE:
         Settings settings = Settings.get(context);

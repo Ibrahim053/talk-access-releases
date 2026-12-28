@@ -22,6 +22,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.content.pm.ResolveInfo;
 import com.talkaccess.ext.ui.ExtensionsActivity;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,9 +36,15 @@ public final class MainActivity extends Activity {
     R.string.move_right, R.string.move_left, R.string.move_down
   };
 
+  private static final int[] LAYOUTS = {R.string.layout_iphone, R.string.layout_jieshuo};
+
   private static final int[] ECHOES = {
     R.string.echo_letters, R.string.echo_words, R.string.echo_both, R.string.echo_nothing
   };
+
+  private static final int WRITE = 2;
+  private static final int READ = 3;
+  private static final int LONGEST_BACKUP = 2_000_000;
 
   private VoiceTest test;
   private Updater.Listener updates;
@@ -70,12 +80,34 @@ public final class MainActivity extends Activity {
           movement.setText(getString(R.string.movement, getString(MOVEMENTS[next])));
         });
 
+    Button layout = addButton("", null);
+    layout.setText(getString(R.string.layout, getString(LAYOUTS[settings.layout])));
+    layout.setOnClickListener(
+        view -> {
+          int next = (settings.layout + 1) % LAYOUTS.length;
+          settings.stored.edit().putInt(Settings.LAYOUT, next).apply();
+          layout.setText(getString(R.string.layout, getString(LAYOUTS[next])));
+        });
+    addButton(
+        getString(R.string.rotor_choose),
+        () -> startActivity(new Intent(this, RotorActivity.class)));
+    if (Build.VERSION.SDK_INT >= 33) {
+      Button touch = addButton("", null);
+      touch.setText(settings.ownTouch ? R.string.touch_own : R.string.touch_android);
+      touch.setOnClickListener(
+          view -> {
+            boolean own = !settings.ownTouch;
+            settings.stored.edit().putBoolean(Settings.OWN_TOUCH, own).apply();
+            touch.setText(own ? R.string.touch_own : R.string.touch_android);
+          });
+    }
+
     TextView rate = addText(getString(R.string.rate_now, settings.rate));
     addButton(getString(R.string.rate_up), () -> changeRate(rate, 10));
     addButton(getString(R.string.rate_down), () -> changeRate(rate, -10));
 
     Button voice = addButton("", null);
-    voice.setText(getString(R.string.voice, voiceName(settings.voice)));
+    voice.setText(getString(R.string.voice, voiceName()));
     voice.setOnClickListener(view -> chooseVoice(voice));
     addButton(getString(R.string.voices_compare), () -> compareVoices(voice));
     addButton(
@@ -154,6 +186,8 @@ public final class MainActivity extends Activity {
     addButton(
         getString(R.string.gestures_change),
         () -> startActivity(new Intent(this, GestureActivity.class)));
+    addButton(getString(R.string.backup_write), this::askWhereToWrite);
+    addButton(getString(R.string.backup_read), this::askWhatToRead);
     addButton(getString(R.string.speed), this::showSpeed);
     addButton(getString(R.string.guide), this::showGuide);
     if (Errors.read(this) != null) {
@@ -229,6 +263,14 @@ public final class MainActivity extends Activity {
 
   // ---------------------------------------------------------------- the voice
 
+  /** Null stands for the fastest one, which the reader looks for itself. */
+  private String voiceName() {
+    boolean fastest =
+        settings.voiceAuto && settings.stored.getString(Settings.VOICE, "").isEmpty();
+    return fastest
+        ? getString(R.string.voice_auto, voiceName(settings.voice)) : voiceName(settings.voice);
+  }
+
   private String voiceName(String name) {
     if (!name.isEmpty()) {
       for (ResolveInfo voice : voices()) {
@@ -248,6 +290,8 @@ public final class MainActivity extends Activity {
   private void chooseVoice(Button button) {
     List<String> labels = new ArrayList<>();
     List<String> names = new ArrayList<>();
+    labels.add(getString(R.string.voice_fast));
+    names.add(null);
     labels.add(getString(R.string.voice_default));
     names.add("");
     for (ResolveInfo voice : voices()) {
@@ -258,7 +302,10 @@ public final class MainActivity extends Activity {
         .setItems(
             labels.toArray(new String[0]),
             (dialog, which) -> {
-              settings.stored.edit().putString(Settings.VOICE, names.get(which)).apply();
+              String name = names.get(which);
+              settings.stored.edit()
+                  .putBoolean(Settings.VOICE_AUTO, name == null)
+                  .putString(Settings.VOICE, name == null ? "" : name).apply();
               button.setText(getString(R.string.voice, labels.get(which)));
             })
         .show();
@@ -317,6 +364,76 @@ public final class MainActivity extends Activity {
             })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
+  }
+
+  // ---------------------------------------------------------------- the backup
+
+  private void askWhereToWrite() {
+    askForFile(
+        new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .putExtra(Intent.EXTRA_TITLE, "talk-access-settings.txt"),
+        WRITE);
+  }
+
+  private void askWhatToRead() {
+    askForFile(new Intent(Intent.ACTION_OPEN_DOCUMENT), READ);
+  }
+
+  private void askForFile(Intent intent, int request) {
+    try {
+      startActivityForResult(
+          intent.addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), request);
+    } catch (ActivityNotFoundException e) {
+      Toast.makeText(this, R.string.backup_failed, Toast.LENGTH_LONG).show();
+    }
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (result != RESULT_OK || data == null || data.getData() == null) {
+      return;
+    }
+    boolean done;
+    try {
+      done = request == WRITE ? writeBackup(data.getData()) : readBackup(data.getData());
+    } catch (IOException | SecurityException e) {
+      done = false;
+    }
+    int text = !done ? R.string.backup_failed
+        : request == WRITE ? R.string.backup_written : R.string.backup_taken;
+    Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    if (done && request == READ) {
+      // The screen shows the new choices.
+      recreate();
+    }
+  }
+
+  private boolean writeBackup(Uri file) throws IOException {
+    try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+      if (out == null) {
+        return false;
+      }
+      out.write(Backup.write(this).getBytes("UTF-8"));
+      return true;
+    }
+  }
+
+  private boolean readBackup(Uri file) throws IOException {
+    try (InputStream in = getContentResolver().openInputStream(file)) {
+      if (in == null) {
+        return false;
+      }
+      ByteArrayOutputStream text = new ByteArrayOutputStream();
+      byte[] part = new byte[8192];
+      for (int count = in.read(part); count >= 0; count = in.read(part)) {
+        text.write(part, 0, count);
+        if (text.size() > LONGEST_BACKUP) {
+          return false;
+        }
+      }
+      return Backup.read(this, text.toString("UTF-8"));
+    }
   }
 
   // ---------------------------------------------------------------- texts

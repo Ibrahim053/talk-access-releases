@@ -103,6 +103,10 @@ final class Menu {
     if (Gesture.CURTAIN.isSupported()) {
       add(titles, tasks, R.string.curtain, () -> main.postDelayed(service::turnCurtain, CLOSE_MS));
     }
+    add(titles, tasks, R.string.braille,
+        () -> main.postDelayed(() -> service.perform(Gesture.BRAILLE), CLOSE_MS));
+    add(titles, tasks, R.string.history, this::showHistory);
+    add(titles, tasks, R.string.timer, this::showTimers);
     add(titles, tasks, R.string.time_battery, () -> main.postDelayed(service::sayTime, CLOSE_MS));
     add(titles, tasks, R.string.settings, this::openSettings);
     show(
@@ -177,9 +181,85 @@ final class Menu {
         });
   }
 
+  // ---------------------------------------------------------------- notifications and timers
+
+  private void showHistory() {
+    if (isLocked()) {
+      return;
+    }
+    List<String> texts = engine.history.all();
+    if (texts.isEmpty()) {
+      tell(service.getString(R.string.history_empty));
+      return;
+    }
+    show(
+        builder(R.string.history)
+            .setItems(
+                texts.toArray(new String[0]),
+                (window, which) -> {
+                  clips.copy(texts.get(which));
+                  tell(service.getString(R.string.copied));
+                })
+            .setPositiveButton(
+                R.string.clear,
+                (window, which) -> {
+                  engine.history.clear();
+                  tell(service.getString(R.string.cleared));
+                })
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private static final int[] MINUTES = {1, 3, 5, 10, 15, 20, 30, 45, 60, 90};
+
+  private void showTimers() {
+    Timers timers = service.timers();
+    List<String> titles = new ArrayList<>();
+    List<Runnable> tasks = new ArrayList<>();
+    if (timers.isRunning()) {
+      titles.add(service.getString(R.string.timer_stop, timers.left()));
+      tasks.add(
+          () -> {
+            timers.stop();
+            tell(service.getString(R.string.timer_stopped));
+          });
+    }
+    titles.add(service.getString(R.string.timer_tell));
+    tasks.add(() -> main.post(() -> chooseMinutes(R.string.timer_tell, timers::tellAfter)));
+    titles.add(service.getString(R.string.timer_sleep));
+    tasks.add(() -> main.post(() -> chooseMinutes(R.string.timer_sleep, timers::sleepAfter)));
+    show(
+        builder(R.string.timer)
+            .setItems(titles.toArray(new String[0]), (window, which) -> tasks.get(which).run())
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private interface OnMinutes {
+    void onMinutes(int minutes);
+  }
+
+  private void chooseMinutes(int title, OnMinutes answer) {
+    String[] titles = new String[MINUTES.length];
+    for (int i = 0; i < titles.length; i++) {
+      titles[i] = service.getString(R.string.minutes, MINUTES[i]);
+    }
+    show(
+        builder(title)
+            .setItems(
+                titles,
+                (window, which) -> {
+                  answer.onMinutes(MINUTES[which]);
+                  tell(service.getString(R.string.timer_set, MINUTES[which]));
+                })
+            .setNegativeButton(R.string.close, null));
+  }
+
   // ---------------------------------------------------------------- the name of an item
 
-  private void askName(String key) {
+  void askName(String key) {
+    if (key.isEmpty()) {
+      tell(service.getString(R.string.no_text));
+      return;
+    }
     if (isLocked()) {
       return;
     }

@@ -25,6 +25,17 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String HINTS = "say_hints";
   static final String CAPITALS = "say_capitals";
   static final String PHONETIC = "say_phonetic";
+  static final String ROTOR = "rotor";
+  static final String LAYOUT = "layout";
+  static final String OWN_TOUCH = "own_touch";
+  static final String VOICE_AUTO = "voice_auto";
+  static final String VOICE_FAST = "voice_fast";
+  static final int LIKE_IPHONE = 0;
+  static final int LIKE_JIESHUO = 1;
+  static final String SAY_TIME = "say_time";
+  static final String LOWER = "lower_others";
+  static final String COVER = "cover_stops";
+  static final String SHAKE = "shake_stops";
 
   static final int ECHO_LETTERS = 0;
   static final int ECHO_WORDS = 1;
@@ -50,6 +61,24 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean hints;
   volatile boolean capitals;
   volatile boolean phonetic;
+
+  /** One of the numbers in Timers. */
+  volatile int sayTime;
+
+  /** The names of the settings in the rotor, or empty for all of them. */
+  volatile String rotor;
+
+  volatile int layout;
+
+  /** Our own understanding of the fingers, from Android 13 on. */
+  volatile boolean ownTouch;
+
+  /** The reader looks for the fastest voice by itself. */
+  volatile boolean voiceAuto;
+
+  volatile boolean lowerOthers;
+  volatile boolean coverStops;
+  volatile boolean shakeStops;
   volatile boolean notifications;
   volatile boolean autoUpdate;
   volatile boolean sounds;
@@ -70,24 +99,65 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   @Override
   public void onSharedPreferenceChanged(SharedPreferences changed, String key) {
-    rate = stored.getInt(RATE, 100);
-    movement = stored.getInt(MOVEMENT, RIGHT_IS_NEXT);
-    echo = stored.getInt(ECHO, ECHO_LETTERS);
-    marks = stored.getInt(MARKS, 0);
+    reload();
+  }
+
+  void reload() {
+    rate = Math.max(30, Math.min(600, number(RATE, 100)));
+    movement = choice(MOVEMENT, 3);
+    echo = choice(ECHO, 4);
+    marks = choice(MARKS, 3);
+    sayTime = choice(SAY_TIME, 5);
     kinds = isOn(KINDS);
     rows = isOn(ROWS);
     hints = isOn(HINTS);
     capitals = isOn(CAPITALS);
     phonetic = isOn(PHONETIC);
+    lowerOthers = isOn(LOWER);
+    rotor = text(ROTOR);
+    layout = choice(LAYOUT, 2);
+    ownTouch = isOn(OWN_TOUCH);
+    voiceAuto = isOn(VOICE_AUTO);
+    coverStops = isOn(COVER);
+    shakeStops = isOn(SHAKE);
     notifications = stored.getBoolean(NOTIFICATIONS, true);
     autoUpdate = stored.getBoolean(AUTO_UPDATE, true);
     sounds = stored.getBoolean(SOUNDS, true);
-    voice = stored.getString(VOICE, "");
+    String chosen = text(VOICE);
+    voice = chosen.isEmpty() && voiceAuto ? text(VOICE_FAST) : chosen;
+  }
+
+  /** A backup can come from anywhere, so a wrong number must not break the reader. */
+  private int number(String key, int usual) {
+    try {
+      return stored.getInt(key, usual);
+    } catch (ClassCastException e) {
+      return usual;
+    }
+  }
+
+  private String text(String key) {
+    try {
+      return stored.getString(key, "");
+    } catch (ClassCastException e) {
+      return "";
+    }
+  }
+
+  private int choice(String key, int count) {
+    int choice = number(key, 0);
+    return choice >= 0 && choice < count ? choice : 0;
   }
 
   /** For the details of the speech. */
   boolean isOn(String key) {
-    return stored.getBoolean(key, !key.equals(ROWS) && !key.equals(HINTS));
+    boolean usual =
+        !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE);
+    try {
+      return stored.getBoolean(key, usual);
+    } catch (ClassCastException e) {
+      return usual;
+    }
   }
 
   void setRate(int percent) {
