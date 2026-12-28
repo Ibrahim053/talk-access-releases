@@ -187,6 +187,50 @@
   <string name="translate_wait">أترجم</string>
   <string name="translate_failed">ما نجحت الترجمة: %1$s</string>
   <string name="update_restart">تحدث توك اكسس، بس أندرويد ما شغله من جديد. أعد تشغيل الجوال، أو طف القارئ وشغله من إعدادات إمكانية الوصول</string>
+  <string name="ta_command_new">أمر جديد مكتوب</string>
+  <string name="ta_command_nothing">لم يجد الأمر %1$s من أين يبدأ</string>
+  <string name="ta_command_steps">الخطوات، كل خطوة في سطر</string>
+  <string name="ta_command_stopped">توقف الأمر. لم يُعثر على: %1$s</string>
+  <string name="ta_commands">الأوامر المسجلة</string>
+  <string name="ta_copied">تم النسخ</string>
+  <string name="ta_crash_copy">نسخ تقرير الخطأ</string>
+  <string name="ta_delete">حذف</string>
+  <string name="ta_delete_question">هل تريد حذف %1$s؟</string>
+  <string name="ta_deleted">تم الحذف</string>
+  <string name="ta_edit">تعديل</string>
+  <string name="ta_ext_add">إضافة ملفات</string>
+  <string name="ta_ext_error">خطأ في %1$s: %2$s</string>
+  <string name="ta_ext_failed">تعذّر فتح %1$s</string>
+  <string name="ta_ext_help">أضف ملفات إضافات قارئ جيشو (ppk أو xpk أو vpk أو lua) وملفات الأوامر. ثم شغّلها من قائمة توك اكسس أو بالصوت أو بإيماءة.</string>
+  <string name="ta_ext_imported">تمت إضافة %1$s</string>
+  <string name="ta_ext_install">تثبيت</string>
+  <string name="ta_ext_large">حجم %1$s كبير جدًا</string>
+  <string name="ta_ext_last_error">آخر خطأ في إضافة</string>
+  <string name="ta_ext_locked">كود %1$s مقفل، ولا يعمل إلا في تطبيقه الأصلي. اطلب من صاحبها النسخة المفتوحة.</string>
+  <string name="ta_ext_missing">%1$s غير مثبت</string>
+  <string name="ta_ext_no_picker">لا يوجد تطبيق لاختيار الملفات</string>
+  <string name="ta_ext_none">لا يوجد شيء هنا حتى الآن</string>
+  <string name="ta_ext_run">تشغيل</string>
+  <string name="ta_ext_unknown">%1$s ليس إضافة يمكن تشغيلها هنا</string>
+  <string name="ta_ext_warning">الإضافة تقدر تقرأ الشاشة وتضغط داخل تطبيقاتك. ثبّتها فقط إذا كنت تثق بصاحبها.</string>
+  <string name="ta_extensions">الإضافات</string>
+  <string name="ta_name">الاسم</string>
+  <string name="ta_plugins">إضافات القارئ</string>
+  <string name="ta_record_not_saved">لم يتم الحفظ. تأكد من الاسم.</string>
+  <string name="ta_rename">إعادة التسمية</string>
+  <string name="ta_rename_failed">لا يمكن استعمال هذا الاسم</string>
+  <string name="ta_saved">تم الحفظ</string>
+  <string name="ta_share">مشاركة الملف</string>
+  <string name="ta_tools">أدوات لها شاشة خاصة</string>
+  <string name="ta_voice_project_code">الكود</string>
+  <string name="ta_voice_project_example">local text = tostring(cmd or \"\")\nlocal words = text:match(\"^كرر (.+)$\")\nif words then\n  service.speak(words)\n  return true\nend\nreturn false</string>
+  <string name="ta_voice_project_new">أمر صوتي ذكي جديد</string>
+  <string name="ta_voice_projects">الأوامر الصوتية الذكية</string>
+  <string name="extensions">الإضافات</string>
+  <string name="extensions_manage">إضافة الإضافات وإدارتها</string>
+  <string name="gesture_runs">إضافة %1$s</string>
+  <string name="ext_no_action">هذا الأمر مو موجود في توك اكسس للحين</string>
+  <string name="ta_ext_confirm">تثبيت إضافات، عددها %1$d؟</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -221,6 +265,9 @@
     <item>إعدادات توك اكسس</item>
     <item>المساعد الصوتي</item>
     <item>ترجمة العنصر</item>
+    <item>الإضافات</item>
+    <item>قراءة الشاشة من البداية</item>
+    <item>إعداد الدوّار السابق</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
