@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update"} & set(sys.argv):
+if {"work", "menu", "update", "own"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -391,6 +391,9 @@ if {"work", "menu", "update"} & set(sys.argv):
             text = hear(swipe(1, D, R), 2.5)
             if "Talk Access menu" in text:
                 return text
+            # Only the first half was seen, and the rotor has spoken a letter.
+            hear(swipe(1, L))
+            hear(swipe(1, R))
         return ""
 
     if "update" in sys.argv:
@@ -410,8 +413,7 @@ if {"work", "menu", "update"} & set(sys.argv):
         # First the real place on the internet, which very old phones cannot reach.
         real = press("newest", "too old", "failed", "ready")
         print("معلومة: %s: التحديث من الإنترنت: %s" % (label, real))
-        adb("shell", "setprop", "log.tag.TalkAccessTestUpdate", "VERBOSE")
-        print("مكان الفحص:", adb("shell", "getprop", "log.tag.TalkAccessTestUpdate").strip())
+        adb("shell", "settings", "put", "global", "talk_access_test_update", "1")
         if "too old" in real:
             # The button opens the page in the browser, and then begins again.
             print("صفحة التنزيل:", hear(tap(1, 2), 6))
@@ -422,9 +424,7 @@ if {"work", "menu", "update"} & set(sys.argv):
                 item = hear(swipe(1, R), 1)
                 if "Check for updates" in item or "The update failed" in item:
                     break
-        # Android 6 remembers where to look, so there ci/test.sh has said it before the start.
-        again = "" if "is ready" in real else press("newest", "too old", "failed", "ready")
-        expect("لقى النسخة", again or real, "Version %d is ready" % (old + 1))
+        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version %d is ready" % (old + 1))
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
         expect("التنزيل", text, "Loading the update")
@@ -446,6 +446,52 @@ if {"work", "menu", "update"} & set(sys.argv):
         time.sleep(4)
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
+    if "own" in sys.argv:
+        # The user gives a gesture another meaning, in one app and at the edge of the screen.
+        def show(app):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.GestureActivity " + app)
+            time.sleep(3)
+
+        def settings():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+
+        def change(app, gesture, action):
+            show("--es app '%s'" % app)
+            row = go_to(gesture, 50)
+            hear(tap(1, 2), 2.5)
+            choice = go_to(action, 40)
+            print("تغيير:", row, "إلى:", choice, "وصار:", hear(tap(1, 2), 2.5))
+
+        change("com.android.settings", "Down: ", "Time and battery")
+        settings()
+        expect("إيماءة خاصة بالتطبيق", hear(swipe(1, D)), "battery")
+        show("")
+        other = hear(swipe(1, D))
+        expect("ما تتغير في غيره", "نعم" if other and "battery" not in other else other, "نعم")
+        print("أول شاشة:", go_to("Settings, changed gestures: 1"))
+        change("com.android.settings", "Down: ", "Usual")
+        settings()
+        usual = hear(swipe(1, D))
+        expect("الرجوع للأصل", "نعم" if usual and "battery" not in usual else usual, "نعم")
+        if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 31:
+            change("", "From the left edge", "Time and battery")
+            settings()
+            expect("من الحافة", hear(from_edge(False)), "battery")
+            middle = hear(swipe(1, R))
+            expect("من الوسط", "نعم" if middle and "battery" not in middle else middle, "نعم")
+        show("")
+        go_to("Keep my gestures", 20)
+        hear(tap(1, 2), 3)
+        adb("shell", "input", "text", "mine")
+        time.sleep(1)
+        go_to("OK")
+        hear(tap(1, 2), 3)
+        expect("حفظ حزمة", go_to("Pack mine", 20), "Pack mine")
+        hear(tap(1, 2), 2.5)
+        go_to("Use the pack")
+        expect("استعمال الحزمة", hear(tap(1, 2), 3), "Now you use the pack mine")
         sys.exit(1 if bad else 0)
     adb("shell", "am", "force-stop", "com.android.settings")
     adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
@@ -487,8 +533,12 @@ if {"work", "menu", "update"} & set(sys.argv):
         print("فتح العناصر:", hear(tap(1, 2), 4))
         adb("logcat", "-c")
         old = len(heard())
-        adb("shell", "input", "text", "apps")
+        # The box gets the keyboard now, and until then the letters can change their places.
         time.sleep(3)
+        for letter in "apps":
+            adb("shell", "input", "text", letter)
+            time.sleep(0.7)
+        time.sleep(2)
         typed = " | ".join(heard()[old:])
         expect("البحث", typed, "items")
         found = ""
@@ -498,6 +548,7 @@ if {"work", "menu", "update"} & set(sys.argv):
             if "apps" in found.lower() and "edit box" not in found:
                 break
         expect("نتيجة البحث", found.lower(), "apps")
+        print("الترتيب:", re.findall(r"order: .*", adb("logcat", "-d", "-s", "TalkAccessSpeed")))
         expect("الانتقال للعنصر", hear(tap(1, 2), 3).lower(), "apps")
         open_menu()
         go_to("Time and battery")

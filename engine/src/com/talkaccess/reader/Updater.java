@@ -13,7 +13,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserManager;
-import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -60,7 +59,9 @@ final class Updater {
   private static final String PAGE =
       "https://github.com/Ibrahim053/talk-access-releases/releases";
 
-  /** The computer that runs the emulator. Only somebody with adb can turn this on. */
+  /** The computer that runs the emulator. Only somebody with adb can write this setting. */
+  private static final String TEST = "talk_access_test_update";
+
   private static final String TEST_ADDRESS = "http://10.0.2.2:8765/releases.json";
 
   private static final String TAG_START = "build-";
@@ -202,8 +203,9 @@ final class Updater {
         });
   }
 
-  private static JSONObject findBest() throws IOException, JSONException {
-    boolean test = Log.isLoggable("TalkAccessTestUpdate", Log.VERBOSE);
+  private JSONObject findBest() throws IOException, JSONException {
+    boolean test =
+        android.provider.Settings.Global.getInt(context.getContentResolver(), TEST, 0) == 1;
     JSONArray releases = new JSONArray(read(test ? TEST_ADDRESS : ADDRESS));
     JSONObject best = null;
     for (int i = 0; i < releases.length(); i++) {

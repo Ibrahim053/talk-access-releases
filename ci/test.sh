@@ -104,7 +104,6 @@ test_on() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   adb shell dumpsys window | grep mCurrentFocus | grep -q "Not Responding" && { adb reboot; adb wait-for-device; sleep 90; adb root > /dev/null; sleep 5; adb wait-for-device; }
   adb shell setprop log.tag.TalkAccessSpeech VERBOSE
-  [ "$api" = 23 ] && adb shell setprop log.tag.TalkAccessTestUpdate VERBOSE
   adb logcat -G 4M
   adb logcat -c
   adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 3
