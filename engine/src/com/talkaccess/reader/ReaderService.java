@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Rect;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
@@ -41,6 +42,7 @@ public final class ReaderService extends AccessibilityService {
   private SecondVoice second;
   private Engine engine;
   private Menu menu;
+  private TextReader textReader;
   private Assistant assistant;
   private ExtensionManager extensions;
   private Settings settings;
@@ -100,9 +102,10 @@ public final class ReaderService extends AccessibilityService {
     speaker = new Speaker(this);
     second = new SecondVoice(this, speaker);
     engine = new Engine(this, speaker, second);
-    menu = new Menu(this, speaker, engine);
+    textReader = new TextReader(this);
+    menu = new Menu(this, speaker, engine, textReader);
     assistant = new Assistant(this, speaker, second, engine);
-    extensions = new ExtensionManager(new Extensions(this, speaker, engine));
+    extensions = new ExtensionManager(new Extensions(this, speaker, engine, textReader));
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       // Android's own double tap can press twice when a window closes under it.
@@ -139,6 +142,7 @@ public final class ReaderService extends AccessibilityService {
     menu.close();
     assistant.close();
     extensions.shutdown();
+    textReader.close();
     main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
     speaker = null;
@@ -183,6 +187,7 @@ public final class ReaderService extends AccessibilityService {
   private void stopParts() {
     if (extensions != null) {
       extensions.shutdown();
+      textReader.close();
     }
     if (assistant != null) {
       assistant.close();
@@ -374,6 +379,15 @@ public final class ReaderService extends AccessibilityService {
             () -> {
               String text = used.itemText();
               main.post(() -> translating.translate(text));
+            });
+        break;
+      case OCR_ITEM:
+      case OCR_SCREEN:
+        Menu reading = menu;
+        used.onGesture(
+            () -> {
+              Rect place = action == Gesture.OCR_ITEM ? used.itemPlace() : null;
+              main.post(() -> reading.readPicture(place));
             });
         break;
       case EXTENSIONS:

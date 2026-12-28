@@ -101,7 +101,7 @@ final class Schemes {
   private Runnable listener;
 
   private Schemes(Context context) {
-    stored = context.getSharedPreferences(GESTURES, Context.MODE_PRIVATE);
+    stored = Store.settings(context, GESTURES);
     apps = read(stored.getString(APPS, "{}"));
     packs = read(stored.getString(PACKS, "{}"));
   }

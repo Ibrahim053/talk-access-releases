@@ -26,7 +26,7 @@ final class Words {
   private volatile boolean paused;
 
   private Words(Context context) {
-    stored = context.getSharedPreferences(WORDS, Context.MODE_PRIVATE);
+    stored = Store.settings(context, WORDS);
     words = read();
   }
 

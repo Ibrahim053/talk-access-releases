@@ -44,6 +44,8 @@ enum Gesture {
   EXTENSIONS,
   READ_ALL,
   ROTOR_SETTING_BACK,
+  OCR_ITEM,
+  OCR_SCREEN,
   NOTHING;
 
   final int global;
@@ -57,6 +59,9 @@ enum Gesture {
   }
 
   boolean isSupported() {
+    if (this == OCR_ITEM || this == OCR_SCREEN) {
+      return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+    }
     return this != LOCK && this != SCREENSHOT || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
   }
 

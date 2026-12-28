@@ -40,7 +40,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile String voice;
 
   private Settings(Context context) {
-    stored = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+    stored = Store.settings(context, "settings");
     stored.registerOnSharedPreferenceChangeListener(this);
     onSharedPreferenceChanged(stored, null);
   }

@@ -22,8 +22,11 @@ public final class Extensions implements ReaderHost {
   private final Speaker speaker;
   private final Engine engine;
   private final Clips clips;
+  private final TextReader textReader;
 
-  Extensions(ReaderService service, Speaker speaker, Engine engine) {
+  Extensions(
+      ReaderService service, Speaker speaker, Engine engine, TextReader textReader) {
+    this.textReader = textReader;
     this.service = service;
     this.speaker = speaker;
     this.engine = engine;
@@ -131,7 +134,18 @@ public final class Extensions implements ReaderHost {
 
   @Override
   public void recognize(Rect area, TextListener listener) {
-    // Reading text from pictures comes with a later version.
-    listener.onText(null);
+    if (!textReader.isSupported() || !textReader.isReady()) {
+      listener.onText(null);
+      return;
+    }
+    textReader.read(
+        area,
+        (lines, error) -> {
+          StringBuilder text = new StringBuilder();
+          for (int i = 0; lines != null && i < lines.size(); i++) {
+            text.append(i == 0 ? "" : "\n").append(lines.get(i).text);
+          }
+          listener.onText(lines == null ? null : text.toString());
+        });
   }
 }

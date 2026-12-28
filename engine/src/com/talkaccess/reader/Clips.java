@@ -26,11 +26,14 @@ final class Clips {
   private static Clips instance;
 
   private final ClipboardManager board;
-  private final SharedPreferences stored;
+  private final Context context;
+
+  /** Null until the first unlock, because copied texts can be private. */
+  private SharedPreferences stored;
 
   private Clips(Context context) {
     board = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-    stored = context.getSharedPreferences("clips", Context.MODE_PRIVATE);
+    this.context = context;
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
       // Since Android 10 only the app in front may read, so there the menu reads when it opens.
       board.addPrimaryClipChangedListener(this::readBoard);
@@ -111,12 +114,24 @@ final class Clips {
     save(list, texts);
   }
 
+  private boolean isOpen() {
+    if (stored == null && Store.isUnlocked(context)) {
+      stored = context.getSharedPreferences("clips", Context.MODE_PRIVATE);
+    }
+    return stored != null;
+  }
+
   synchronized void clear(String list) {
-    stored.edit().remove(list).apply();
+    if (isOpen()) {
+      stored.edit().remove(list).apply();
+    }
   }
 
   synchronized List<String> list(String list) {
     List<String> texts = new ArrayList<>();
+    if (!isOpen()) {
+      return texts;
+    }
     try {
       JSONArray saved = new JSONArray(stored.getString(list, "[]"));
       for (int i = 0; i < saved.length(); i++) {
@@ -129,6 +144,9 @@ final class Clips {
   }
 
   private void save(String list, List<String> texts) {
+    if (!isOpen()) {
+      return;
+    }
     stored.edit().putString(list, new JSONArray(texts).toString()).apply();
   }
 }

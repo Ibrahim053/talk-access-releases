@@ -81,7 +81,7 @@ steady() {
 serve_update() {
   local now
   now=$(adb shell dumpsys package $PKG | grep -m1 -o "versionCode=[0-9]*" | cut -d= -f2)
-  mkdir -p served; cp next.apk served/
+  mkdir -p served; cp next.apk ocr-*.zip served/
   cat > served/releases.json <<J
 [{"tag_name": "build-$((now + 1))", "draft": false, "assets": [{"name": "next.apk",
   "browser_download_url": "http://10.0.2.2:8765/next.apk", "size": $(stat -c %s next.apk)}]}]
@@ -90,10 +90,24 @@ J
   SERVER=$!
 }
 
+# بعد إعادة التشغيل وقبل فتح القفل: لازم القارئ يتكلم، وإلا ما يقدر أحد يكتب الرقم
+locked_start() {
+  local api="$1"
+  adb shell setprop persist.log.tag.TalkAccessSpeech VERBOSE
+  adb shell locksettings set-pin 1234
+  adb reboot; sleep 10
+  timeout 400 adb wait-for-device shell \
+    'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+  sleep 40; adb root > /dev/null; sleep 5; adb wait-for-device; steady
+  echo "القفل: $(adb shell dumpsys user | grep -m1 -oE 'RUNNING_[A-Z]+')"
+  timeout 600 python3 -I ci/gestures.py "أندرويد $api" locked $2 || BAD=1
+  check "أندرويد $api: قبل فتح القفل"
+  adb shell locksettings clear --old 1234
+}
+
 put_extensions() {
   # مجلد التطبيق نفسه، والجوال الافتراضي يسمح للجذر يكتب فيه
-  local home=/data/user_de/0/$PKG owner
-  adb shell "[ -d $home ]" 2> /dev/null; adb shell "ls -d $home" | grep -q "^$home" || home=/data/data/$PKG
+  local home=/data/data/$PKG owner
   rm -rf ext && mkdir -p ext/plugins/talker ext/plugins/broken ext/tools/window ext/commands
   cat > ext/plugins/talker/main.lua <<'L'
 local count = #service.getAllTextList()
@@ -163,6 +177,10 @@ test_on() {
   fi
   # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
   serve_update
+  if [ "$api" -ge 30 ]; then
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" ocr $several || BAD=1
+    check "أندرويد $api: قراءة الصور"
+  fi
   adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1
   adb shell settings put secure install_non_market_apps 1
   adb shell settings put global package_verifier_enable 0
@@ -186,6 +204,7 @@ test_on() {
     esac
     check "أندرويد $api: اللمس العشوائي"
   fi
+  [ "$api" -ge 30 ] && locked_start "$api" "$several"
   echo "الذاكرة: أندرويد $api: $(adb shell dumpsys meminfo $PKG | grep -m1 'TOTAL' | tr -s ' ')"
 }
 
