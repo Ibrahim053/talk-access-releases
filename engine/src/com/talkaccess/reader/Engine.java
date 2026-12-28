@@ -5,9 +5,11 @@ package com.talkaccess.reader;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.accessibilityservice.GestureDescription;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.content.pm.PackageManager;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +18,7 @@ import android.os.HandlerThread;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -382,6 +385,9 @@ final class Engine {
     }
     if (item == null) {
       item = Order.edge(root, true, Nodes::isStop);
+    }
+    if (item == null && waits == 2) {
+      forgetScreenSlowly();
     }
     if (waits < 6 && (item == null || isOpening(item))) {
       // The app shows only its picture at first.
@@ -992,6 +998,12 @@ final class Engine {
     AccessibilityNodeInfo root = root();
     AccessibilityNodeInfo item = root == null ? null : Order.edge(root, first, Nodes::isStop);
     if (item == null) {
+      // Android 5 may remember the screen as it was before the app has filled it.
+      forgetScreenSlowly();
+      root = root();
+      item = root == null ? null : Order.edge(root, first, Nodes::isStop);
+    }
+    if (item == null) {
       speaker.play(speaker.edgeSound);
       speaker.say(service.getString(R.string.no_text), true);
     } else {
@@ -1007,23 +1019,6 @@ final class Engine {
 
   void chooseRotor(int step) {
     rotor.choose(here(), step);
-  }
-
-  /** While an action is chosen, a double tap comes to the reader and not to the item. */
-  void takeDoubleTap(boolean on) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-      return;
-    }
-    AccessibilityServiceInfo info = service.getServiceInfo();
-    if (info == null) {
-      return;
-    }
-    int flag = AccessibilityServiceInfo.FLAG_SERVICE_HANDLES_DOUBLE_TAP;
-    int flags = on ? info.flags | flag : info.flags & ~flag;
-    if (flags != info.flags) {
-      info.flags = flags;
-      service.setServiceInfo(info);
-    }
   }
 
   void slide(AccessibilityNodeInfo item, boolean more) {
@@ -1150,7 +1145,31 @@ final class Engine {
       }
       node = node.getParent();
     }
-    speaker.play(speaker.edgeSound);
+    // Games and some web pages know only a finger.
+    if (current == null || !touch(current, isLong)) {
+      speaker.play(speaker.edgeSound);
+    }
+  }
+
+  /** Touches the middle of the item like a finger. */
+  private boolean touch(AccessibilityNodeInfo item, boolean isLong) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+      return false;
+    }
+    Rect place = new Rect();
+    item.getBoundsInScreen(place);
+    if (place.isEmpty() || place.centerX() < 0 || place.centerY() < 0) {
+      return false;
+    }
+    Path finger = new Path();
+    finger.moveTo(place.centerX(), place.centerY());
+    long length = isLong ? ViewConfiguration.getLongPressTimeout() + 200L : 50;
+    return service.dispatchGesture(
+        new GestureDescription.Builder()
+            .addStroke(new GestureDescription.StrokeDescription(finger, 0, length))
+            .build(),
+        null,
+        null);
   }
 
   // ---------------------------------------------------------------- reading on

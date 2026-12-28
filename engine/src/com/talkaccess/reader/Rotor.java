@@ -56,10 +56,7 @@ final class Rotor {
   void onNewItem() {
     position = -1;
     turned = false;
-    if (action != 0) {
-      action = 0;
-      engine.takeDoubleTap(false);
-    }
+    action = 0;
   }
 
   /** Like the iPhone: when the app has actions for an item, up and down go through them. */
@@ -124,7 +121,6 @@ final class Rotor {
     }
     List<Actions.Action> all = Actions.of(context, item);
     action = (action + (forward ? 1 : -1) + all.size()) % all.size();
-    engine.takeDoubleTap(action != 0);
     speaker.say(all.get(action).title, true);
   }
 
@@ -136,7 +132,6 @@ final class Rotor {
     List<Actions.Action> all = Actions.of(context, item);
     String answer = action < all.size() ? all.get(action).run(context, item) : null;
     action = 0;
-    engine.takeDoubleTap(false);
     if (answer == null) {
       speaker.play(speaker.edgeSound);
       speaker.say(context.getString(R.string.act_failed), true);

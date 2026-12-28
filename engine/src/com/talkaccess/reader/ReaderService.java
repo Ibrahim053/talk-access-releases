@@ -94,7 +94,10 @@ public final class ReaderService extends AccessibilityService {
     menu = new Menu(this, speaker, engine);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES;
+      // Android's own double tap can press twice when a window closes under it.
+      info.flags |=
+          AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES
+              | AccessibilityServiceInfo.FLAG_SERVICE_HANDLES_DOUBLE_TAP;
       setServiceInfo(info);
     }
     schemes.listen(this::askForTouches);
