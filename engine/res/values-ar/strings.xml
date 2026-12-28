@@ -252,6 +252,26 @@
   <string name="table_row">صف %1$d</string>
   <string name="table_column">عمود %1$d</string>
   <string name="table_size">جدول من %1$d صفوف و%2$d أعمدة</string>
+  <string name="details">وش ينطق مع العنصر</string>
+  <string name="marks">علامات الترقيم: %1$s</string>
+  <string name="marks_voice">حسب محرك النطق</string>
+  <string name="marks_some">النادرة بأسمائها</string>
+  <string name="marks_all">كلها بأسمائها</string>
+  <string name="say_kinds">نوع العنصر، مثل زر</string>
+  <string name="say_rows">رقم الصف في القائمة</string>
+  <string name="say_hints">وش تقدر تسوي بالعنصر</string>
+  <string name="say_capitals">كلمة كبير قبل الحرف الإنجليزي الكبير</string>
+  <string name="say_phonetic">كلمة تبدأ بالحرف إذا وقفت عليه</string>
+  <string name="row_of">%1$d من %2$d</string>
+  <string name="hint_slider">اسحب لفوق أو لتحت لتغييره</string>
+  <string name="hint_edit">نقرتين للكتابة</string>
+  <string name="hint_long">نقرتين للضغط، وفيه ضغطة طويلة</string>
+  <string name="hint_press">نقرتين للضغط</string>
+  <string name="capital">%1$s كبير</string>
+  <string name="curtain">ستارة الشاشة</string>
+  <string name="curtain_on">الشاشة سوداء، والقارئ شغال</string>
+  <string name="curtain_off">الشاشة ظاهرة</string>
+  <string name="curtain_old">ستارة الشاشة تحتاج أندرويد 5.1 أو أحدث</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -291,6 +311,8 @@
     <item>إعداد الدوّار السابق</item>
     <item>قراءة النص من صورة العنصر</item>
     <item>قراءة النص من صورة الشاشة</item>
+    <item>الرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه</item>
+    <item>ستارة الشاشة</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
@@ -361,6 +383,8 @@
     <item>إصبعين نقرة: تفعيل</item>
     <item>أربع أصابع نقرة: إيقاف النطق وتشغيله</item>
     <item>لتحت ثم لليسار: المساعد الصوتي. قل مثلاً: افتح واتساب، اضغط على إرسال، اكتب مرحبا، ابحث عن الطقس، كم الساعة</item>
+    <item>إصبعين نقرتين: الرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه</item>
+    <item>ثلاث أصابع ثلاث نقرات: ستارة الشاشة، تصير سوداء والقارئ شغال</item>
   </string-array>
   <string-array name="symbol_names">
     <item>نقطة</item>

@@ -22,15 +22,21 @@
       android:allowBackup="false" android:supportsRtl="true" android:directBootAware="true"
       android:networkSecurityConfig="@xml/network"
       android:theme="@android:style/Theme.DeviceDefault">
-    <activity android:name=".MainActivity" android:exported="true">
+    <activity android:name=".MainActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
-    <activity android:name=".GestureActivity" android:exported="false" />
-    <activity android:name=".VoiceActivity" android:exported="false" />
-    <activity android:name=".WordActivity" android:exported="false" />
+    <activity android:name=".GestureActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
+    <activity android:name=".VoiceActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
+    <activity android:name=".WordActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
+    <activity android:name=".ReadingActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
     <activity android:name="com.talkaccess.ext.ui.ExtensionsActivity" android:exported="true"
         android:label="@string/extensions" android:launchMode="singleTask">
       <intent-filter>

@@ -252,6 +252,26 @@
   <string name="table_row">row %1$d</string>
   <string name="table_column">column %1$d</string>
   <string name="table_size">table with %1$d rows and %2$d columns</string>
+  <string name="details">What is spoken with an item</string>
+  <string name="marks">Marks in the text: %1$s</string>
+  <string name="marks_voice">as the voice does it</string>
+  <string name="marks_some">the rare ones by name</string>
+  <string name="marks_all">all by name</string>
+  <string name="say_kinds">Kind of the item, such as button</string>
+  <string name="say_rows">Number of the row in a list</string>
+  <string name="say_hints">What you can do with the item</string>
+  <string name="say_capitals">Say capital before a capital letter</string>
+  <string name="say_phonetic">A word for the letter when you wait on it</string>
+  <string name="row_of">%1$d of %2$d</string>
+  <string name="hint_slider">swipe up or down to change it</string>
+  <string name="hint_edit">double tap to write</string>
+  <string name="hint_long">double tap to press, or press long</string>
+  <string name="hint_press">double tap to press</string>
+  <string name="capital">capital %1$s</string>
+  <string name="curtain">Screen curtain</string>
+  <string name="curtain_on">The screen is black. The reader goes on</string>
+  <string name="curtain_off">The screen is on</string>
+  <string name="curtain_old">The screen curtain needs Android 5.1 or newer</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -291,6 +311,8 @@
     <item>Previous setting of the rotor</item>
     <item>Read the text in the picture of the item</item>
     <item>Read the text in the picture of the screen</item>
+    <item>Answer or end a call, or play and pause</item>
+    <item>Screen curtain</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -361,6 +383,8 @@
     <item>Two fingers, one tap: activate</item>
     <item>Four fingers, one tap: speech off or on</item>
     <item>Down then left: the voice assistant. Say for example: open WhatsApp, press send, type hello, search for weather, what time is it</item>
+    <item>Two fingers, two taps: answer or end a call, or play and pause</item>
+    <item>Three fingers, three taps: the screen curtain, a black screen while the reader goes on</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>
@@ -389,5 +413,77 @@
     <item>quote</item>
     <item>space</item>
     <item>new line</item>
+  </string-array>
+  <string-array name="letter_words" translatable="false">
+    <item>Alpha</item>
+    <item>Bravo</item>
+    <item>Charlie</item>
+    <item>Delta</item>
+    <item>Echo</item>
+    <item>Foxtrot</item>
+    <item>Golf</item>
+    <item>Hotel</item>
+    <item>India</item>
+    <item>Juliett</item>
+    <item>Kilo</item>
+    <item>Lima</item>
+    <item>Mike</item>
+    <item>November</item>
+    <item>Oscar</item>
+    <item>Papa</item>
+    <item>Quebec</item>
+    <item>Romeo</item>
+    <item>Sierra</item>
+    <item>Tango</item>
+    <item>Uniform</item>
+    <item>Victor</item>
+    <item>Whiskey</item>
+    <item>X-ray</item>
+    <item>Yankee</item>
+    <item>Zulu</item>
+  </string-array>
+  <string-array name="letter_words_arabic" translatable="false">
+    <item>همزة</item>
+    <item>آمال</item>
+    <item>أرنب</item>
+    <item>همزة على واو</item>
+    <item>إبرة</item>
+    <item>همزة على ياء</item>
+    <item>ألف</item>
+    <item>بطة</item>
+    <item>تاء مربوطة</item>
+    <item>تفاحة</item>
+    <item>ثعلب</item>
+    <item>جمل</item>
+    <item>حصان</item>
+    <item>خروف</item>
+    <item>دجاجة</item>
+    <item>ذئب</item>
+    <item>رمان</item>
+    <item>زرافة</item>
+    <item>سمكة</item>
+    <item>شمس</item>
+    <item>صقر</item>
+    <item>ضفدع</item>
+    <item>طائرة</item>
+    <item>ظرف</item>
+    <item>عنب</item>
+    <item>غزال</item>
+    <item>-</item>
+    <item>-</item>
+    <item>-</item>
+    <item>-</item>
+    <item>-</item>
+    <item>-</item>
+    <item>فيل</item>
+    <item>قمر</item>
+    <item>كتاب</item>
+    <item>ليمون</item>
+    <item>موز</item>
+    <item>نحلة</item>
+    <item>هلال</item>
+    <item>وردة</item>
+    <item>ألف مقصورة</item>
+    <item>يد</item>
   </string-array>
 </resources>
