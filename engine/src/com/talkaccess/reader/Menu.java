@@ -71,7 +71,7 @@ final class Menu {
     }
   }
 
-  void open(AccessibilityNodeInfo editor, String spoken, String item) {
+  void open(AccessibilityNodeInfo editor, String spoken, String item, String key) {
     this.editor = editor;
     this.spoken = spoken;
     List<String> titles = new ArrayList<>();
@@ -85,6 +85,9 @@ final class Menu {
     }
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.translate, () -> translate(item));
+    }
+    if (!key.isEmpty()) {
+      add(titles, tasks, R.string.label, () -> askName(key));
     }
     add(titles, tasks, R.string.extensions, () -> main.postDelayed(this::openExtensions, CLOSE_MS));
     if (!spoken.isEmpty()) {
@@ -172,6 +175,36 @@ final class Menu {
           }
           main.postDelayed(() -> engine.goTo(node), CLOSE_MS);
         });
+  }
+
+  // ---------------------------------------------------------------- the name of an item
+
+  private void askName(String key) {
+    if (isLocked()) {
+      return;
+    }
+    String old = Labels.get(key);
+    AlertDialog.Builder builder = builder(R.string.label);
+    EditText box = new EditText(builder.getContext());
+    box.setHint(R.string.label_name);
+    box.setSingleLine(true);
+    box.setText(old);
+    builder
+        .setView(box)
+        .setPositiveButton(
+            android.R.string.ok, (window, which) -> saveName(key, box.getText().toString().trim()))
+        .setNegativeButton(R.string.close, null);
+    if (!old.isEmpty()) {
+      builder.setNeutralButton(R.string.delete, (window, which) -> saveName(key, ""));
+    }
+    show(builder);
+  }
+
+  private void saveName(String key, String name) {
+    Labels.save(service, key, name);
+    tell(name.isEmpty()
+        ? service.getString(R.string.deleted_one)
+        : service.getString(R.string.label_saved, name));
   }
 
   private static void filter(

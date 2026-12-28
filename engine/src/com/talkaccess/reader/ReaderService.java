@@ -108,6 +108,7 @@ public final class ReaderService extends AccessibilityService {
     speaker = new Speaker(this);
     second = new SecondVoice(this, speaker);
     engine = new Engine(this, speaker, second);
+    Labels.load(this);
     curtain = new Curtain(this);
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
@@ -356,10 +357,11 @@ public final class ReaderService extends AccessibilityService {
             () -> {
               AccessibilityNodeInfo editor = used.editor();
               String item = used.itemText();
+              String key = action == Gesture.MENU ? used.itemKey() : "";
               main.post(
                   () -> {
                     if (action == Gesture.MENU) {
-                      shown.open(editor, spoken, item);
+                      shown.open(editor, spoken, item, key);
                     } else {
                       shown.openClips(editor);
                     }

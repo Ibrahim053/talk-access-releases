@@ -6,6 +6,7 @@ package com.talkaccess.reader;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
+import java.text.BreakIterator;
 import java.util.List;
 
 /** Swiping up and down moves by the setting that is chosen here. */
@@ -14,6 +15,8 @@ final class Rotor {
   enum Setting {
     CHARACTERS(R.string.rotor_chars),
     WORDS(R.string.rotor_words),
+    LINES(R.string.rotor_lines),
+    SENTENCES(R.string.rotor_sentences),
     ACTIONS(R.string.rotor_actions),
     SCROLL(R.string.rotor_scroll),
     HEADINGS(R.string.rotor_headings),
@@ -60,6 +63,11 @@ final class Rotor {
   /** The place in the text of the item. */
   private int position;
 
+  /** Where a selection has begun, or -1, and where it ends now. */
+  private int anchor = -1;
+
+  private int head;
+
   /** The action that the next double tap does. 0 is only pressing. */
   private int action;
 
@@ -74,6 +82,11 @@ final class Rotor {
   }
 
   void onNewItem() {
+    anchor = -1;
+    resetPlace();
+  }
+
+  private void resetPlace() {
     position = -1;
     turned = false;
     action = 0;
@@ -94,7 +107,7 @@ final class Rotor {
       place = (place + step + all.length) % all.length;
     } while (!all[place].fits(item));
     setting = all[place];
-    onNewItem();
+    resetPlace();
     turned = true;
     speaker.say(context.getString(setting.title), true);
   }
@@ -122,6 +135,8 @@ final class Rotor {
         break;
       case CHARACTERS:
       case WORDS:
+      case LINES:
+      case SENTENCES:
         moveInText(item, forward);
         break;
       case HEADINGS:
@@ -175,6 +190,11 @@ final class Rotor {
       return false;
     }
     List<Actions.Action> all = Actions.of(context, item);
+    if (action < all.size() && all.get(action).id == Actions.SELECT) {
+      action = 0;
+      changeSelecting(item);
+      return true;
+    }
     String answer = action < all.size() ? all.get(action).run(context, item) : null;
     action = 0;
     if (answer == null) {
@@ -185,6 +205,14 @@ final class Rotor {
       speaker.say(answer, true);
     }
     return true;
+  }
+
+  private void changeSelecting(AccessibilityNodeInfo item) {
+    boolean on = anchor < 0;
+    head = Math.max(0, item.getTextSelectionEnd());
+    anchor = on ? head : -1;
+    speaker.play(speaker.clickSound);
+    speaker.say(context.getString(on ? R.string.selecting : R.string.selecting_end), true);
   }
 
   private void moveInText(AccessibilityNodeInfo item, boolean forward) {
@@ -199,18 +227,23 @@ final class Rotor {
       speaker.say(context.getString(R.string.no_text), true);
       return;
     }
-    int from = editable ? item.getTextSelectionEnd() : position;
+    boolean selecting = editable && anchor >= 0;
+    anchor = Math.min(anchor, text.length());
+    int from = selecting ? head : editable ? item.getTextSelectionEnd() : position;
     boolean fresh = !editable && position < 0;
     from = Math.max(0, Math.min(from, text.length()));
-    int to = setting == Setting.WORDS ? word(text, from, forward) : character(text, from, forward);
+    int to = next(text, from, forward);
     if (to == from) {
       speaker.play(speaker.edgeSound);
       return;
     }
     if (editable) {
       Bundle place = new Bundle();
-      place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, to);
-      place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, to);
+      int start = selecting ? Math.min(anchor, to) : to;
+      int end = selecting ? Math.max(anchor, to) : to;
+      place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start);
+      place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end);
+      head = to;
       engine.expectCursor();
       item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     }
@@ -220,14 +253,54 @@ final class Rotor {
       return;
     }
     String part = text.substring(Math.min(from, to), Math.max(from, to));
-    if (setting == Setting.WORDS) {
-      speaker.say(spell(part, symbolNames), true);
+    if (selecting) {
+      boolean more = Math.abs(to - anchor) > Math.abs(from - anchor);
+      speaker.say(
+          spell(part) + ", "
+              + context.getString(more ? R.string.selected : R.string.unselected),
+          true);
+      return;
+    }
+    if (setting != Setting.CHARACTERS && settingFor(item) != Setting.CHARACTERS) {
+      String words = part.trim();
+      speaker.say(spell(words.isEmpty() ? "\n" : words, symbolNames), true);
       return;
     }
     speaker.say(spell(part), true);
     if (Settings.get(context).phonetic) {
       engine.sayLater(Marks.word(context, part));
     }
+  }
+
+  private int next(String text, int from, boolean forward) {
+    switch (setting) {
+      case WORDS:
+        return word(text, from, forward);
+      case LINES:
+        return line(text, from, forward);
+      case SENTENCES:
+        return sentence(text, from, forward);
+      default:
+        return character(text, from, forward);
+    }
+  }
+
+  /** The app does not tell where it breaks a long line, so a line ends where its writer ended it. */
+  private static int line(String text, int from, boolean forward) {
+    if (forward) {
+      int end = text.indexOf('\n', from);
+      return end < 0 ? text.length() : end + 1;
+    }
+    return from < 2 ? 0 : text.lastIndexOf('\n', from - 2) + 1;
+  }
+
+  private static int sentence(String text, int from, boolean forward) {
+    BreakIterator sentences = BreakIterator.getSentenceInstance();
+    sentences.setText(text);
+    int place = forward
+        ? from >= text.length() ? BreakIterator.DONE : sentences.following(from)
+        : from <= 0 ? BreakIterator.DONE : sentences.preceding(from);
+    return place == BreakIterator.DONE ? from : place;
   }
 
   private static int character(String text, int from, boolean forward) {
