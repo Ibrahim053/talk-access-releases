@@ -41,6 +41,9 @@ enum Gesture {
   SETTINGS,
   ASSISTANT,
   TRANSLATE,
+  EXTENSIONS,
+  READ_ALL,
+  ROTOR_SETTING_BACK,
   NOTHING;
 
   final int global;
@@ -95,6 +98,8 @@ enum Gesture {
         return ROTOR_SETTING;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_RIGHT:
         return MENU;
+      case AccessibilityService.GESTURE_SWIPE_UP_AND_LEFT:
+        return EXTENSIONS;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_LEFT:
         return ASSISTANT;
       case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP:

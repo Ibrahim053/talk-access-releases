@@ -65,9 +65,6 @@ final class Engine {
   private int recentCount;
   private String lastNotification = "";
   private long notifiedAt;
-
-  /** Only for Android 5.0. */
-  private AccessibilityNodeInfo lastWindow;
   private volatile String app = "";
   private final SecondVoice second;
 
@@ -344,13 +341,6 @@ final class Engine {
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
-    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.LOLLIPOP) {
-      AccessibilityNodeInfo top = event.getSource();
-      for (AccessibilityNodeInfo node = top; node != null; node = node.getParent()) {
-        top = node;
-      }
-      lastWindow = top == null ? lastWindow : top;
-    }
     long now = SystemClock.uptimeMillis();
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
@@ -623,21 +613,10 @@ final class Engine {
           AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
     }
     AccessibilityNodeInfo root = service.getRootInActiveWindow();
-    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP
-        || root != null && root.getChildCount() > 0
-            && (Nodes.isVisible(root) || root.refresh() && Nodes.isVisible(root))) {
-      return root;
-    }
-    // Android 5.0 sometimes does not notice that another window is in front.
-    if (lastWindow != null && lastWindow.refresh()) {
-      return lastWindow;
-    }
-    for (AccessibilityWindowInfo window : service.getWindows()) {
-      AccessibilityNodeInfo other = window.getRoot();
-      if (window.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && other != null
-          && other.getChildCount() > 0) {
-        return other;
-      }
+    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.LOLLIPOP && root != null
+        && root.getChildCount() > 0) {
+      Nodes.goByPlace = false;
+      Nodes.goByPlace = !Nodes.isVisible(root) && !(root.refresh() && Nodes.isVisible(root));
     }
     return root;
   }
@@ -1347,6 +1326,11 @@ final class Engine {
   }
 
   // ---------------------------------------------------------------- reading on
+
+  void readAll() {
+    first(true);
+    readFromHere();
+  }
 
   void readFromHere() {
     AccessibilityNodeInfo item = here();
