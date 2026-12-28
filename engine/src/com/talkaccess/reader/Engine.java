@@ -637,7 +637,14 @@ final class Engine {
   }
 
   void moveTo(Nodes.Filter kind, boolean forward) {
-    Nodes.Filter filter = node -> Nodes.isStop(node) && kind.accepts(node);
+    AccessibilityNodeInfo[] passed = new AccessibilityNodeInfo[1];
+    Nodes.Filter filter =
+        node -> {
+          if (node.getCollectionInfo() != null) {
+            passed[0] = node;
+          }
+          return Nodes.isStop(node) && kind.accepts(node);
+        };
     AccessibilityNodeInfo from = here();
     if (from == null) {
       AccessibilityNodeInfo near = nearest();
@@ -650,6 +657,11 @@ final class Engine {
     }
     String text = Nodes.name(from);
     AccessibilityNodeInfo found = Order.next(from, forward, filter);
+    if (passed[0] != null && isEmptyList(passed[0], from)) {
+      // Android may have looked at the list before the app has put its rows there.
+      forgetScreenSlowly();
+      found = Order.next(from, forward, filter);
+    }
     // Before the reader leaves a list, the rest of the list comes on the screen.
     AccessibilityNodeInfo list = Nodes.scrollable(from, forward);
     for (int i = 0; list != null && i < 20; i++) {
@@ -770,6 +782,12 @@ final class Engine {
       }
     }
     return Nodes.name(item).isEmpty();
+  }
+
+  /** A list on the screen in which the reader finds nothing at all. */
+  private static boolean isEmptyList(AccessibilityNodeInfo list, AccessibilityNodeInfo from) {
+    return Nodes.isVisible(list) && !list.equals(from) && !Order.isInside(from, list)
+        && Order.edge(list, true, Nodes::isStop) == null;
   }
 
   private static AccessibilityNodeInfo listAround(AccessibilityNodeInfo item) {
@@ -1064,6 +1082,7 @@ final class Engine {
   void collect(Items answer) {
     post(
         () -> {
+          forgetScreenSlowly();
           List<AccessibilityNodeInfo> nodes = new ArrayList<>();
           List<String> texts = new ArrayList<>();
           AccessibilityNodeInfo root = root();
