@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -449,6 +449,34 @@ if {"work", "menu", "update", "own", "second"} & set(sys.argv):
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
         sys.exit(1 if bad else 0)
+    if "words" in sys.argv:
+        def words():
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.WordActivity")
+            time.sleep(3)
+
+        words()
+        go_to("Add a word")
+        hear(tap(1, 2), 4)
+        for box, text in (("Word", "settings"), ("How to say it", "zebra")):
+            adb("shell", "input", "text", text)
+            time.sleep(2)
+            if box == "Word":
+                print("المربع الثاني:", go_to("How to say it"), hear(tap(1, 2), 3))
+        go_to("OK")
+        hear(tap(1, 2), 3)
+        expect("إضافة كلمة", go_to("is said as"), "zebra")
+        adb("logcat", "-c")
+        old = len(heard())
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        expect("نطقها من القاموس", " | ".join(heard()[old:]).lower(), "zebra")
+        words()
+        go_to("is said as")
+        hear(tap(1, 2), 4)
+        go_to("Delete")
+        hear(tap(1, 2), 3)
+        expect("حذف كلمة", "نعم" if not go_to("is said as", 4) else "", "نعم")
+        sys.exit(1 if bad else 0)
     if "second" in sys.argv:
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
 
@@ -464,7 +492,8 @@ if {"work", "menu", "update", "own", "second"} & set(sys.argv):
         turn(rows, ": on")
         if version >= 29:
             adb("logcat", "-c")
-            adb("shell", "cmd notification post -t Hello tag 'Good morning'")
+            # The shell may post one, but root may not.
+            print(adb("shell", "su 2000 cmd notification post -t Hello tag Morning 2>&1")[-200:])
             time.sleep(6)
             expect("إشعار بالصوت الثاني", " | ".join(heard()), "second voice: Shell")
         if version < 24 or version >= 29:

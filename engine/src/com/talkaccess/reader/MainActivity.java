@@ -82,6 +82,9 @@ public final class MainActivity extends Activity {
     addButton(
         getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
 
+    addButton(
+        getString(R.string.words), () -> startActivity(new Intent(this, WordActivity.class)));
+
     Button sounds = addButton("", null);
     sounds.setText(settings.sounds ? R.string.sounds_on : R.string.sounds_off);
     sounds.setOnClickListener(

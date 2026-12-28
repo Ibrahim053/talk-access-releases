@@ -69,7 +69,8 @@ final class SecondVoice {
     if (first.isSilent()) {
       return;
     }
-    main.post(() -> add(text, now));
+    String spoken = Words.get(context).apply(text);
+    main.post(() -> add(spoken, now));
   }
 
   /** The user goes on, so what is spoken now is over. What has not begun yet still comes. */

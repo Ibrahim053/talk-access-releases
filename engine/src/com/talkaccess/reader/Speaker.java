@@ -25,6 +25,7 @@ final class Speaker {
 
   private final Context context;
   private final Settings settings;
+  private final Words words;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Bundle options = new Bundle();
   private final SoundPool pool;
@@ -52,6 +53,7 @@ final class Speaker {
   Speaker(Context context) {
     this.context = context;
     settings = Settings.get(context);
+    words = Words.get(context);
     pool = new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AUDIO).build();
     focusSound = pool.load(context, R.raw.focus, 1);
     clickSound = pool.load(context, R.raw.click, 1);
@@ -113,7 +115,7 @@ final class Speaker {
     if (waiting != null) {
       String text = waiting;
       waiting = null;
-      say(text, true);
+      speak(text, true, null);
     }
   }
 
@@ -150,9 +152,23 @@ final class Speaker {
       afterId = null;
     }
     last = text;
+    speak(words.apply(text), now, after);
+  }
+
+  private void speak(String text, boolean now, Runnable after) {
     // Only for tests: what the user hears does not belong in the log of the phone.
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessSpeech", text);
+    }
+    if (text.isEmpty()) {
+      // The dictionary makes this word silent. Reading on must not end here.
+      if (now && ready) {
+        voice.stop();
+      }
+      if (after != null) {
+        main.post(after);
+      }
+      return;
     }
     if (silent) {
       return;
