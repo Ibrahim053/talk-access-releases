@@ -17,6 +17,7 @@ import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.Date;
 
 /** The part that Android talks to. It only passes the work on, so it is always free. */
@@ -29,6 +30,7 @@ public final class ReaderService extends AccessibilityService {
   private final Handler main = new Handler(Looper.getMainLooper());
   private Speaker speaker;
   private Engine engine;
+  private Menu menu;
   private Settings settings;
 
   private final BroadcastReceiver unlocked =
@@ -64,6 +66,7 @@ public final class ReaderService extends AccessibilityService {
     settings = Settings.get(this);
     speaker = new Speaker(this);
     engine = new Engine(this, speaker);
+    menu = new Menu(this, speaker);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES;
@@ -87,6 +90,7 @@ public final class ReaderService extends AccessibilityService {
       speaker.say(getString(R.string.bye), true);
     }
     // Leaves the voice a moment to say it.
+    menu.close();
     Speaker old = speaker;
     speaker = null;
     if (engine != null) {
@@ -111,6 +115,9 @@ public final class ReaderService extends AccessibilityService {
   }
 
   private void stopParts() {
+    if (menu != null) {
+      menu.close();
+    }
     if (engine != null) {
       engine.close();
     }
@@ -188,8 +195,31 @@ public final class ReaderService extends AccessibilityService {
       case READ:
         used.onGesture(used::readFromHere);
         break;
+      case COPY:
+        used.onGesture(() -> used.copy(false));
+        break;
+      case APPEND:
+        used.onGesture(() -> used.copy(true));
+        break;
+      case MENU:
+      case CLIPBOARD:
+        Menu shown = menu;
+        String spoken = speaker.last();
+        used.onGesture(
+            () -> {
+              AccessibilityNodeInfo editor = used.editor();
+              main.post(
+                  () -> {
+                    if (action == Gesture.MENU) {
+                      shown.open(editor, spoken);
+                    } else {
+                      shown.openClips(editor);
+                    }
+                  });
+            });
+        break;
       case TIME:
-        sayTime();
+        speaker.say(time(), true);
         return true;
       case SILENT:
         boolean on = speaker.toggleSilent();
@@ -211,10 +241,10 @@ public final class ReaderService extends AccessibilityService {
     return true;
   }
 
-  private void sayTime() {
+  String time() {
     BatteryManager battery = (BatteryManager) getSystemService(BATTERY_SERVICE);
     int level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
     String time = DateFormat.getTimeFormat(this).format(new Date());
-    speaker.say(getString(R.string.time, time, level), true);
+    return getString(R.string.time, time, level);
   }
 }

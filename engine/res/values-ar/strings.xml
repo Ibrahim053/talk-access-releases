@@ -97,6 +97,26 @@
   <string name="voices_title">الأسرع أول. اضغط على محرك لاختياره</string>
   <string name="voices_time">%1$s: %2$d ملي ثانية</string>
   <string name="voices_failed">%1$s: ما رد</string>
+  <string name="menu">قائمة توك اكسس</string>
+  <string name="close">إغلاق</string>
+  <string name="clipboard">الحافظة</string>
+  <string name="clipboard_empty">ما فيه نصوص</string>
+  <string name="favorites">المفضلة</string>
+  <string name="clear">مسح الكل</string>
+  <string name="cleared">انمسحت</string>
+  <string name="choices">خيارات</string>
+  <string name="favorite_add">إضافة للمفضلة</string>
+  <string name="favorite_added">انضاف للمفضلة</string>
+  <string name="delete">حذف</string>
+  <string name="deleted_one">انحذف</string>
+  <string name="pasted">تم اللصق</string>
+  <string name="appended">انضاف للحافظة</string>
+  <string name="last_copy">نسخ آخر كلام</string>
+  <string name="last_repeat">إعادة آخر كلام</string>
+  <string name="last_spell">تهجي آخر كلام</string>
+  <string name="time_battery">الوقت والبطارية</string>
+  <string name="settings">إعدادات توك اكسس</string>
+  <string name="unlock_first">افتح قفل الجوال أول</string>
   <string-array name="gestures">
     <item>اسحب لفوق أو لتحت: التنقل حسب إعداد الدوّار</item>
     <item>اسحب بأربع أصابع لليسار، أو بإصبع لليمين ثم لتحت: إعداد الدوّار التالي</item>
@@ -110,7 +130,12 @@
     <item>لليمين ثم لليسار: رجوع</item>
     <item>لليسار ثم لليمين: التطبيقات الأخيرة</item>
     <item>لليسار ثم لفوق: الإشعارات</item>
-    <item>لتحت ثم لليمين: الوقت والبطارية</item>
+    <item>لتحت ثم لليمين: القائمة، وفيها الحافظة وآخر كلام والإعدادات</item>
+    <item>إصبعين ثلاث نقرات: الوقت والبطارية</item>
+    <item>ثلاث أصابع نقرة مع تثبيت: نسخ العنصر</item>
+    <item>إصبعين ثلاث نقرات مع تثبيت: إلحاق العنصر بآخر نص منسوخ</item>
+    <item>ثلاث أصابع ثلاث نقرات مع تثبيت: الحافظة</item>
+    <item>في الحافظة: نقرتين للصق أو النسخ، وضغطة طويلة للحذف أو المفضلة</item>
     <item>لفوق ثم لليمين: ضغطة طويلة</item>
     <item>ثلاث أصابع لفوق: الرئيسية. لتحت: الإشعارات. لليسار: التطبيقات الأخيرة. لليمين: الإعدادات السريعة</item>
     <item>إصبعين نقرة: تفعيل</item>

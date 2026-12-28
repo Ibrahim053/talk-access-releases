@@ -97,6 +97,26 @@
   <string name="voices_title">The fastest first. Press a voice to choose it</string>
   <string name="voices_time">%1$s: %2$d ms</string>
   <string name="voices_failed">%1$s: no answer</string>
+  <string name="menu">Talk Access menu</string>
+  <string name="close">Close</string>
+  <string name="clipboard">Clipboard</string>
+  <string name="clipboard_empty">No texts</string>
+  <string name="favorites">Favorites</string>
+  <string name="clear">Clear all</string>
+  <string name="cleared">Cleared</string>
+  <string name="choices">Choices</string>
+  <string name="favorite_add">Add to favorites</string>
+  <string name="favorite_added">Added to favorites</string>
+  <string name="delete">Delete</string>
+  <string name="deleted_one">Deleted</string>
+  <string name="pasted">Pasted</string>
+  <string name="appended">Added to the clipboard</string>
+  <string name="last_copy">Copy the last speech</string>
+  <string name="last_repeat">Repeat the last speech</string>
+  <string name="last_spell">Spell the last speech</string>
+  <string name="time_battery">Time and battery</string>
+  <string name="settings">Talk Access settings</string>
+  <string name="unlock_first">Unlock the phone first</string>
   <string-array name="gestures">
     <item>Swipe up or down: move by the setting of the rotor</item>
     <item>Swipe with four fingers to the left, or with one finger to the right and then down: next setting of the rotor</item>
@@ -110,7 +130,12 @@
     <item>Right then left: back</item>
     <item>Left then right: recent apps</item>
     <item>Left then up: notifications</item>
-    <item>Down then right: time and battery</item>
+    <item>Down then right: the menu, with the clipboard, the last speech and the settings</item>
+    <item>Two fingers triple tap: time and battery</item>
+    <item>Three fingers tap and hold: copy the item</item>
+    <item>Two fingers triple tap and hold: add the item to the last copied text</item>
+    <item>Three fingers triple tap and hold: the clipboard</item>
+    <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>Up then right: long press</item>
     <item>Three fingers up: home. Down: notifications. Left: recent apps. Right: quick settings</item>
     <item>Two fingers, one tap: activate</item>

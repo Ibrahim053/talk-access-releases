@@ -211,6 +211,10 @@ final class Rotor {
 
   /** Voices are silent for a symbol alone, so it gets its name. */
   String spell(String text) {
+    return spell(text, symbolNames);
+  }
+
+  static String spell(String text, String[] symbolNames) {
     if (text.length() == 1) {
       int symbol = SYMBOLS.indexOf(text.charAt(0));
       if (symbol >= 0 && symbol < symbolNames.length) {

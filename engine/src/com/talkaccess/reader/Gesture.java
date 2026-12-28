@@ -18,6 +18,10 @@ enum Gesture {
   LONG_CLICK,
   READ,
   TIME,
+  MENU,
+  CLIPBOARD,
+  COPY,
+  APPEND,
   SILENT,
   BACK(AccessibilityService.GLOBAL_ACTION_BACK),
   HOME(AccessibilityService.GLOBAL_ACTION_HOME),
@@ -62,7 +66,15 @@ enum Gesture {
       case AccessibilityService.GESTURE_SWIPE_RIGHT_AND_DOWN:
         return ROTOR_SETTING;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_RIGHT:
+        return MENU;
+      case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP:
         return TIME;
+      case AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP_AND_HOLD:
+        return COPY;
+      case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP_AND_HOLD:
+        return APPEND;
+      case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP_AND_HOLD:
+        return CLIPBOARD;
       case AccessibilityService.GESTURE_DOUBLE_TAP_AND_HOLD:
       case AccessibilityService.GESTURE_SWIPE_UP_AND_RIGHT:
         return LONG_CLICK;
