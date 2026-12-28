@@ -1,0 +1,42 @@
+on:
+ push:
+  branches: main
+permissions:
+ contents: write
+ issues: write
+jobs:
+ b:
+  runs-on: ubuntu-latest
+  outputs:
+   p: ${{steps.b.outputs.phones}}
+   i: ${{steps.b.outputs.info}}
+  env:
+   KEYSTORE_B64: ${{secrets.KEYSTORE_B64}}
+   KEYSTORE_PASSWORD: ${{secrets.KEYSTORE_PASSWORD}}
+  steps:
+  - uses: actions/checkout@v5
+  - id: b
+    uses: ./ci/steps/build
+ t:
+  needs: b
+  runs-on: ubuntu-latest
+  strategy:
+   fail-fast: false
+   matrix:
+    n: ${{fromJSON(needs.b.outputs.p)}}
+  steps:
+  - uses: actions/checkout@v5
+  - uses: ./ci/steps/test
+    with:
+     phone: ${{matrix.n}}
+ p:
+  needs: [b,t]
+  if: ${{!cancelled()}}
+  runs-on: ubuntu-latest
+  env:
+   GH_TOKEN: ${{github.token}}
+  steps:
+  - uses: actions/checkout@v5
+  - uses: ./ci/steps/publish
+    with:
+     jobs: ${{toJSON(needs)}}
