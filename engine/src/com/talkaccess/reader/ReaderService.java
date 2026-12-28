@@ -6,6 +6,7 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -39,6 +40,7 @@ public final class ReaderService extends AccessibilityService {
   private SecondVoice second;
   private Engine engine;
   private Menu menu;
+  private Assistant assistant;
   private Settings settings;
   private Schemes schemes;
 
@@ -97,6 +99,7 @@ public final class ReaderService extends AccessibilityService {
     second = new SecondVoice(this, speaker);
     engine = new Engine(this, speaker, second);
     menu = new Menu(this, speaker, engine);
+    assistant = new Assistant(this, speaker, second, engine);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       // Android's own double tap can press twice when a window closes under it.
@@ -131,6 +134,7 @@ public final class ReaderService extends AccessibilityService {
     }
     // Leaves the voice a moment to say it.
     menu.close();
+    assistant.close();
     main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
     speaker = null;
@@ -173,6 +177,9 @@ public final class ReaderService extends AccessibilityService {
   }
 
   private void stopParts() {
+    if (assistant != null) {
+      assistant.close();
+    }
     if (menu != null) {
       menu.close();
     }
@@ -228,7 +235,16 @@ public final class ReaderService extends AccessibilityService {
     return x > width * (1 - EDGE) ? Schemes.EDGE_RIGHT : 0;
   }
 
-  private void openApp(String name) {
+  boolean open(Intent intent) {
+    try {
+      startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      return true;
+    } catch (ActivityNotFoundException | SecurityException e) {
+      return false;
+    }
+  }
+
+  void openApp(String name) {
     Intent intent = getPackageManager().getLaunchIntentForPackage(name);
     if (intent == null) {
       speaker.say(getString(R.string.app_gone), true);
@@ -250,8 +266,13 @@ public final class ReaderService extends AccessibilityService {
     Gesture action =
         changed == null ? Gesture.of(gesture, settings.movement) : Gesture.named(changed);
     Log.i("TalkAccessGesture", String.valueOf(action));
-    if (action == null || action == Gesture.NOTHING) {
-      return action != null;
+    return action != null && perform(action);
+  }
+
+  /** Does what a gesture, the menu or a spoken sentence asks for. */
+  boolean perform(Gesture action) {
+    if (engine == null || action == Gesture.NOTHING) {
+      return true;
     }
     if (action.global == 0) {
       Stopwatch.gesture();
@@ -329,6 +350,9 @@ public final class ReaderService extends AccessibilityService {
         break;
       case REPEAT:
         speaker.say(speaker.last(), true);
+        return true;
+      case ASSISTANT:
+        assistant.start();
         return true;
       case SETTINGS:
         menu.openSettings();

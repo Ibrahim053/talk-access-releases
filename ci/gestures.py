@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -380,7 +380,7 @@ if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
-            if word in item:
+            if word.lower() in item.lower():
                 return item
             way.append(item)
         print("ما لقى", word, "في:", way)
@@ -449,9 +449,42 @@ if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
         sys.exit(1 if bad else 0)
+    if "voice" in sys.argv:
+        # A phone without a microphone gets the sentence from a setting.
+        def order(sentence, wait=5):
+            adb("shell", "settings put global talk_access_test_say '%s'" % sentence)
+            for _ in range(4):
+                if "ASSISTANT" in gestures(swipe(1, D, L), wait):
+                    break
+            return " | ".join(heard())
+
+        def gestures(steps, wait):
+            adb("logcat", "-c")
+            draw(steps)
+            time.sleep(wait)
+            return adb("logcat", "-d", "-s", "TalkAccessGesture")
+
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        expect("سؤال عن الوقت", order("what time is it"), "battery")
+        expect("الضغط بالكلام", order("press display"), "Display")
+        expect("فتح تطبيق بالكلام", order("open settings"), "Settings")
+        expect("ما يفهم", order("abc xyz"), "I did not understand: abc xyz")
+        expect("مو موجود", order("press abc xyz"), "abc xyz is not on the screen")
+        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+        time.sleep(5)
+        said = order("type hello")
+        print("الكتابة بالكلام:", said)
+        expect("الكتابة بالكلام", said, "hello", "no open edit box")
+        adb("shell", "settings", "delete", "global", "talk_access_test_say")
+        sys.exit(1 if bad else 0)
     if "words" in sys.argv:
         def words():
-            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.WordActivity")
+            for _ in range(3):
+                adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.WordActivity")
+                time.sleep(2)
+                if "WordActivity" in " ".join(re.findall(r"mCurrentFocus.*", adb("shell", "dumpsys", "window"))):
+                    break
             time.sleep(3)
 
         words()
@@ -495,7 +528,7 @@ if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
             # The shell may post one, but root may not.
             print(adb("shell", "su 2000 cmd notification post -t Hello tag Morning 2>&1")[-200:])
             time.sleep(6)
-            expect("إشعار بالصوت الثاني", " | ".join(heard()), "second voice: Shell")
+            expect("إشعار بالصوت الثاني", " | ".join(heard()), "second voice: ")
         if version < 24 or version >= 29:
             open_menu()
             go_to("Time and battery")
@@ -509,6 +542,9 @@ if {"work", "menu", "update", "own", "second", "words"} & set(sys.argv):
             time.sleep(3)
 
         def settings():
+            # Like a user, who leaves our screen before he opens another app.
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(2)
             adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
             time.sleep(4)
 

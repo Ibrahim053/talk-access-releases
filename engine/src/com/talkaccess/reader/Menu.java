@@ -64,6 +64,8 @@ final class Menu {
     List<String> titles = new ArrayList<>();
     List<Runnable> tasks = new ArrayList<>();
     add(titles, tasks, R.string.clipboard, () -> showClips(Clips.RECENT));
+    add(titles, tasks, R.string.assistant,
+        () -> main.postDelayed(() -> service.perform(Gesture.ASSISTANT), CLOSE_MS));
     add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
     if (!spoken.isEmpty()) {
       add(titles, tasks, R.string.last_copy, () -> tell(copyText(spoken)));
