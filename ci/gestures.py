@@ -389,10 +389,24 @@ if {"work", "menu", "update"} & set(sys.argv):
         adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
         time.sleep(3)
         expect("زر التحديث", go_to("Check for updates", 30), "Check for updates")
+        # First the real place on the internet, which very old phones cannot reach.
+        real = hear(tap(1, 2), 6)
+        print("معلومة: %s: التحديث من الإنترنت: %s" % (label, real))
+        adb("shell", "setprop", "log.tag.TalkAccessTestUpdate", "VERBOSE")
+        print("مكان الفحص:", adb("shell", "getprop", "log.tag.TalkAccessTestUpdate").strip())
+        if "too old" in real:
+            # The button opens the page in the browser, and then begins again.
+            print("صفحة التنزيل:", hear(tap(1, 2), 6))
+            adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
+            time.sleep(3)
+            for _ in range(30):
+                item = hear(swipe(1, R), 1)
+                if "Check for updates" in item or "The update failed" in item:
+                    break
         expect("لقى النسخة", hear(tap(1, 2), 4), "Version %d is ready" % (old + 1))
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
-        expect("التثبيت", text, "Installing")
+        expect("التنزيل", text, "Loading the update")
         # Android asks the user, and the reader presses the button.
         for _ in range(12):
             if version() != old:

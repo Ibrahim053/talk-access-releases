@@ -43,11 +43,17 @@ diagnose() {
   adb logcat -d | grep -i "talkaccess\|AndroidRuntime\|AccessibilityManagerService\|dalvikvm\|VerifyError\|art  " | tail -60 | cut -c1-300
 }
 
+bound() {
+  adb shell dumpsys accessibility | grep -i "bound services\|Service\[" | grep -q "توك\|Talk Access"
+}
+
 check() {
   local pid
   # الأجهزة القديمة ما فيها pidof، وبعضها ما يعرف ps -A
   pid=$(adb shell "ps -A; ps" 2> /dev/null | grep -F "$PKG" | head -1)
-  if ! adb shell dumpsys accessibility | grep -i "bound services\|Service\[" | grep -q "توك\|Talk Access"; then
+  # بعد التحديث يرجع أندرويد يربطه خلال ثواني
+  for _ in 1 2 3 4 5 6; do bound && break; sleep 4; done
+  if ! bound; then
     echo "error: $1: أندرويد ما ربط القارئ"; BAD=1; diagnose
   fi
   if [ -z "$pid" ]; then echo "error: $1: القارئ مو شغال"; BAD=1; fi
@@ -112,7 +118,6 @@ test_on() {
   check "أندرويد $api: القائمة والحافظة"
   # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
   serve_update
-  adb shell setprop log.tag.TalkAccessTestUpdate VERBOSE
   adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1
   adb shell settings put secure install_non_market_apps 1
   adb shell settings put global package_verifier_enable 0
