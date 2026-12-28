@@ -6,28 +6,44 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.accessibilityservice.GestureDescription;
+import android.app.KeyguardManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Path;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.telecom.TelecomManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.graphics.Region;
+import android.content.SharedPreferences;
+import android.hardware.input.InputManager;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.text.format.DateFormat;
 import android.util.Log;
+import android.view.Display;
 import android.view.KeyEvent;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import com.talkaccess.ext.ExtensionManager;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 /** The part that Android talks to. It only passes the work on, so it is always free. */
 public final class ReaderService extends AccessibilityService {
@@ -49,6 +65,13 @@ public final class ReaderService extends AccessibilityService {
   private Menu menu;
   private TextReader textReader;
   private Curtain curtain;
+  private Timers timers;
+
+  /** A Fingers, or null before Android 13 and while Android itself looks at the fingers. */
+  private Object fingers;
+
+  private VoiceTest voiceTest;
+  private Motion motion;
   private Assistant assistant;
   private ExtensionManager extensions;
   private Settings settings;
@@ -60,6 +83,7 @@ public final class ReaderService extends AccessibilityService {
         public void onReceive(Context context, Intent intent) {
           if (speaker != null) {
             speaker.connect();
+            main.postDelayed(lookForVoice, VOICE_TEST_MS);
           }
         }
       };
@@ -72,16 +96,60 @@ public final class ReaderService extends AccessibilityService {
           if (speaker == null) {
             return;
           }
-          if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+          String action = String.valueOf(intent.getAction());
+          if (action.equals(Intent.ACTION_TIME_CHANGED)
+              || action.equals(Intent.ACTION_TIMEZONE_CHANGED)) {
+            timers.planClock();
+          } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
+            motion.start();
             second.say(
                 SecondVoice.FOR_STATUS,
                 DateFormat.getTimeFormat(context).format(new Date()),
                 false);
           } else {
+            motion.end();
             speaker.say(getString(R.string.screen_off), true);
           }
         }
       };
+
+  private final InputManager.InputDeviceListener keyboards =
+      new InputManager.InputDeviceListener() {
+        @Override
+        public void onInputDeviceAdded(int id) {
+          askForKeys();
+        }
+
+        @Override
+        public void onInputDeviceRemoved(int id) {
+          askForKeys();
+        }
+
+        @Override
+        public void onInputDeviceChanged(int id) {}
+      };
+
+  private final SharedPreferences.OnSharedPreferenceChangeListener choices =
+      (stored, key) -> main.post(this::useChoices);
+
+  private int usedTime;
+
+  /** The user has changed a setting that is not only read when it is needed. */
+  private void useChoices() {
+    if (timers == null || speaker == null) {
+      return;
+    }
+    settings.reload();
+    useOwnTouch(settings.ownTouch);
+    if (usedTime != settings.sayTime) {
+      usedTime = settings.sayTime;
+      timers.planClock();
+    }
+    PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+    if (power.isInteractive()) {
+      motion.start();
+    }
+  }
 
   private final Runnable lookForUpdate = this::lookForUpdate;
 
@@ -122,6 +190,18 @@ public final class ReaderService extends AccessibilityService {
               | AccessibilityServiceInfo.FLAG_SERVICE_HANDLES_DOUBLE_TAP;
       setServiceInfo(info);
     }
+    timers = new Timers(this, new TimerSpeech());
+    usedTime = settings.sayTime;
+    motion = new Motion(this, this::hush);
+    useChoices();
+    settings.stored.registerOnSharedPreferenceChangeListener(choices);
+    InputManager input = (InputManager) getSystemService(INPUT_SERVICE);
+    input.unregisterInputDeviceListener(keyboards);
+    input.registerInputDeviceListener(keyboards, main);
+    askForKeys();
+    useOwnTouch(settings.ownTouch);
+    main.removeCallbacks(lookForVoice);
+    main.postDelayed(lookForVoice, VOICE_TEST_MS);
     schemes.listen(this::askForTouches);
     askForTouches();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -130,9 +210,12 @@ public final class ReaderService extends AccessibilityService {
     if (!running) {
       IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
       filter.addAction(Intent.ACTION_SCREEN_OFF);
+      filter.addAction(Intent.ACTION_TIME_CHANGED);
+      filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
       registerReceiver(screen, filter);
     }
     running = true;
+    current = this;
     main.removeCallbacks(lookForUpdate);
     main.postDelayed(lookForUpdate, UPDATE_FIRST_MS);
     speaker.say(getString(R.string.welcome), true);
@@ -146,6 +229,16 @@ public final class ReaderService extends AccessibilityService {
     if (second != null) {
       second.close();
     }
+    timers.close();
+    motion.end();
+    useOwnTouch(false);
+    main.removeCallbacks(lookForVoice);
+    if (voiceTest != null) {
+      voiceTest.cancel();
+      voiceTest = null;
+    }
+    settings.stored.unregisterOnSharedPreferenceChangeListener(choices);
+    ((InputManager) getSystemService(INPUT_SERVICE)).unregisterInputDeviceListener(keyboards);
     // Leaves the voice a moment to say it.
     menu.close();
     curtain.close();
@@ -167,6 +260,7 @@ public final class ReaderService extends AccessibilityService {
         },
         1500);
     running = false;
+    current = null;
     try {
       unregisterReceiver(screen);
       unregisterReceiver(unlocked);
@@ -193,7 +287,311 @@ public final class ReaderService extends AccessibilityService {
     }
   }
 
+  /** With a keyboard, its keys go through the reader. Without one, nothing is slowed down. */
+  private void askForKeys() {
+    AccessibilityServiceInfo info = getServiceInfo();
+    if (info == null) {
+      return;
+    }
+    int flags =
+        Keys.isConnected()
+            ? info.flags | AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+            : info.flags & ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+    if (flags != info.flags) {
+      info.flags = flags;
+      setServiceInfo(info);
+    }
+  }
+
+  @Override
+  protected boolean onKeyEvent(KeyEvent event) {
+    if (engine == null) {
+      return false;
+    }
+    boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+    int code = event.getKeyCode();
+    if (down && (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT)) {
+      hush();
+      return false;
+    }
+    Gesture action = Keys.find(event);
+    if (action == null) {
+      return false;
+    }
+    if (down) {
+      Log.i("TalkAccessGesture", "key " + action);
+      perform(action);
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------- the braille keyboard
+
+  /** Null while the reader is off. Used on the main thread. */
+  private static ReaderService current;
+
+  /** The keyboard that was used before the braille one. */
+  private static final String USUAL = "usual_keyboard";
+
+  static void sayNow(String text) {
+    if (current != null && current.speaker != null) {
+      current.speaker.say(text, true);
+    }
+  }
+
+  /** The fingers in this area belong to the window there. Null gives them back to the reader. */
+  static void leaveTouches(Region area) {
+    if (current == null || current.engine == null) {
+      return;
+    }
+    // Android asks our own touch first, so it must step aside.
+    current.useOwnTouch(area == null && current.settings.ownTouch);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      Region used = area == null ? new Region() : area;
+      current.setTouchExplorationPassthroughRegion(Display.DEFAULT_DISPLAY, used);
+      current.setGestureDetectionPassthroughRegion(Display.DEFAULT_DISPLAY, used);
+      return;
+    }
+    AccessibilityServiceInfo info = current.getServiceInfo();
+    if (info != null) {
+      int touch = AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+      info.flags = area == null ? info.flags | touch : info.flags & ~touch;
+      current.setServiceInfo(info);
+    }
+  }
+
+  /** Goes back to the keyboard that was there before. Returns false when Android must ask. */
+  static boolean usualKeyboard() {
+    if (current == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+      return false;
+    }
+    String usual = current.settings.stored.getString(USUAL, "");
+    return !usual.isEmpty() && current.getSoftKeyboardController().switchToInputMethod(usual);
+  }
+
+  private void switchBraille() {
+    String own = new ComponentName(this, BrailleKeyboard.class).flattenToShortString();
+    String now =
+        String.valueOf(
+            android.provider.Settings.Secure.getString(
+                getContentResolver(),
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
+    if (now.equals(own)) {
+      if (!usualKeyboard()) {
+        showKeyboards();
+      }
+      return;
+    }
+    InputMethodManager keyboards = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+    boolean enabled = false;
+    for (InputMethodInfo keyboard : keyboards.getEnabledInputMethodList()) {
+      enabled |= keyboard.getId().equals(own);
+    }
+    if (!enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      enabled =
+          getSoftKeyboardController().setInputMethodEnabled(own, true)
+              == SoftKeyboardController.ENABLE_IME_SUCCESS;
+    }
+    if (!enabled) {
+      speaker.say(getString(R.string.braille_enable), true);
+      open(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+      return;
+    }
+    settings.stored.edit().putString(USUAL, now).apply();
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        && getSoftKeyboardController().switchToInputMethod(own)) {
+      speaker.say(getString(R.string.braille_ready), true);
+    } else {
+      showKeyboards();
+    }
+  }
+
+  private void showKeyboards() {
+    ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker();
+  }
+
+  // ---------------------------------------------------------------- the fingers
+
+  private void useOwnTouch(boolean own) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      return;
+    }
+    if (own && fingers == null) {
+      Fingers created = new Fingers(this, new FingerOwner());
+      created.start();
+      fingers = created;
+    } else if (!own && fingers != null) {
+      ((Fingers) fingers).stop();
+      fingers = null;
+    }
+  }
+
+  private final class FingerOwner implements Fingers.Owner {
+    @Override
+    public void onGesture(int gesture, float startX) {
+      int edge = 0;
+      if (gesture == GESTURE_SWIPE_RIGHT && startX < EDGE) {
+        edge = Schemes.EDGE_LEFT;
+      } else if (gesture == GESTURE_SWIPE_LEFT && startX > 1 - EDGE) {
+        edge = Schemes.EDGE_RIGHT;
+      }
+      onGestureId(gesture, edge);
+    }
+
+    @Override
+    public void onTap(int x, int y) {
+      if (engine != null) {
+        engine.focusAt(x, y);
+      }
+    }
+
+    @Override
+    public boolean isInstant(int x, int y) {
+      return engine != null && engine.isTyping(x, y);
+    }
+
+    @Override
+    public void onFirstFinger() {
+      if (engine != null) {
+        engine.fingerLanded();
+      }
+    }
+  }
+
+  /** On the lock screen the home gesture opens the lock, like on an iPhone. */
+  private boolean openLock() {
+    KeyguardManager lock = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+    if (lock == null || !lock.isKeyguardLocked() || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+      return false;
+    }
+    android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+    Path up = new Path();
+    up.moveTo(screen.widthPixels / 2f, screen.heightPixels * 0.8f);
+    up.lineTo(screen.widthPixels / 2f, screen.heightPixels * 0.15f);
+    return dispatchGesture(
+        new GestureDescription.Builder()
+            .addStroke(new GestureDescription.StrokeDescription(up, 0, 220))
+            .build(),
+        null,
+        null);
+  }
+
+  // ---------------------------------------------------------------- the fastest voice
+
+  private static final long VOICE_TEST_MS = 25_000;
+
+  /** Which voices were there when they were measured. */
+  private static final String VOICES_MEASURED = "voices_measured";
+
+  private final Runnable lookForVoice = this::lookForVoice;
+
+  /** Measures the voices once, and again when there is another one. */
+  private void lookForVoice() {
+    if (speaker == null || !settings.voiceAuto || !Store.isUnlocked(this)
+        || !settings.stored.getString(Settings.VOICE, "").isEmpty()) {
+      return;
+    }
+    List<String> names = new ArrayList<>();
+    for (ResolveInfo voice :
+        getPackageManager().queryIntentServices(new Intent("android.intent.action.TTS_SERVICE"), 0)) {
+      names.add(voice.serviceInfo.packageName);
+    }
+    Collections.sort(names);
+    String language = Locale.getDefault().getLanguage();
+    String all = names + language;
+    if (names.size() < 2 || voiceTest != null
+        || all.equals(settings.stored.getString(VOICES_MEASURED, ""))) {
+      return;
+    }
+    voiceTest =
+        new VoiceTest(
+            this,
+            names,
+            getString(R.string.about),
+            times -> {
+              voiceTest = null;
+              useFastest(names, times, all);
+            });
+    voiceTest.setLanguage(new Locale(language));
+    voiceTest.start();
+  }
+
+  private void useFastest(List<String> names, int[] times, String all) {
+    int best = -1;
+    for (int i = 0; i < times.length; i++) {
+      if (times[i] >= 0 && (best < 0 || times[i] < times[best])) {
+        best = i;
+      }
+    }
+    if (best < 0 || speaker == null) {
+      return;
+    }
+    String name = names.get(best);
+    boolean other = !name.equals(settings.voice);
+    settings.stored.edit()
+        .putString(Settings.VOICE_FAST, name).putString(VOICES_MEASURED, all).apply();
+    settings.reload();
+    if (other) {
+      String label = name;
+      try {
+        label = String.valueOf(
+            getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(name, 0)));
+      } catch (PackageManager.NameNotFoundException e) {
+        Log.i("TalkAccess", "no name for the voice");
+      }
+      speaker.say(getString(R.string.voice_fastest, label, times[best]), false);
+    }
+  }
+
+  private void hush() {
+    if (engine != null) {
+      engine.stopReading();
+      second.stop();
+    }
+  }
+
+  private final class TimerSpeech implements Timers.Listener {
+    @Override
+    public void onSleep() {
+      if (engine == null) {
+        return;
+      }
+      engine.stopReading();
+      AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+      if (audio.isMusicActive()) {
+        int key = KeyEvent.KEYCODE_MEDIA_PAUSE;
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+      }
+      Log.i("TalkAccessGesture", "timer: sleep");
+    }
+
+    @Override
+    public void onOver(int minutes) {
+      if (speaker != null) {
+        speaker.play(speaker.windowSound);
+        speaker.say(getString(R.string.timer_over, minutes), true);
+      }
+    }
+
+    @Override
+    public void onHour() {
+      sayTime();
+    }
+  }
+
+  Timers timers() {
+    return timers;
+  }
+
   private void stopParts() {
+    useOwnTouch(false);
+    if (timers != null) {
+      timers.close();
+    }
+    if (motion != null) {
+      motion.end();
+    }
     if (extensions != null) {
       extensions.shutdown();
       textReader.close();
@@ -297,7 +695,9 @@ public final class ReaderService extends AccessibilityService {
       return true;
     }
     Gesture action =
-        changed == null ? Gesture.of(gesture, settings.movement) : Gesture.named(changed);
+        changed == null
+            ? Gesture.of(gesture, settings.movement, settings.layout)
+            : Gesture.named(changed);
     Log.i("TalkAccessGesture", String.valueOf(action));
     return action != null && perform(action);
   }
@@ -418,6 +818,34 @@ public final class ReaderService extends AccessibilityService {
       case CALL_OR_MEDIA:
         speaker.stop();
         answerOrPlay();
+        return true;
+      case PAUSE:
+        used.onGesture(used::pause);
+        break;
+      case PLACE:
+        used.onGesture(used::sayWhere);
+        break;
+      case PAGE_RIGHT:
+        used.onGesture(() -> used.pageAside(true));
+        break;
+      case PAGE_LEFT:
+        used.onGesture(() -> used.pageAside(false));
+        break;
+      case LABEL:
+        Menu naming = menu;
+        used.onGesture(
+            () -> {
+              String key = used.itemKey();
+              main.post(() -> naming.askName(key));
+            });
+        break;
+      case HOME:
+        if (!openLock()) {
+          performGlobalAction(action.global);
+        }
+        return true;
+      case BRAILLE:
+        switchBraille();
         return true;
       case CURTAIN:
         turnCurtain();

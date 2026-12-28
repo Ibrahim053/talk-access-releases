@@ -1,0 +1,188 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.TouchInteractionController;
+import android.annotation.TargetApi;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.DisplayMetrics;
+import android.util.Log;
+import android.view.Display;
+import android.view.MotionEvent;
+import android.view.WindowManager;
+
+/**
+ * Takes the fingers from Android, which knows no turning of two fingers, and gives them to {@link
+ * Touches}. Looking around with one finger and moving the screen stay with Android. If something
+ * goes wrong here, Android gets all of it back. Runs on the main thread.
+ */
+@TargetApi(Build.VERSION_CODES.TIRAMISU)
+final class Fingers implements TouchInteractionController.Callback, Touches.Listener {
+
+  interface Owner {
+    void onGesture(int gesture, float startX);
+
+    void onTap(int x, int y);
+
+    boolean isInstant(int x, int y);
+
+    /** A finger lands on an empty screen. */
+    void onFirstFinger();
+  }
+
+  private final AccessibilityService service;
+  private final Owner owner;
+  private final TouchInteractionController controller;
+  private final Touches touches = new Touches(this);
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final Runnable check = () -> guard(() -> touches.check(SystemClock.uptimeMillis()));
+  private float perCm = 160;
+  private boolean started;
+
+  Fingers(AccessibilityService service, Owner owner) {
+    this.service = service;
+    this.owner = owner;
+    controller = service.getTouchInteractionController(Display.DEFAULT_DISPLAY);
+  }
+
+  void start() {
+    if (!started) {
+      started = true;
+      controller.registerCallback(null, this);
+    }
+  }
+
+  void stop() {
+    if (started) {
+      started = false;
+      main.removeCallbacksAndMessages(null);
+      touches.reset();
+      controller.unregisterCallback(this);
+    }
+  }
+
+  private void guard(Runnable task) {
+    try {
+      task.run();
+    } catch (RuntimeException e) {
+      Errors.save(service, e, "skipped");
+      try {
+        stop();
+      } catch (RuntimeException again) {
+        Log.i("TalkAccess", "the fingers cannot be given back: " + again);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- from Android
+
+  @Override
+  public void onMotionEvent(MotionEvent event) {
+    guard(() -> handle(event));
+  }
+
+  @Override
+  public void onStateChanged(int state) {}
+
+  private void handle(MotionEvent event) {
+    long time = event.getEventTime();
+    int index = event.getActionIndex();
+    switch (event.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN:
+        measure();
+        owner.onFirstFinger();
+        touches.reset();
+        down(event, index, time);
+        break;
+      case MotionEvent.ACTION_POINTER_DOWN:
+        down(event, index, time);
+        break;
+      case MotionEvent.ACTION_MOVE:
+        for (int i = 0; i < event.getPointerCount(); i++) {
+          touches.move(event.getPointerId(i), event.getX(i) / perCm, event.getY(i) / perCm);
+        }
+        touches.moved(time);
+        break;
+      case MotionEvent.ACTION_POINTER_UP:
+      case MotionEvent.ACTION_UP:
+        touches.up(event.getPointerId(index), time);
+        break;
+      case MotionEvent.ACTION_CANCEL:
+        touches.cancel();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private void down(MotionEvent event, int index, long time) {
+    touches.down(
+        event.getPointerId(index), event.getX(index) / perCm, event.getY(index) / perCm, time);
+  }
+
+  private void measure() {
+    DisplayMetrics screen = service.getResources().getDisplayMetrics();
+    // Some phones say something impossible about their size.
+    boolean right = screen.xdpi > 0.6f * screen.densityDpi && screen.xdpi < 1.7f * screen.densityDpi;
+    perCm = (right ? screen.xdpi : screen.densityDpi) / 2.54f;
+    Rect all =
+        service.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
+    touches.setScreen(all.width() / perCm, all.height() / perCm);
+  }
+
+  // ---------------------------------------------------------------- from the touches
+
+  @Override
+  public void onGesture(int gesture, float startX) {
+    owner.onGesture(gesture, startX);
+  }
+
+  @Override
+  public void onTap(float x, float y) {
+    owner.onTap(Math.round(x * perCm), Math.round(y * perCm));
+  }
+
+  @Override
+  public boolean isInstant(float x, float y) {
+    return owner.isInstant(Math.round(x * perCm), Math.round(y * perCm));
+  }
+
+  @Override
+  public void onExplore() {
+    touches.reset();
+    controller.requestTouchExploration();
+  }
+
+  @Override
+  public void onDrag(int pointer) {
+    touches.reset();
+    controller.requestDragging(pointer);
+  }
+
+  @Override
+  public void onPassOn() {
+    touches.reset();
+    controller.requestDelegating();
+  }
+
+  @Override
+  public void later(long delay) {
+    main.postDelayed(check, Math.max(1, delay));
+  }
+
+  @Override
+  public void buzz() {
+    Vibrator vibrator = service.getSystemService(Vibrator.class);
+    if (vibrator != null) {
+      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
+    }
+  }
+}
