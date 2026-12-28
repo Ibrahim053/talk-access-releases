@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
   };
 
   private VoiceTest test;
+  private Updater.Listener updates;
   private Settings settings;
   private LinearLayout content;
   private Button status;
@@ -115,13 +116,13 @@ public final class MainActivity extends Activity {
           settings.stored.edit().putBoolean(Settings.AUTO_UPDATE, on).apply();
           autoUpdate.setText(on ? R.string.update_auto_on : R.string.update_auto_off);
         });
-    Updater.get(this)
-        .listen(
-            stage -> {
-              String text = Updater.get(this).describe();
-              update.setText(text);
-              content.announceForAccessibility(text);
-            });
+    updates =
+        stage -> {
+          String text = Updater.get(this).describe();
+          update.setText(text);
+          content.announceForAccessibility(text);
+        };
+    Updater.get(this).listen(updates);
 
     addButton(getString(R.string.speed), this::showSpeed);
     addButton(getString(R.string.guide), this::showGuide);
@@ -141,7 +142,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
-    Updater.get(this).listen(null);
+    Updater.get(this).forget(updates);
     if (test != null) {
       test.cancel();
     }

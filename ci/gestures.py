@@ -377,10 +377,13 @@ if {"work", "menu", "update"} & set(sys.argv):
         print("%s: %s: %s: %s" % ("سليم" if good else "error", label, name, text[:150]))
 
     def go_to(word, most=12):
+        way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
             if word in item:
                 return item
+            way.append(item)
+        print("ما لقى", word, "في:", way)
         return ""
 
     def open_menu():
@@ -419,7 +422,9 @@ if {"work", "menu", "update"} & set(sys.argv):
                 item = hear(swipe(1, R), 1)
                 if "Check for updates" in item or "The update failed" in item:
                     break
-        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version %d is ready" % (old + 1))
+        # Android 6 remembers where to look, so there ci/test.sh has said it before the start.
+        again = "" if "is ready" in real else press("newest", "too old", "failed", "ready")
+        expect("لقى النسخة", again or real, "Version %d is ready" % (old + 1))
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
         expect("التنزيل", text, "Loading the update")
@@ -489,6 +494,7 @@ if {"work", "menu", "update"} & set(sys.argv):
         found = ""
         for _ in range(6):
             found = hear(swipe(1, R), 1)
+            print("بعد البحث:", found)
             if "apps" in found.lower() and "edit box" not in found:
                 break
         expect("نتيجة البحث", found.lower(), "apps")

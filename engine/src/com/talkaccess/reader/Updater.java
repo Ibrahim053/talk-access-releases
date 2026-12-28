@@ -99,6 +99,13 @@ final class Updater {
     this.listener = listener;
   }
 
+  /** An old screen may close after the new one has opened, and must not silence it. */
+  void forget(Listener old) {
+    if (listener == old) {
+      listener = null;
+    }
+  }
+
   /** What the button for updates says now. */
   String describe() {
     switch (stage) {
