@@ -645,6 +645,7 @@ final class Engine {
       }
       return;
     }
+    String text = Nodes.name(from);
     AccessibilityNodeInfo found = Order.next(from, forward, filter);
     // Before the reader leaves a list, the rest of the list comes on the screen.
     AccessibilityNodeInfo list = Nodes.scrollable(from, forward);
@@ -658,6 +659,13 @@ final class Engine {
       }
       if (inList != null) {
         found = inList;
+        if (isIncomplete(found)) {
+          // The row at the edge can be the old one, which lost some of its texts there.
+          showWhole(found);
+          AccessibilityNodeInfo after =
+              Nodes.name(found).equals(text) ? Order.next(found, forward, filter) : null;
+          found = after == null ? found : after;
+        }
         break;
       }
       if (!list.refresh() || Nodes.scrollable(list, forward) == null) {
