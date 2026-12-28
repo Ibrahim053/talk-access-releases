@@ -149,6 +149,6 @@ test_on() {
   echo "الذاكرة: أندرويد $api: $(adb shell dumpsys meminfo $PKG | grep -m1 'TOTAL' | tr -s ' ')"
 }
 
-if start_phone "$API"; then test_on "$API"; else echo "error: ما اشتغل جوال أندرويد $API"; BAD=1; fi
+if start_phone "$API" || { stop_phone; sleep 10; start_phone "$API"; }; then test_on "$API"; else echo "error: ما اشتغل جوال أندرويد $API"; BAD=1; fi
 [ "$BAD" = 0 ] || exit 1
 echo "سليم: أندرويد $API: كل الفحوص"

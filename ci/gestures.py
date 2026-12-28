@@ -360,6 +360,16 @@ if {"work", "menu", "update"} & set(sys.argv):
         time.sleep(wait)
         return " | ".join(heard()[old:])
 
+    def press(*ends):
+        """Presses the button and waits until the reader says how it ended. The internet is slow."""
+        text = hear(tap(1, 2), 3)
+        for _ in range(25):
+            if any(end in text for end in ends):
+                break
+            time.sleep(3)
+            text = " | ".join(heard())
+        return text
+
     def expect(name, text, *words):
         global bad
         good = any(word in text for word in words)
@@ -395,20 +405,21 @@ if {"work", "menu", "update"} & set(sys.argv):
             print("\n".join(re.findall(r".*mCurrentFocus.*", adb("shell", "dumpsys", "window"))))
             print("\n".join(re.findall(r".*(?:TouchStates|TouchedWindows|down=).*", adb("shell", "dumpsys", "input")))[:800])
         # First the real place on the internet, which very old phones cannot reach.
-        real = hear(tap(1, 2), 6)
+        real = press("newest", "too old", "failed", "ready")
         print("معلومة: %s: التحديث من الإنترنت: %s" % (label, real))
         adb("shell", "setprop", "log.tag.TalkAccessTestUpdate", "VERBOSE")
         print("مكان الفحص:", adb("shell", "getprop", "log.tag.TalkAccessTestUpdate").strip())
         if "too old" in real:
             # The button opens the page in the browser, and then begins again.
             print("صفحة التنزيل:", hear(tap(1, 2), 6))
-            adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
+            adb("shell", "am", "force-stop", "com.android.browser")
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity")
             time.sleep(3)
             for _ in range(30):
                 item = hear(swipe(1, R), 1)
                 if "Check for updates" in item or "The update failed" in item:
                     break
-        expect("لقى النسخة", hear(tap(1, 2), 4), "Version %d is ready" % (old + 1))
+        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version %d is ready" % (old + 1))
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
         expect("التنزيل", text, "Loading the update")
@@ -463,6 +474,25 @@ if {"work", "menu", "update"} & set(sys.argv):
             expect("إيماءة الحافظة", opened, "Clipboard")
             go_to(place[:12])
             expect("اللصق في مربع الكتابة", hear(tap(1, 2), 3), "Pasted")
+        # The list of the items, with its search.
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        open_menu()
+        expect("عناصر الشاشة", go_to("Items on the screen"), "Items on the screen")
+        print("فتح العناصر:", hear(tap(1, 2), 4))
+        adb("logcat", "-c")
+        old = len(heard())
+        adb("shell", "input", "text", "apps")
+        time.sleep(3)
+        typed = " | ".join(heard()[old:])
+        expect("البحث", typed, "items")
+        found = ""
+        for _ in range(6):
+            found = hear(swipe(1, R), 1)
+            if "apps" in found.lower() and "edit box" not in found:
+                break
+        expect("نتيجة البحث", found.lower(), "apps")
+        expect("الانتقال للعنصر", hear(tap(1, 2), 3).lower(), "apps")
         open_menu()
         go_to("Time and battery")
         expect("الوقت", hear(tap(1, 2), 2.5), "battery", "Battery")
@@ -507,7 +537,7 @@ if {"work", "menu", "update"} & set(sys.argv):
     # The comparison of the voices is a button of our own screen.
     adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
     time.sleep(3)
-    for _ in range(14):
+    for _ in range(40):
         if "Compare the speed" in hear(swipe(1, R)):
             draw(tap(1, 2))
             break
