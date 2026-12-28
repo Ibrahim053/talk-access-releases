@@ -243,6 +243,15 @@
   <string name="ocr_found">The text that I found. Press a line to touch its place</string>
   <string name="ocr_secret">This app does not allow pictures of its screen</string>
   <string name="ocr_old">This needs Android 11 or newer</string>
+  <string name="rotor_landmarks">Landmarks</string>
+  <string name="rotor_lists">Lists</string>
+  <string name="rotor_tables">Tables</string>
+  <string name="rotor_images">Images</string>
+  <string name="rotor_rows">Rows of the table</string>
+  <string name="rotor_columns">Columns of the table</string>
+  <string name="table_row">row %1$d</string>
+  <string name="table_column">column %1$d</string>
+  <string name="table_size">table with %1$d rows and %2$d columns</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>

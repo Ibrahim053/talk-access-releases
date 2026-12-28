@@ -121,11 +121,25 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  printf '%%%%انطق/order done\n' > ext/commands/order
+  mkdir -p ext/tools/web
+  cat > ext/tools/web/main.lua <<'L'
+import "android.webkit.WebView"
+local page = "<h1>Cities</h1><p>About some cities.</p><h2>Numbers</h2>" ..
+  "<table border=1><tr><th scope=col>City</th><th scope=col>People</th><th scope=col>Area</th></tr>" ..
+  "<tr><td>Riyadh</td><td>7 million</td><td>large</td></tr>" ..
+  "<tr><td>Abha</td><td>1 million</td><td>small</td></tr></table>" ..
+  string.rep("<p>A long text that fills the page.</p>", 60) ..
+  "<h2>Far away</h2><p><a href='#x'>Last link</a></p>"
+local view = WebView(activity)
+view.loadDataWithBaseURL("https://example.com/", page, "text/html", "UTF-8", nil)
+activity.setTitle("page")
+activity.setContentView(view)
+L
+  printf '%%انطق/order done\n' > ext/commands/order
   adb shell mkdir -p "$home/files/extensions"
   adb push ext/plugins ext/tools ext/commands "$home/files/extensions/" > /dev/null
   owner=$(adb shell "dumpsys package $PKG" | grep -m1 -o "userId=[0-9]*" | cut -d= -f2)
-  adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; restorecon -R $home/files" 2> /dev/null
+  adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; chcon -R \$(ls -Zd $home | tr ' ' '\n' | grep -m1 :object_r:) $home/files"
   adb shell "ls -lR $home/files/extensions" | head -20
 }
 
@@ -172,6 +186,10 @@ test_on() {
     put_extensions
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" ext $several || BAD=1
     check "أندرويد $api: الإضافات"
+    if [ "$api" -ge 30 ]; then
+      timeout 900 python3 -I ci/gestures.py "أندرويد $api" web $several || BAD=1
+      check "أندرويد $api: صفحات الإنترنت"
+    fi
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" translate $several || BAD=1
     check "أندرويد $api: الترجمة"
   fi

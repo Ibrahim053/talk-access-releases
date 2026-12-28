@@ -243,6 +243,15 @@
   <string name="ocr_found">النص اللي لقيته. اضغط على سطر للمس مكانه</string>
   <string name="ocr_secret">التطبيق هذا يمنع تصوير شاشته</string>
   <string name="ocr_old">هذي تحتاج أندرويد 11 أو أحدث</string>
+  <string name="rotor_landmarks">معالم الصفحة</string>
+  <string name="rotor_lists">القوائم</string>
+  <string name="rotor_tables">الجداول</string>
+  <string name="rotor_images">الصور</string>
+  <string name="rotor_rows">صفوف الجدول</string>
+  <string name="rotor_columns">أعمدة الجدول</string>
+  <string name="table_row">صف %1$d</string>
+  <string name="table_column">عمود %1$d</string>
+  <string name="table_size">جدول من %1$d صفوف و%2$d أعمدة</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
