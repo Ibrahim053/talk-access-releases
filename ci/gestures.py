@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -384,6 +384,8 @@ if {"work", "menu", "update", "own"} & set(sys.argv):
                 return item
             way.append(item)
         print("ما لقى", word, "في:", way)
+        if "No text" in way:
+            print(adb("logcat", "-d", "-s", "TalkAccessWindow")[-700:])
         return ""
 
     def open_menu():
@@ -446,6 +448,30 @@ if {"work", "menu", "update", "own"} & set(sys.argv):
         time.sleep(4)
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
+    if "second" in sys.argv:
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+
+        def turn(rows, state):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.VoiceActivity")
+            time.sleep(3)
+            for row in rows:
+                print("الصوت الثاني:", go_to(row, 15), hear(tap(1, 2), 2.5))
+            shown = go_to(rows[0], 15)
+            expect("مفتاح الصوت الثاني", shown, state)
+
+        rows = ("For notifications", "For the time")
+        turn(rows, ": on")
+        if version >= 29:
+            adb("logcat", "-c")
+            adb("shell", "cmd notification post -t Hello tag 'Good morning'")
+            time.sleep(6)
+            expect("إشعار بالصوت الثاني", " | ".join(heard()), "second voice: Shell")
+        if version < 24 or version >= 29:
+            open_menu()
+            go_to("Time and battery")
+            expect("الوقت بالصوت الثاني", hear(tap(1, 2), 8), "second voice: ")
+        turn(rows, ": off")
         sys.exit(1 if bad else 0)
     if "own" in sys.argv:
         # The user gives a gesture another meaning, in one app and at the edge of the screen.
