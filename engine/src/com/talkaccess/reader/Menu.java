@@ -97,6 +97,9 @@ final class Menu {
       add(titles, tasks, R.string.gestures_here,
           () -> open(GestureActivity.forApp(service, app)));
     }
+    if (Gesture.CURTAIN.isSupported()) {
+      add(titles, tasks, R.string.curtain, () -> main.postDelayed(service::turnCurtain, CLOSE_MS));
+    }
     add(titles, tasks, R.string.time_battery, () -> main.postDelayed(service::sayTime, CLOSE_MS));
     add(titles, tasks, R.string.settings, this::openSettings);
     show(

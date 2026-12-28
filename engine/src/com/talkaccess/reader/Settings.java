@@ -19,6 +19,13 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   static final String AUTO_UPDATE = "auto_update";
 
+  static final String MARKS = "marks";
+  static final String KINDS = "say_kinds";
+  static final String ROWS = "say_rows";
+  static final String HINTS = "say_hints";
+  static final String CAPITALS = "say_capitals";
+  static final String PHONETIC = "say_phonetic";
+
   static final int ECHO_LETTERS = 0;
   static final int ECHO_WORDS = 1;
   static final int ECHO_BOTH = 2;
@@ -34,6 +41,15 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile int rate;
   volatile int movement;
   volatile int echo;
+
+  /** 0: the voice decides about marks, 1: the ones that are rare in a text, 2: all of them. */
+  volatile int marks;
+
+  volatile boolean kinds;
+  volatile boolean rows;
+  volatile boolean hints;
+  volatile boolean capitals;
+  volatile boolean phonetic;
   volatile boolean notifications;
   volatile boolean autoUpdate;
   volatile boolean sounds;
@@ -57,10 +73,21 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     rate = stored.getInt(RATE, 100);
     movement = stored.getInt(MOVEMENT, RIGHT_IS_NEXT);
     echo = stored.getInt(ECHO, ECHO_LETTERS);
+    marks = stored.getInt(MARKS, 0);
+    kinds = isOn(KINDS);
+    rows = isOn(ROWS);
+    hints = isOn(HINTS);
+    capitals = isOn(CAPITALS);
+    phonetic = isOn(PHONETIC);
     notifications = stored.getBoolean(NOTIFICATIONS, true);
     autoUpdate = stored.getBoolean(AUTO_UPDATE, true);
     sounds = stored.getBoolean(SOUNDS, true);
     voice = stored.getString(VOICE, "");
+  }
+
+  /** For the details of the speech. */
+  boolean isOn(String key) {
+    return stored.getBoolean(key, !key.equals(ROWS) && !key.equals(HINTS));
   }
 
   void setRate(int percent) {

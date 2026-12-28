@@ -12,12 +12,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -43,6 +45,7 @@ public final class ReaderService extends AccessibilityService {
   private Engine engine;
   private Menu menu;
   private TextReader textReader;
+  private Curtain curtain;
   private Assistant assistant;
   private ExtensionManager extensions;
   private Settings settings;
@@ -102,7 +105,8 @@ public final class ReaderService extends AccessibilityService {
     speaker = new Speaker(this);
     second = new SecondVoice(this, speaker);
     engine = new Engine(this, speaker, second);
-    textReader = new TextReader(this);
+    curtain = new Curtain(this);
+    textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
     assistant = new Assistant(this, speaker, second, engine);
     extensions = new ExtensionManager(new Extensions(this, speaker, engine, textReader));
@@ -140,6 +144,7 @@ public final class ReaderService extends AccessibilityService {
     }
     // Leaves the voice a moment to say it.
     menu.close();
+    curtain.close();
     assistant.close();
     extensions.shutdown();
     textReader.close();
@@ -194,6 +199,9 @@ public final class ReaderService extends AccessibilityService {
     }
     if (menu != null) {
       menu.close();
+    }
+    if (curtain != null) {
+      curtain.close();
     }
     if (second != null) {
       second.close();
@@ -402,6 +410,22 @@ public final class ReaderService extends AccessibilityService {
       case ASSISTANT:
         assistant.start();
         return true;
+      case CALL_OR_MEDIA:
+        speaker.stop();
+        answerOrPlay();
+        return true;
+      case CURTAIN:
+        turnCurtain();
+        return true;
+      case SCREENSHOT:
+        if (curtain.isOn()) {
+          curtain.lift();
+          main.postDelayed(() -> performGlobalAction(action.global), 200);
+          curtain.putBack(1500);
+        } else {
+          performGlobalAction(action.global);
+        }
+        return true;
       case SETTINGS:
         menu.openSettings();
         return true;
@@ -426,6 +450,28 @@ public final class ReaderService extends AccessibilityService {
         },
         STUCK_MS);
     return true;
+  }
+
+  void turnCurtain() {
+    if (!curtain.isSupported()) {
+      speaker.say(getString(R.string.curtain_old), true);
+      return;
+    }
+    speaker.say(getString(curtain.toggle() ? R.string.curtain_on : R.string.curtain_off), true);
+  }
+
+  /** Takes a call that rings, ends one, or else plays and pauses, like the button of a headset. */
+  private void answerOrPlay() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        && performGlobalAction(GLOBAL_ACTION_KEYCODE_HEADSETHOOK)) {
+      return;
+    }
+    AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+    int mode = audio.getMode();
+    boolean call = mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL;
+    int key = call ? KeyEvent.KEYCODE_HEADSETHOOK : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+    audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+    audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
   }
 
   void sayTime() {

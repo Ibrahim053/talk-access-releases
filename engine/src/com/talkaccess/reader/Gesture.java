@@ -46,6 +46,8 @@ enum Gesture {
   ROTOR_SETTING_BACK,
   OCR_ITEM,
   OCR_SCREEN,
+  CALL_OR_MEDIA,
+  CURTAIN,
   NOTHING;
 
   final int global;
@@ -61,6 +63,9 @@ enum Gesture {
   boolean isSupported() {
     if (this == OCR_ITEM || this == OCR_SCREEN) {
       return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+    }
+    if (this == CURTAIN) {
+      return Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1;
     }
     return this != LOCK && this != SCREENSHOT || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
   }
@@ -107,6 +112,10 @@ enum Gesture {
         return EXTENSIONS;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_LEFT:
         return ASSISTANT;
+      case AccessibilityService.GESTURE_2_FINGER_DOUBLE_TAP:
+        return CALL_OR_MEDIA;
+      case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP:
+        return CURTAIN;
       case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP:
         return TIME;
       case AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP_AND_HOLD:
