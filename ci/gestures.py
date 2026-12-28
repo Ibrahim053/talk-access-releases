@@ -226,6 +226,12 @@ if "stress" in sys.argv:
             steps.append((frame(fingers(count, x, y), "up"), random.uniform(0.02, 0.35)))
         draw(steps)
         subprocess.run(["adb", "shell", "input", "keyevent", "3"])
+        if "find service" in adb("shell", "dumpsys", "accessibility"):
+            # Android itself broke down, and not the reader. The reason stands in the log.
+            print("توقف نظام أندرويد نفسه:")
+            print("\n".join(re.findall(r".*(?:Abort message|FATAL EXCEPTION IN SYSTEM|JNI ERROR).*",
+                                       adb("logcat", "-d")))[:1500])
+            sys.exit(3)
     print("انتهى اللمس العشوائي")
     sys.exit(0)
 
@@ -290,7 +296,7 @@ def heard():
 if "walk" in sys.argv:
     adb("shell", "am", "force-stop", "com.android.settings")
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+    adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
     time.sleep(4)
     print("عند الفتح:", " | ".join(heard()))
     ways = []
@@ -355,7 +361,7 @@ if "work" in sys.argv:
         print("%s: %s: %s: %s" % ("سليم" if good else "error", label, name, text[:150]))
 
     adb("shell", "am", "force-stop", "com.android.settings")
-    adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+    adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
     time.sleep(4)
     for _ in range(3):
         item = hear(swipe(1, R))
@@ -412,7 +418,7 @@ failed = 0
 for name, steps, expected in TESTS:
     seen = []
     for attempt in range(4 if failed < 4 else 1):
-        adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
         time.sleep(1.5)
         adb("logcat", "-c")
         duration = draw(steps)

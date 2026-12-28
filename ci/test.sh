@@ -64,7 +64,7 @@ test_on() {
   local api="$1" several=""
   [ "$api" -ge 30 ] && several=several
   [ "$api" -lt 30 ] && several=straight
-  [ "$api" -lt 23 ] && several="straight old"
+  [ "$api" -lt 24 ] && several="straight old"
   adb root > /dev/null; sleep 5; adb wait-for-device
   adb install "$APK" || { echo "error: أندرويد $api: التثبيت"; BAD=1; return; }
   # النظام نفسه يتأخر في الجوال البطيء، ونافذته تغطي الشاشة
@@ -89,7 +89,16 @@ test_on() {
     check "أندرويد $api: الإجراءات والتمرير"
     adb logcat -c
     adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 3
-    timeout 900 python3 -I ci/gestures.py stress || BAD=1
+    timeout 900 python3 -I ci/gestures.py stress
+    case $? in
+      0) ;;
+      3)
+        # مرة ثانية بعد ما يرجع النظام، عشان نعرف هل القارئ هو السبب
+        sleep 60; adb wait-for-device; adb logcat -c
+        adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 5
+        timeout 900 python3 -I ci/gestures.py stress || BAD=1 ;;
+      *) BAD=1 ;;
+    esac
     check "أندرويد $api: اللمس العشوائي"
   fi
   echo "الذاكرة: أندرويد $api: $(adb shell dumpsys meminfo $PKG | grep -m1 'TOTAL' | tr -s ' ')"
