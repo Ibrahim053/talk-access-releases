@@ -88,6 +88,12 @@ public final class MainActivity extends Activity {
               getString(R.string.assistant_microphone),
               () -> requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1));
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        && Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !ReaderService.canAnswer(this)) {
+      addButton(
+          getString(R.string.calls_allow),
+          () -> requestPermissions(new String[] {Manifest.permission.ANSWER_PHONE_CALLS}, 4));
+    }
     addButton(
         getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
 

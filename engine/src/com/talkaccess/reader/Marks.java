@@ -35,7 +35,13 @@ final class Marks {
       if (names == null) {
         names = context.getResources().getStringArray(R.array.symbol_names);
       }
-      result.append(' ').append(names[place]).append(' ');
+      if (result.length() > 0 && !Character.isWhitespace(result.charAt(result.length() - 1))) {
+        result.append(' ');
+      }
+      result.append(names[place]);
+      if (i + 1 < text.length() && !Character.isWhitespace(text.charAt(i + 1))) {
+        result.append(' ');
+      }
     }
     return names == null ? text : result.toString().trim();
   }

@@ -6,6 +6,9 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.telecom.TelecomManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -468,10 +471,33 @@ public final class ReaderService extends AccessibilityService {
     }
     AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
     int mode = audio.getMode();
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && canAnswer(this) && callByTelecom(mode)) {
+      return;
+    }
     boolean call = mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL;
     int key = call ? KeyEvent.KEYCODE_HEADSETHOOK : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
     audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
     audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+  }
+
+  /** Before Android 12 the reader needs the permission of the user to answer a call. */
+  static boolean canAnswer(Context context) {
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        && context.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+            == PackageManager.PERMISSION_GRANTED;
+  }
+
+  @SuppressWarnings({"deprecation", "MissingPermission"})
+  private boolean callByTelecom(int mode) {
+    TelecomManager calls = (TelecomManager) getSystemService(TELECOM_SERVICE);
+    if (calls == null) {
+      return false;
+    }
+    if (mode == AudioManager.MODE_RINGTONE) {
+      calls.acceptRingingCall();
+      return true;
+    }
+    return mode == AudioManager.MODE_IN_CALL && calls.endCall();
   }
 
   void sayTime() {
