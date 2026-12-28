@@ -15,8 +15,6 @@ import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
-import android.view.accessibility.AccessibilityNodeInfo;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -247,45 +245,36 @@ final class Assistant {
 
   private boolean openApp(String wanted) {
     PackageManager manager = service.getPackageManager();
-    String partial = null;
+    ResolveInfo partial = null;
     for (ResolveInfo info :
         manager.queryIntentActivities(
             new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
       String label = Menu.simple(String.valueOf(info.loadLabel(manager)));
       if (label.equals(wanted)) {
-        service.openApp(info.activityInfo.packageName);
+        open(info);
         return true;
       }
       if (partial == null && wanted.length() > 2 && label.contains(wanted)) {
-        partial = info.activityInfo.packageName;
+        partial = info;
       }
     }
     if (partial == null) {
       return false;
     }
-    service.openApp(partial);
+    open(partial);
     return true;
   }
 
+  /** The name comes first, because an app that is open already says nothing. */
+  private void open(ResolveInfo app) {
+    say(String.valueOf(app.loadLabel(service.getPackageManager())));
+    service.openApp(app.activityInfo.packageName);
+  }
+
   private void find(String wanted, boolean press) {
-    engine.collect(
-        (nodes, texts) -> {
-          List<AccessibilityNodeInfo> found = new ArrayList<>();
-          for (int i = 0; i < nodes.size(); i++) {
-            String text = Menu.simple(texts.get(i));
-            if (text.equals(wanted) || text.startsWith(wanted)) {
-              found.add(0, nodes.get(i));
-              break;
-            }
-            if (text.contains(wanted)) {
-              found.add(nodes.get(i));
-            }
-          }
-          if (found.isEmpty()) {
-            main.post(() -> say(service.getString(R.string.assistant_not_here, wanted)));
-          } else {
-            engine.goTo(found.get(0), press);
-          }
-        });
+    engine.search(
+        wanted,
+        press,
+        () -> main.post(() -> say(service.getString(R.string.assistant_not_here, wanted))));
   }
 }

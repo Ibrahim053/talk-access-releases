@@ -42,6 +42,7 @@ final class Engine {
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
   private static final int MOST_ITEMS = 400;
+  private static final int MOST_PAGES = 15;
 
   private final AccessibilityService service;
   private final Speaker speaker;
@@ -1197,6 +1198,12 @@ final class Engine {
         });
   }
 
+  /** The text of the item, without what the reader adds. Empty for a password. */
+  String itemText() {
+    AccessibilityNodeInfo item = here();
+    return item == null || item.isPassword() ? "" : Nodes.name(item);
+  }
+
   /** Writes at the end of the box where the user is writing. */
   void type(String text) {
     post(
@@ -1219,18 +1226,70 @@ final class Engine {
         });
   }
 
-  void goTo(AccessibilityNodeInfo item) {
-    goTo(item, false);
+  /** Looks for an item by a part of its name, also further down in the list. */
+  void search(String wanted, boolean press, Runnable notFound) {
+    post(
+        () -> {
+          forgetScreenSlowly();
+          for (int page = 0; page <= MOST_PAGES && gestures.isEmpty(); page++) {
+            busySince = SystemClock.uptimeMillis();
+            AccessibilityNodeInfo root = root();
+            AccessibilityNodeInfo found = root == null ? null : named(root, wanted);
+            if (found != null) {
+              showWhole(found);
+              focus(found, true);
+              if (press) {
+                click(false);
+              }
+              return;
+            }
+            AccessibilityNodeInfo list =
+                root == null ? null
+                    : Order.edge(root, true, node -> Nodes.isVisible(node)
+                        && node.equals(Nodes.scrollable(node, true)));
+            int before;
+            synchronized (scrollLock) {
+              before = scrolls;
+            }
+            ownScrollAt = SystemClock.uptimeMillis();
+            if (list == null
+                || !list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+              break;
+            }
+            speaker.play(speaker.scrollSound);
+            if (!waitForScroll(before)) {
+              return;
+            }
+            // The movement of a page must end, or a row is pressed that is not there any more.
+            SystemClock.sleep(300);
+            forgetScreenSlowly();
+          }
+          notFound.run();
+        });
   }
 
-  void goTo(AccessibilityNodeInfo item, boolean press) {
+  /** An item with this name, or else one that has it in its name. */
+  private AccessibilityNodeInfo named(AccessibilityNodeInfo root, String wanted) {
+    AccessibilityNodeInfo close = null;
+    AccessibilityNodeInfo item = Order.edge(root, true, Nodes::isStop);
+    for (int i = 0; item != null && i < MOST_ITEMS; i++) {
+      String name = Menu.simple(Nodes.name(item));
+      if (name.startsWith(wanted)) {
+        return item;
+      }
+      if (close == null && name.contains(wanted)) {
+        close = item;
+      }
+      item = Order.next(item, true, Nodes::isStop);
+    }
+    return close;
+  }
+
+  void goTo(AccessibilityNodeInfo item) {
     post(
         () -> {
           if (item.refresh() && Nodes.isStop(item)) {
             focus(item, true);
-            if (press) {
-              click(false);
-            }
           } else {
             speaker.play(speaker.edgeSound);
             speaker.say(service.getString(R.string.item_gone), true);
@@ -1239,8 +1298,7 @@ final class Engine {
   }
 
   void copy(boolean append) {
-    AccessibilityNodeInfo item = here();
-    String text = item == null || item.isPassword() ? "" : Nodes.name(item);
+    String text = itemText();
     Clips clips = Clips.get(service);
     boolean done = append ? clips.append(text) : clips.copy(text);
     speaker.say(
