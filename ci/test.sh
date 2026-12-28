@@ -123,6 +123,8 @@ test_on() {
   fi
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" own $several || BAD=1
   check "أندرويد $api: تغيير الإيماءات"
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" second $several || BAD=1
+  check "أندرويد $api: الصوت الثاني"
   # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
   serve_update
   adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1

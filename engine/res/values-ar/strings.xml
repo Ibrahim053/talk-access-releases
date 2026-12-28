@@ -156,6 +156,15 @@
   <string name="pack_take">إضافة حزمة من الحافظة</string>
   <string name="pack_taken">انضافت حزمة %1$s</string>
   <string name="pack_wrong">النص المنسوخ مو حزمة إيماءات</string>
+  <string name="voice2">الصوت الثاني</string>
+  <string name="voice2_notifications">للإشعارات: %1$s</string>
+  <string name="voice2_status">للوقت والبطارية: %1$s</string>
+  <string name="voice2_voice">الصوت: %1$s</string>
+  <string name="voice2_usual">صوت لغة الجوال</string>
+  <string name="voice2_rate">السرعة: %1$s</string>
+  <string name="voice2_pitch">حدة الصوت: %1$s</string>
+  <string name="voice2_volume">علو الصوت: %1$s</string>
+  <string name="voice2_sample">تجربة الصوت</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>

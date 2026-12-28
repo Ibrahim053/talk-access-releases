@@ -156,6 +156,15 @@
   <string name="pack_take">Add a pack from the clipboard</string>
   <string name="pack_taken">Added the pack %1$s</string>
   <string name="pack_wrong">The copied text is not a pack of gestures</string>
+  <string name="voice2">Second voice</string>
+  <string name="voice2_notifications">For notifications: %1$s</string>
+  <string name="voice2_status">For the time and the battery: %1$s</string>
+  <string name="voice2_voice">Voice: %1$s</string>
+  <string name="voice2_usual">The voice for the language of the phone</string>
+  <string name="voice2_rate">Speed: %1$s</string>
+  <string name="voice2_pitch">Pitch: %1$s</string>
+  <string name="voice2_volume">Volume: %1$s</string>
+  <string name="voice2_sample">Hear the voice</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
