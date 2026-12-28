@@ -62,7 +62,7 @@ final class VoiceTest {
     question++;
     main.removeCallbacksAndMessages(null);
     if (voice != null) {
-      voice.shutdown();
+      Speaker.shut(voice);
       voice = null;
     }
   }

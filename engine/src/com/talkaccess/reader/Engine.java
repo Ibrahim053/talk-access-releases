@@ -32,6 +32,7 @@ final class Engine {
   private static final int FOCUS = AccessibilityNodeInfo.FOCUS_ACCESSIBILITY;
   private static final long SCROLL_WAIT_MS = 500;
   private static final long SCROLL_END_MS = 120;
+  private static final long REVEAL_MS = 250;
   private static final long NEW_WINDOW_MS = 250;
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
@@ -319,7 +320,7 @@ final class Engine {
     if (isBehind(event.getWindowId())) {
       return;
     }
-    String title = join(event);
+    String title = isPictureOfApp(event) ? "" : join(event);
     long now = SystemClock.uptimeMillis();
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
@@ -330,6 +331,18 @@ final class Engine {
     waits = 0;
     handler.removeCallbacks(enterWindow);
     handler.postDelayed(enterWindow, NEW_WINDOW_MS);
+  }
+
+  /** Since Android 12 the system shows the picture of an app while it opens. */
+  private static boolean isPictureOfApp(AccessibilityEvent event) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        || !"android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()))) {
+      return false;
+    }
+    AccessibilityNodeInfo source = event.getSource();
+    AccessibilityNodeInfo item =
+        source == null ? null : Order.edge(source, true, Nodes::isStop);
+    return item != null && isOpening(item) && Nodes.name(item).equals(join(event));
   }
 
   /** The status bar tells about itself while the user works in an app. */
@@ -634,7 +647,10 @@ final class Engine {
       if (found != null && Order.isInside(found, list)) {
         break;
       }
-      AccessibilityNodeInfo inList = scroll(list, from, forward, filter);
+      AccessibilityNodeInfo inList = i == 0 ? reveal(list, from, forward, filter) : null;
+      if (inList == null) {
+        inList = scroll(list, from, forward, filter);
+      }
       if (inList != null) {
         found = inList;
         break;
@@ -754,9 +770,72 @@ final class Engine {
     }
     if (item.performAction(
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId())) {
-      waitForScroll(before);
+      // The app has moved the list already when it answers.
+      if (!forgetScreen()) {
+        waitForScroll(before);
+      }
       item.refresh();
     }
+  }
+
+  /** Forgets what Android remembers about the screen. Older phones do it with the next event. */
+  private boolean forgetScreen() {
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && service.clearCache();
+  }
+
+  /**
+   * Many lists have rows ready below the screen. Such a row comes at once, without the slow
+   * movement of a whole page.
+   */
+  private AccessibilityNodeInfo reveal(
+      AccessibilityNodeInfo list, AccessibilityNodeInfo from, boolean forward,
+      Nodes.Filter filter) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+      return null;
+    }
+    AccessibilityNodeInfo hidden = Order.next(from, forward, node -> !Nodes.isVisible(node));
+    if (hidden == null || !Order.isInside(hidden, list)) {
+      return null;
+    }
+    Rect row = new Rect();
+    Rect screen = new Rect();
+    hidden.getBoundsInScreen(row);
+    list.getBoundsInScreen(screen);
+    if (row.height() >= screen.height()) {
+      return null;
+    }
+    long start = SystemClock.uptimeMillis();
+    ownScrollAt = start;
+    int before;
+    synchronized (scrollLock) {
+      before = scrolls;
+    }
+    if (!hidden.performAction(
+        AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId())) {
+      return null;
+    }
+    speaker.play(speaker.scrollSound);
+    boolean fresh = forgetScreen();
+    while (SystemClock.uptimeMillis() - start < REVEAL_MS) {
+      if (!fresh) {
+        if (!waitForNextScroll(before)) {
+          return null;
+        }
+        synchronized (scrollLock) {
+          fresh = scrolls != before;
+        }
+      }
+      if (fresh) {
+        AccessibilityNodeInfo found = Order.next(from, forward, filter);
+        if (found != null && Order.isInside(found, list)) {
+          Log.i("TalkAccessSpeed", "scroll: row, all " + (SystemClock.uptimeMillis() - start));
+          return found;
+        }
+        SystemClock.sleep(10);
+        fresh = forgetScreen();
+      }
+    }
+    return null;
   }
 
   private AccessibilityNodeInfo scroll(
@@ -794,7 +873,10 @@ final class Engine {
       if (!list.refresh()) {
         return null;
       }
-      AccessibilityNodeInfo found = nextInList(list, from, text, forward, filter, ended);
+      // Before the event, an older Android still shows the rows from before the movement.
+      boolean fresh = forgetScreen() || seen != before || ended;
+      AccessibilityNodeInfo found =
+          fresh ? nextInList(list, from, text, forward, filter, ended) : null;
       if (found != null || ended) {
         Log.i("TalkAccessSpeed", "scroll: start " + (start - ownScrollAt) + ", first "
             + (seen == before ? -1 : moved - start) + ", all "
@@ -825,27 +907,7 @@ final class Engine {
       return null;
     }
     // Android may still remember the row that this view showed before the movement.
-    return refreshWhole(found) && filter.accepts(found) ? found : null;
-  }
-
-  /** Gets the item and the texts inside it from the app and not from the memory of Android. */
-  private static boolean refreshWhole(AccessibilityNodeInfo item) {
-    if (!item.refresh()) {
-      return false;
-    }
-    for (int i = 0; i < item.getChildCount() && i < 8; i++) {
-      AccessibilityNodeInfo child = item.getChild(i);
-      if (child != null) {
-        child.refresh();
-        for (int j = 0; j < child.getChildCount() && j < 4; j++) {
-          AccessibilityNodeInfo part = child.getChild(j);
-          if (part != null) {
-            part.refresh();
-          }
-        }
-      }
-    }
-    return true;
+    return found.refresh() && filter.accepts(found) ? found : null;
   }
 
   /** Waits a moment, or until the list moves. Returns false when the reader closes. */

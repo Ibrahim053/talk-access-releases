@@ -67,7 +67,7 @@ final class Speaker {
       return;
     }
     if (voice != null) {
-      voice.shutdown();
+      shut(voice);
     }
     ready = false;
     voiceName = settings.voice;
@@ -218,11 +218,20 @@ final class Speaker {
     }
   }
 
+  /** Android 11 throws when the voice has lost its connection already. */
+  static void shut(TextToSpeech voice) {
+    try {
+      voice.shutdown();
+    } catch (IllegalArgumentException e) {
+      // It is closed, and that is what was wanted.
+    }
+  }
+
   synchronized void close() {
     closed = true;
     main.removeCallbacksAndMessages(null);
     if (voice != null) {
-      voice.shutdown();
+      shut(voice);
     }
     // The last sound may still play.
     pool.release();
