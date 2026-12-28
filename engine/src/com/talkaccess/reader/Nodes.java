@@ -26,8 +26,23 @@ final class Nodes {
 
   // ---------------------------------------------------------------- properties
 
+  /**
+   * Android 5.0 sometimes says that everything in the window in front is hidden. Then the places of
+   * the items tell which ones can be seen.
+   */
+  static volatile boolean goByPlace;
+
   static boolean isVisible(AccessibilityNodeInfo node) {
-    return node.isVisibleToUser();
+    return node.isVisibleToUser() || goByPlace && hasPlace(node);
+  }
+
+  private static boolean hasPlace(AccessibilityNodeInfo node) {
+    Rect place = new Rect();
+    node.getBoundsInScreen(place);
+    android.util.DisplayMetrics screen =
+        android.content.res.Resources.getSystem().getDisplayMetrics();
+    return place.width() > 0 && place.height() > 0
+        && place.intersects(0, 0, screen.widthPixels, screen.heightPixels);
   }
 
   private static String className(AccessibilityNodeInfo node) {

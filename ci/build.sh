@@ -12,22 +12,37 @@ T="$ANDROID_HOME/build-tools/35.0.0"
 P="$ANDROID_HOME/platforms/android-36/android.jar"
 rm -rf "$O"; mkdir -p "$O/gen" "$O/classes" "$O/dex"
 
+# لغة Lua للإضافات: مشروع LuaJ المفتوح، برخصة MIT، ونضيف له عمليات Lua 5.3
+mkdir -p "$O/luaj" "$O/lua" "$O/assets"
+(cd "$O/luaj" && git init -q &&
+  git fetch -q --depth 1 https://github.com/luaj/luaj daf3da94e3cdba0ac6a289148d7e38bd53d3fe64 &&
+  git checkout -q FETCH_HEAD)
+cp -r "$O/luaj/src/core/org" "$O/luaj/src/jse/org" "$O/lua/"
+(cd "$O/lua/org/luaj/vm2" && rm -rf luajc script server parser ast lib/jme)
+python3 -I ci/patch_luaj.py "$O/lua"
+cp "$O/luaj/LICENSE"* "$O/assets/" 2> /dev/null || cp "$O/luaj/license.txt" "$O/assets/"
+
 python3 -I engine/sounds.py engine/res/raw
 "$T/aapt2" compile --dir engine/res -o "$O/res.zip"
 # النسخة الثانية نفس الأولى برقم أكبر، عشان ينفحص التحديث من داخل التطبيق
 for ADD in 0 1; do
-  "$T/aapt2" link -o "$O/app$ADD.apk" -I "$P" --manifest engine/AndroidManifest.xml --java "$O/gen" \
+  "$T/aapt2" link -o "$O/app$ADD.apk" -I "$P" -A "$O/assets" --manifest engine/AndroidManifest.xml --java "$O/gen" \
     --min-sdk-version 21 --target-sdk-version 34 --version-code "$((BUILD + ADD))" \
     --version-name "$VERSION" "$O/res.zip"
 done
-javac -nowarn -source 11 -target 11 -classpath "$P" -d "$O/classes" \
-  $(find engine/src "$O/gen" -name '*.java')
+javac -nowarn -encoding UTF-8 -source 11 -target 11 -classpath "$P" -d "$O/classes" \
+  $(find engine/src "$O/gen" "$O/lua" -name '*.java')
 (cd "$O/classes" && jar cf ../classes.jar .)
 # R8 يصغّر الكود ويسرّعه
 cat > "$O/rules.pro" <<'R'
 -keep public class com.talkaccess.reader.ReaderService
 -keep public class * extends android.app.Activity
 -keep public class com.talkaccess.reader.UpdateResult
+# الإضافات تنادي هذي بالاسم
+-keep class com.talkaccess.ext.** { *; }
+-keep class org.luaj.vm2.** { *; }
+-dontwarn org.luaj.**
+-dontwarn javax.**
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
 R
