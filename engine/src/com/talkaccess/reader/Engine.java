@@ -11,18 +11,21 @@ import android.app.Notification;
 import android.content.pm.PackageManager;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Process;
 import android.os.SystemClock;
+import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Queue;
@@ -69,6 +72,9 @@ final class Engine {
   private volatile String app = "";
   private final SecondVoice second;
   private final Tables tables;
+
+  /** The notifications that came. */
+  final History history = new History();
 
   private final Object scrollLock = new Object();
   private int scrolls;
@@ -129,6 +135,164 @@ final class Engine {
 
   // ---------------------------------------------------------------- the thread
 
+  // ---------------------------------------------------------------- for our own touch
+
+  /** Where the keyboard is. A tap there types at once. */
+  private volatile Rect typingArea = new Rect();
+
+  boolean isTyping(int x, int y) {
+    return typingWindow >= 0 && typingArea.contains(x, y);
+  }
+
+  /** One tap: goes to the item under the finger. On a keyboard it types the letter. */
+  void focusAt(int x, int y) {
+    onGesture(
+        () -> {
+          for (AccessibilityWindowInfo window : service.getWindows()) {
+            Rect place = new Rect();
+            window.getBoundsInScreen(place);
+            AccessibilityNodeInfo root = place.contains(x, y) ? window.getRoot() : null;
+            AccessibilityNodeInfo item = root == null ? null : itemAt(root, x, y, 0);
+            if (item == null) {
+              continue;
+            }
+            if (window.getId() == typingWindow) {
+              speaker.say(describe(item), true);
+              item.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            } else if (item.equals(current) && isFocused(item)) {
+              speaker.say(describe(item), true);
+            } else {
+              focus(item, true);
+            }
+            return;
+          }
+          speaker.play(speaker.edgeSound);
+        });
+  }
+
+  /** The item that lies on top at this place. */
+  private static AccessibilityNodeInfo itemAt(AccessibilityNodeInfo node, int x, int y, int depth) {
+    Rect place = new Rect();
+    node.getBoundsInScreen(place);
+    if (!place.contains(x, y) || !Nodes.isVisible(node) || depth > 60) {
+      return null;
+    }
+    for (int i = node.getChildCount() - 1; i >= 0; i--) {
+      AccessibilityNodeInfo child = node.getChild(i);
+      AccessibilityNodeInfo item = child == null ? null : itemAt(child, x, y, depth + 1);
+      if (item != null) {
+        return item;
+      }
+    }
+    return Nodes.isStop(node) ? node : null;
+  }
+
+  /** What the last finger has stopped, so that a gesture can tell pausing from going on. */
+  private volatile long stoppedAt;
+
+  private volatile boolean stoppedReading;
+  private volatile boolean pausedReading;
+
+  private void onFinger() {
+    long now = SystemClock.uptimeMillis();
+    if (reading || speaker.isSpeaking()) {
+      stoppedReading = reading || now - stoppedAt < 300 && stoppedReading;
+      stoppedAt = now;
+    }
+    reading = false;
+    touches++;
+    touchAt = now;
+    speaker.stop();
+  }
+
+  /** Two fingers tap: stops the speech, and the next time it goes on. */
+  void pause() {
+    if (SystemClock.uptimeMillis() - stoppedAt < 1200) {
+      stoppedAt = 0;
+      pausedReading = stoppedReading;
+      speaker.stop();
+    } else if (pausedReading) {
+      pausedReading = false;
+      readFromHere();
+    } else {
+      speaker.say(speaker.last(), true);
+    }
+  }
+
+  /** Where the item is in its list, and in which app. */
+  void sayWhere() {
+    AccessibilityNodeInfo item = here();
+    String app = item == null ? "" : appName(item.getPackageName());
+    String row = item == null ? "" : Nodes.row(service, item);
+    String text = row.isEmpty() ? app : row + ", " + app;
+    speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
+  }
+
+  void changeVolume(boolean more) {
+    AudioManager audio = (AudioManager) service.getSystemService(AccessibilityService.AUDIO_SERVICE);
+    int stream =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? AudioManager.STREAM_ACCESSIBILITY : AudioManager.STREAM_MUSIC;
+    audio.adjustStreamVolume(
+        stream, more ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+    int percent = 100 * audio.getStreamVolume(stream) / Math.max(1, audio.getStreamMaxVolume(stream));
+    speaker.say(service.getString(R.string.percent, percent), true);
+  }
+
+  /** The next page to the side, for example of the home screen. */
+  void pageAside(boolean right) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+      page(right);
+      return;
+    }
+    AccessibilityNodeInfo.AccessibilityAction side =
+        right
+            ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT
+            : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT;
+    Nodes.Filter filter = node -> Nodes.isVisible(node) && node.getActionList().contains(side);
+    AccessibilityNodeInfo list = here();
+    while (list != null && !filter.accepts(list)) {
+      list = list.getParent();
+    }
+    AccessibilityNodeInfo root = list == null ? root() : null;
+    if (root != null) {
+      list = Order.edge(root, true, filter);
+    }
+    int before;
+    synchronized (scrollLock) {
+      before = scrolls;
+    }
+    ownScrollAt = SystemClock.uptimeMillis();
+    if (list == null || !list.performAction(side.getId())) {
+      speaker.play(speaker.edgeSound);
+      speaker.say(service.getString(R.string.not_found), true);
+      return;
+    }
+    speaker.play(speaker.scrollSound);
+    if (!waitForScroll(before)) {
+      return;
+    }
+    // The pages move for a moment, and the old one is still there.
+    SystemClock.sleep(250);
+    forgetScreenSlowly();
+    if (list.refresh()) {
+      AccessibilityNodeInfo item = Order.edge(list, true, Nodes::isStop);
+      if (item != null) {
+        focus(item, true);
+      }
+    }
+  }
+
+  /** Our own touch tells about a finger before Android does. */
+  void fingerLanded() {
+    onFinger();
+  }
+
+  void stopReading() {
+    reading = false;
+    speaker.stop();
+  }
+
   void onGesture(Runnable task) {
     reading = false;
     gestureAt = SystemClock.uptimeMillis();
@@ -187,10 +351,9 @@ final class Engine {
         onScrolled(event);
         return;
       case AccessibilityEvent.TYPE_TOUCH_INTERACTION_START:
-        reading = false;
-        touches++;
-        touchAt = SystemClock.uptimeMillis();
-        speaker.stop();
+        if (SystemClock.uptimeMillis() - touchAt > 60) {
+          onFinger();
+        }
         return;
       case AccessibilityEvent.TYPE_TOUCH_INTERACTION_END:
         touchAt = SystemClock.uptimeMillis();
@@ -428,6 +591,9 @@ final class Engine {
     for (AccessibilityWindowInfo window : service.getWindows()) {
       if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
         keyboard = window.getId();
+        Rect area = new Rect();
+        window.getBoundsInScreen(area);
+        typingArea = area;
       }
     }
     if ((keyboard < 0) != (typingWindow < 0)) {
@@ -561,9 +727,6 @@ final class Engine {
   private void onNotification(AccessibilityEvent event) {
     String text = join(event);
     if (event.getParcelableData() instanceof Notification) {
-      if (!Settings.get(service).notifications) {
-        return;
-      }
       if (text.isEmpty()) {
         text = textOf((Notification) event.getParcelableData());
       }
@@ -575,6 +738,11 @@ final class Engine {
       lastNotification = text;
       notifiedAt = now;
       String app = appName(event.getPackageName());
+      String time = DateFormat.getTimeFormat(service).format(new Date());
+      history.add(app + ": " + text + ", " + time);
+      if (!Settings.get(service).notifications) {
+        return;
+      }
       KeyguardManager lock =
           (KeyguardManager) service.getSystemService(AccessibilityService.KEYGUARD_SERVICE);
       if (lock != null && lock.isKeyguardLocked()) {
