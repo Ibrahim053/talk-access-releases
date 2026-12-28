@@ -36,6 +36,7 @@ public final class ReaderService extends AccessibilityService {
 
   private final Handler main = new Handler(Looper.getMainLooper());
   private Speaker speaker;
+  private SecondVoice second;
   private Engine engine;
   private Menu menu;
   private Settings settings;
@@ -60,7 +61,10 @@ public final class ReaderService extends AccessibilityService {
             return;
           }
           if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-            speaker.say(DateFormat.getTimeFormat(context).format(new Date()), false);
+            second.say(
+                SecondVoice.FOR_STATUS,
+                DateFormat.getTimeFormat(context).format(new Date()),
+                false);
           } else {
             speaker.say(getString(R.string.screen_off), true);
           }
@@ -90,7 +94,8 @@ public final class ReaderService extends AccessibilityService {
     settings = Settings.get(this);
     schemes = Schemes.get(this);
     speaker = new Speaker(this);
-    engine = new Engine(this, speaker);
+    second = new SecondVoice(this, speaker);
+    engine = new Engine(this, speaker, second);
     menu = new Menu(this, speaker, engine);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -120,6 +125,9 @@ public final class ReaderService extends AccessibilityService {
   public boolean onUnbind(Intent intent) {
     if (speaker != null) {
       speaker.say(getString(R.string.bye), true);
+    }
+    if (second != null) {
+      second.close();
     }
     // Leaves the voice a moment to say it.
     menu.close();
@@ -167,6 +175,9 @@ public final class ReaderService extends AccessibilityService {
   private void stopParts() {
     if (menu != null) {
       menu.close();
+    }
+    if (second != null) {
+      second.close();
     }
     if (engine != null) {
       engine.close();
@@ -245,6 +256,7 @@ public final class ReaderService extends AccessibilityService {
     if (action.global == 0) {
       Stopwatch.gesture();
     }
+    second.stop();
     Engine used = engine;
     switch (action) {
       case NEXT:
@@ -322,7 +334,7 @@ public final class ReaderService extends AccessibilityService {
         menu.openSettings();
         return true;
       case TIME:
-        speaker.say(time(), true);
+        sayTime();
         return true;
       case SILENT:
         boolean on = speaker.toggleSilent();
@@ -344,7 +356,13 @@ public final class ReaderService extends AccessibilityService {
     return true;
   }
 
-  String time() {
+  void sayTime() {
+    if (second != null) {
+      second.say(SecondVoice.FOR_STATUS, time(), true);
+    }
+  }
+
+  private String time() {
     BatteryManager battery = (BatteryManager) getSystemService(BATTERY_SERVICE);
     int level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
     String time = DateFormat.getTimeFormat(this).format(new Date());

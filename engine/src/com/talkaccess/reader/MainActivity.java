@@ -79,6 +79,9 @@ public final class MainActivity extends Activity {
         getString(R.string.voice_settings),
         () -> open(new Intent("com.android.settings.TTS_SETTINGS")));
 
+    addButton(
+        getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
+
     Button sounds = addButton("", null);
     sounds.setText(settings.sounds ? R.string.sounds_on : R.string.sounds_off);
     sounds.setOnClickListener(

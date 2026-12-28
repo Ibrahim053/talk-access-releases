@@ -16,7 +16,7 @@ import android.util.Log;
 /** The voice and the short sounds. */
 final class Speaker {
 
-  private static final AudioAttributes AUDIO =
+  static final AudioAttributes AUDIO =
       new AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
           .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -200,6 +200,14 @@ final class Speaker {
     return !silent;
   }
 
+  synchronized boolean isSilent() {
+    return silent;
+  }
+
+  synchronized boolean isSpeaking() {
+    return ready && voice.isSpeaking();
+  }
+
   /** Speaks also while the speech is off. */
   synchronized void sayAlways(String text) {
     boolean before = silent;
@@ -220,6 +228,9 @@ final class Speaker {
 
   /** Android 11 throws when the voice has lost its connection already. */
   static void shut(TextToSpeech voice) {
+    if (voice == null) {
+      return;
+    }
     try {
       voice.shutdown();
     } catch (IllegalArgumentException e) {

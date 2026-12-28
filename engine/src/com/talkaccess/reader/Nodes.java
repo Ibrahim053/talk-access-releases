@@ -86,7 +86,8 @@ final class Nodes {
       return true;
     }
     AccessibilityNodeInfo.CollectionItemInfo item = node.getCollectionItemInfo();
-    if (item != null && item.isHeading()) {
+    // Before Android 7 every row of a list says that it is a heading.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && item != null && item.isHeading()) {
       return true;
     }
     String role = String.valueOf(extras(node).get("AccessibilityNodeInfo.chromeRole"));
