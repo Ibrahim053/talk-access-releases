@@ -44,7 +44,9 @@ diagnose() {
 }
 
 bound() {
-  adb shell dumpsys accessibility | grep -i "bound services\|Service\[" | grep -q "توك\|Talk Access"
+  # بعد التحديث ينسى أندرويد 8 اسم القارئ في هذا التقرير، فنسأل عن الارتباط نفسه بعد
+  adb shell dumpsys accessibility | grep -i "bound services\|Service\[" | grep -q "توك\|Talk Access" ||
+    adb shell dumpsys activity services $PKG | grep -q "ConnectionRecord.*ReaderService"
 }
 
 check() {
@@ -114,8 +116,11 @@ test_on() {
   check "أندرويد $api: المشي"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" engine $several || BAD=1
   check "أندرويد $api: الإيماءات"
-  timeout 900 python3 -I ci/gestures.py "أندرويد $api" menu $several || BAD=1
-  check "أندرويد $api: القائمة والحافظة"
+  # من أندرويد 7 إلى 9 ما تقدر الأداة ترسم إيماءة فيها زاوية
+  if [ "$api" -lt 24 ] || [ "$api" -ge 29 ]; then
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" menu $several || BAD=1
+    check "أندرويد $api: القائمة والحافظة"
+  fi
   # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
   serve_update
   adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1

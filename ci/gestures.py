@@ -388,7 +388,12 @@ if {"work", "menu", "update"} & set(sys.argv):
         old = version()
         adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
         time.sleep(3)
-        expect("زر التحديث", go_to("Check for updates", 30), "Check for updates")
+        button = go_to("Check for updates", 30)
+        expect("زر التحديث", button, "Check for updates")
+        if not button:
+            print(adb("logcat", "-d", "-s", "TalkAccessSpeech", "TalkAccessGesture", "TalkAccessWindow")[-1500:])
+            print("\n".join(re.findall(r".*mCurrentFocus.*", adb("shell", "dumpsys", "window"))))
+            print("\n".join(re.findall(r".*(?:TouchStates|TouchedWindows|down=).*", adb("shell", "dumpsys", "input")))[:800])
         # First the real place on the internet, which very old phones cannot reach.
         real = hear(tap(1, 2), 6)
         print("معلومة: %s: التحديث من الإنترنت: %s" % (label, real))

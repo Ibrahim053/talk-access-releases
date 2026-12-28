@@ -420,6 +420,11 @@ final class Updater {
 
   private static String read(String address) throws IOException {
     HttpURLConnection connection = open(address);
+    int code = connection.getResponseCode();
+    if (code != HttpURLConnection.HTTP_OK) {
+      connection.disconnect();
+      throw new IOException("HTTP " + code);
+    }
     try (InputStream input = connection.getInputStream()) {
       ByteArrayOutputStream output = new ByteArrayOutputStream();
       copy(input, output);
