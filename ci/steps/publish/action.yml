@@ -1,14 +1,8 @@
 name: publish
 description: Publishes the app when everything passed, or opens a report
 inputs:
-  info:
-    description: number, signed, all versions
-    required: true
-  built:
-    description: result of the build
-    required: true
-  tested:
-    description: result of the tests
+  jobs:
+    description: The results of the jobs b (build) and t (tests) as JSON
     required: true
 runs:
   using: composite
@@ -19,14 +13,14 @@ runs:
         path: logs
         merge-multiple: true
     - uses: actions/download-artifact@v4
-      if: inputs.built == 'success'
+      if: fromJSON(inputs.jobs).b.result == 'success'
       with:
         name: apk
     - shell: bash
       env:
-        INFO: ${{ inputs.info }}
-        BUILT: ${{ inputs.built }}
-        TESTED: ${{ inputs.tested }}
+        INFO: ${{ fromJSON(inputs.jobs).b.outputs.i }}
+        BUILT: ${{ fromJSON(inputs.jobs).b.result }}
+        TESTED: ${{ fromJSON(inputs.jobs).t.result }}
       run: |
         read -r NUMBER SIGNED ALL <<< "$INFO"
         NAME="talk-access-fast-0.1-build$NUMBER.apk"
