@@ -1,0 +1,31 @@
+name: test
+description: Tests the app on one emulator
+inputs:
+  phone:
+    description: Android version
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - uses: actions/download-artifact@v4
+      with:
+        name: apk
+    - shell: bash
+      env:
+        PHONE: ${{ inputs.phone }}
+      run: |
+        set +e
+        mkdir -p logs
+        timeout -k 20 2700 bash ci/test.sh app.apk "$PHONE" 2>&1 | tee "logs/$PHONE.txt"
+        RESULT="${PIPESTATUS[0]}"
+        [ "$RESULT" -lt 124 ] || echo "error: أندرويد $PHONE: الفحص طول وتوقف" >> "logs/$PHONE.txt"
+        exit "$RESULT"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: log-${{ inputs.phone }}
+        path: logs

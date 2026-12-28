@@ -1,0 +1,34 @@
+name: publish
+description: Publishes the app when everything passed, or opens a report
+inputs:
+  info:
+    description: number, signed, all versions
+    required: true
+  built:
+    description: result of the build
+    required: true
+  tested:
+    description: result of the tests
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: log-*
+        path: logs
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      if: inputs.built == 'success'
+      with:
+        name: apk
+    - shell: bash
+      env:
+        INFO: ${{ inputs.info }}
+        BUILT: ${{ inputs.built }}
+        TESTED: ${{ inputs.tested }}
+      run: |
+        read -r NUMBER SIGNED ALL <<< "$INFO"
+        NAME="talk-access-fast-0.1-build$NUMBER.apk"
+        [ ! -f app.apk ] || mv app.apk "$NAME"
+        bash ci/publish.sh "$NUMBER" "$NAME" "$BUILT" "$TESTED" "$SIGNED" "$ALL"

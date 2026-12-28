@@ -1,0 +1,35 @@
+name: build
+description: Builds the app and says on which phones it is tested
+outputs:
+  phones:
+    description: Android versions as JSON
+    value: ${{ steps.plan.outputs.phones }}
+  info:
+    description: number, signed, all versions
+    value: ${{ steps.plan.outputs.number }} ${{ steps.apk.outputs.signed }} ${{ steps.plan.outputs.all }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - id: plan
+      shell: bash
+      run: bash ci/plan.sh
+    - id: apk
+      shell: bash
+      env:
+        NUMBER: ${{ steps.plan.outputs.number }}
+      run: |
+        mkdir -p logs
+        bash ci/build.sh "$NUMBER" app.apk 2>&1 | tee logs/00-build.txt
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: log-00
+        path: logs
+    - uses: actions/upload-artifact@v4
+      with:
+        name: apk
+        path: app.apk
