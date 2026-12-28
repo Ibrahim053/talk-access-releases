@@ -1183,6 +1183,26 @@ final class Engine {
     return item == null || item.isPassword() ? "" : Nodes.name(item);
   }
 
+  /** The place of the item on the screen, or null. */
+  Rect itemPlace() {
+    AccessibilityNodeInfo item = here();
+    if (item == null) {
+      return null;
+    }
+    Rect place = new Rect();
+    item.getBoundsInScreen(place);
+    return place;
+  }
+
+  void touch(Rect place) {
+    post(
+        () -> {
+          if (!touch(place, false)) {
+            speaker.play(speaker.edgeSound);
+          }
+        });
+  }
+
   /** Writes at the end of the box where the user is writing. */
   void type(String text) {
     post(
@@ -1306,12 +1326,13 @@ final class Engine {
 
   /** Touches the middle of the item like a finger. */
   private boolean touch(AccessibilityNodeInfo item, boolean isLong) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-      return false;
-    }
     Rect place = new Rect();
     item.getBoundsInScreen(place);
-    if (place.isEmpty() || place.centerX() < 0 || place.centerY() < 0) {
+    return touch(place, isLong);
+  }
+
+  private boolean touch(Rect place, boolean isLong) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || place.isEmpty() || place.centerX() < 0 || place.centerY() < 0) {
       return false;
     }
     Path finger = new Path();

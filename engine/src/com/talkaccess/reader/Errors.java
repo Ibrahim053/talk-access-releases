@@ -70,6 +70,6 @@ final class Errors {
   }
 
   private static File file(Context context) {
-    return new File(context.getFilesDir(), "error.txt");
+    return new File(Store.early(context).getFilesDir(), "error.txt");
   }
 }
