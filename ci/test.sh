@@ -185,6 +185,7 @@ test_on() {
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" details $several || BAD=1
   check "أندرويد $api: تفاصيل النطق"
   if [ "$api" -ge 30 ]; then
+    adb shell pm grant $PKG android.permission.ANSWER_PHONE_CALLS 2> /dev/null
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" call $several || BAD=1
     check "أندرويد $api: المكالمات والستارة"
   fi

@@ -268,6 +268,7 @@
   <string name="hint_long">نقرتين للضغط، وفيه ضغطة طويلة</string>
   <string name="hint_press">نقرتين للضغط</string>
   <string name="capital">%1$s كبير</string>
+  <string name="calls_allow">السماح بالرد على المكالمات بإصبعين</string>
   <string name="curtain">ستارة الشاشة</string>
   <string name="curtain_on">الشاشة سوداء، والقارئ شغال</string>
   <string name="curtain_off">الشاشة ظاهرة</string>
