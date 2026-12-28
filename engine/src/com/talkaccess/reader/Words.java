@@ -55,6 +55,10 @@ final class Words {
     return found;
   }
 
+  void reload() {
+    words = read();
+  }
+
   Map<String, String> all() {
     return words;
   }
