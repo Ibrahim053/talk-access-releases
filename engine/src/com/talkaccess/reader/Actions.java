@@ -3,8 +3,6 @@
  */
 package com.talkaccess.reader;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -40,10 +38,8 @@ final class Actions {
     /** Returns the text to speak after it, an empty text for nothing, or null when it failed. */
     String run(Context context, AccessibilityNodeInfo item) {
       if (copy) {
-        ClipboardManager board =
-            (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        board.setPrimaryClip(ClipData.newPlainText(null, Nodes.name(item)));
-        return context.getString(R.string.copied);
+        boolean copied = Clips.get(context).copy(Nodes.name(item));
+        return context.getString(copied ? R.string.copied : R.string.no_text);
       }
       Bundle place = null;
       if (id == AccessibilityNodeInfo.ACTION_SET_SELECTION) {

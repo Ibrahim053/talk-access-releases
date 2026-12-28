@@ -342,8 +342,11 @@ final class Engine {
       return false;
     }
     AccessibilityNodeInfo source = event.getSource();
-    AccessibilityNodeInfo item =
-        source == null ? null : Order.edge(source, true, Nodes::isStop);
+    if (source == null) {
+      // The picture has gone already, or it cannot be reached yet.
+      return "android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()));
+    }
+    AccessibilityNodeInfo item = Order.edge(source, true, Nodes::isStop);
     return item != null && isOpening(item) && Nodes.name(item).equals(join(event));
   }
 
@@ -1016,6 +1019,24 @@ final class Engine {
   void sayRate() {
     speaker.say(
         service.getString(R.string.rate_now, Settings.get(service).rate), true);
+  }
+
+  /** The box in which the user writes now, or null. */
+  AccessibilityNodeInfo editor() {
+    AccessibilityNodeInfo root = root();
+    AccessibilityNodeInfo box =
+        root == null ? null : root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+    return box != null && box.isEditable() ? box : null;
+  }
+
+  void copy(boolean append) {
+    AccessibilityNodeInfo item = here();
+    String text = item == null || item.isPassword() ? "" : Nodes.name(item);
+    Clips clips = Clips.get(service);
+    boolean done = append ? clips.append(text) : clips.copy(text);
+    speaker.say(
+        service.getString(!done ? R.string.no_text : append ? R.string.appended : R.string.copied),
+        true);
   }
 
   void click(boolean isLong) {
