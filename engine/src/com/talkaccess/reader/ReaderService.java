@@ -20,6 +20,7 @@ import android.util.Log;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import com.talkaccess.ext.ExtensionManager;
 import java.util.Date;
 
 /** The part that Android talks to. It only passes the work on, so it is always free. */
@@ -41,6 +42,7 @@ public final class ReaderService extends AccessibilityService {
   private Engine engine;
   private Menu menu;
   private Assistant assistant;
+  private ExtensionManager extensions;
   private Settings settings;
   private Schemes schemes;
 
@@ -100,6 +102,7 @@ public final class ReaderService extends AccessibilityService {
     engine = new Engine(this, speaker, second);
     menu = new Menu(this, speaker, engine);
     assistant = new Assistant(this, speaker, second, engine);
+    extensions = new ExtensionManager(new Extensions(this, speaker, engine));
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       // Android's own double tap can press twice when a window closes under it.
@@ -135,6 +138,7 @@ public final class ReaderService extends AccessibilityService {
     // Leaves the voice a moment to say it.
     menu.close();
     assistant.close();
+    extensions.shutdown();
     main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
     speaker = null;
@@ -177,6 +181,9 @@ public final class ReaderService extends AccessibilityService {
   }
 
   private void stopParts() {
+    if (extensions != null) {
+      extensions.shutdown();
+    }
     if (assistant != null) {
       assistant.close();
     }
@@ -244,6 +251,10 @@ public final class ReaderService extends AccessibilityService {
     }
   }
 
+  boolean obey(String sentence) {
+    return assistant != null && assistant.obey(sentence);
+  }
+
   void openApp(String name) {
     Intent intent = getPackageManager().getLaunchIntentForPackage(name);
     if (intent == null) {
@@ -261,6 +272,11 @@ public final class ReaderService extends AccessibilityService {
     if (changed != null && changed.startsWith(Schemes.APP)) {
       Log.i("TalkAccessGesture", changed);
       openApp(changed.substring(Schemes.APP.length()));
+      return true;
+    }
+    if (changed != null && changed.startsWith(Schemes.RUN)) {
+      Log.i("TalkAccessGesture", changed);
+      extensions.runValue(changed.substring(Schemes.RUN.length()), extensions.host().focus());
       return true;
     }
     Gesture action =
@@ -359,6 +375,15 @@ public final class ReaderService extends AccessibilityService {
               String text = used.itemText();
               main.post(() -> translating.translate(text));
             });
+        break;
+      case EXTENSIONS:
+        menu.openExtensions();
+        return true;
+      case READ_ALL:
+        used.onGesture(used::readAll);
+        break;
+      case ROTOR_SETTING_BACK:
+        used.onGesture(() -> used.chooseRotor(-1));
         break;
       case ASSISTANT:
         assistant.start();

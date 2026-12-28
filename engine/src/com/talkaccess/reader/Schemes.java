@@ -28,6 +28,9 @@ final class Schemes {
   /** Opens an app: APP:package. */
   static final String APP = "APP:";
 
+  /** Runs an extension: RUN:PLUGIN/name. */
+  static final String RUN = "RUN:";
+
   /** The swipes from the edges have numbers that Android does not use. */
   static final int EDGE_LEFT = 9001;
 
@@ -188,6 +191,24 @@ final class Schemes {
     save();
   }
 
+  /** Gives all gestures with this action another one, or their usual one again. */
+  void replace(String action, String newAction) {
+    List<Map<Integer, String>> all = new ArrayList<>(apps.values());
+    all.addAll(packs.values());
+    for (Map<Integer, String> scheme : all) {
+      for (Integer gesture : new ArrayList<>(scheme.keySet())) {
+        if (action.equals(scheme.get(gesture))) {
+          if (newAction == null) {
+            scheme.remove(gesture);
+          } else {
+            scheme.put(gesture, newAction);
+          }
+        }
+      }
+    }
+    save();
+  }
+
   void clear(String app) {
     apps.remove(app);
     save();
@@ -251,7 +272,7 @@ final class Schemes {
       Map<Integer, String> scheme = toMap(shared.getJSONObject(GESTURES));
       for (int id : IDS) {
         String action = scheme.get(id);
-        if (action != null && (action.startsWith(APP) || Gesture.named(action) != null)) {
+        if (action != null && (action.startsWith(APP) || action.startsWith(RUN) || Gesture.named(action) != null)) {
           known.put(id, action);
         }
       }

@@ -15,6 +15,7 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Toast;
 import android.view.View;
+import com.talkaccess.ext.ExtensionStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
@@ -209,6 +210,9 @@ public final class GestureActivity extends ListActivity {
     if (action.startsWith(Schemes.APP)) {
       return getString(R.string.gesture_opens, appName(action.substring(Schemes.APP.length())));
     }
+    if (action.startsWith(Schemes.RUN)) {
+      return getString(R.string.gesture_runs, action.substring(action.indexOf('/') + 1));
+    }
     Gesture known = Gesture.named(action);
     return getResources()
         .getStringArray(R.array.action_names)[(known == null ? Gesture.NOTHING : known).ordinal()];
@@ -223,6 +227,15 @@ public final class GestureActivity extends ListActivity {
       if (action.isSupported()) {
         labels.add(actionName(action.name()));
         actions.add(action.name());
+      }
+    }
+    ExtensionStore store = new ExtensionStore(this);
+    for (ExtensionStore.Kind kind : ExtensionStore.Kind.values()) {
+      for (String extension :
+          kind == ExtensionStore.Kind.VOICE ? new ArrayList<String>() : store.list(kind)) {
+        String action = Schemes.RUN + kind.name() + "/" + extension;
+        labels.add(actionName(action));
+        actions.add(action);
       }
     }
     labels.add(getString(R.string.gesture_open_app));

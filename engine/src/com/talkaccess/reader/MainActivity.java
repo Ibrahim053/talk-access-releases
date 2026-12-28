@@ -21,6 +21,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.pm.ResolveInfo;
+import com.talkaccess.ext.ui.ExtensionsActivity;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -90,6 +91,9 @@ public final class MainActivity extends Activity {
     addButton(
         getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
 
+    addButton(
+        getString(R.string.extensions),
+        () -> startActivity(new Intent(this, ExtensionsActivity.class)));
     addButton(
         getString(R.string.words), () -> startActivity(new Intent(this, WordActivity.class)));
 
