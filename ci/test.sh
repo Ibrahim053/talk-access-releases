@@ -60,12 +60,23 @@ check() {
   fi
 }
 
+# الاتصال بالجوال ينقطع لحظات بعد adb root
+steady() {
+  local good=0
+  for _ in $(seq 60); do
+    if adb shell true 2> /dev/null; then good=$((good + 1)); else good=0; adb wait-for-device; fi
+    [ "$good" -lt 5 ] || return 0
+    sleep 1
+  done
+}
+
 test_on() {
   local api="$1" several=""
   [ "$api" -ge 30 ] && several=several
   [ "$api" -lt 30 ] && several=straight
   [ "$api" -lt 24 ] && several="straight old"
   adb root > /dev/null; sleep 5; adb wait-for-device
+  steady
   adb install "$APK" || { echo "error: أندرويد $api: التثبيت"; BAD=1; return; }
   # النظام نفسه يتأخر في الجوال البطيء، ونافذته تغطي الشاشة
   adb shell settings put global hide_error_dialogs 1
@@ -80,6 +91,7 @@ test_on() {
   adb shell settings put secure accessibility_enabled 1
   sleep 12
   check "أندرويد $api: التشغيل"
+  steady
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" walk $several || BAD=1
   check "أندرويد $api: المشي"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" engine $several || BAD=1

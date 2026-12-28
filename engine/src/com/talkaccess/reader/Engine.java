@@ -321,6 +321,9 @@ final class Engine {
       return;
     }
     String title = isPictureOfApp(event) ? "" : join(event);
+    if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
+    }
     long now = SystemClock.uptimeMillis();
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
@@ -335,8 +338,7 @@ final class Engine {
 
   /** Since Android 12 the system shows the picture of an app while it opens. */
   private static boolean isPictureOfApp(AccessibilityEvent event) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-        || !"android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()))) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
       return false;
     }
     AccessibilityNodeInfo source = event.getSource();

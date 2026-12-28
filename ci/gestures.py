@@ -299,6 +299,8 @@ if "walk" in sys.argv:
     adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
     time.sleep(4)
     print("عند الفتح:", " | ".join(heard()))
+    print("عند الفتح، النوافذ:", " | ".join(
+        re.findall(r"TalkAccessWindow: (.*)", adb("logcat", "-d", "-s", "TalkAccessWindow"))))
     ways = []
     for way, times in ((R, 32), (L, 6)):
         adb("logcat", "-c")
