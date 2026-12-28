@@ -7,6 +7,7 @@ import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,6 +27,7 @@ import java.util.Locale;
 final class Menu {
 
   private static final int SHOWN = 200;
+  private static final String TRANSLATE_ALLOWED = "translate_allowed";
 
   /** The window of the menu needs a moment to go away before something is spoken or pasted. */
   private static final long CLOSE_MS = 350;
@@ -36,6 +38,7 @@ final class Menu {
   private final Clips clips;
   private final Handler main = new Handler(Looper.getMainLooper());
   private AlertDialog dialog;
+  private Translator translator;
 
   /** The box in which the user was writing when the menu opened. */
   private AccessibilityNodeInfo editor;
@@ -52,13 +55,17 @@ final class Menu {
 
   void close() {
     main.removeCallbacksAndMessages(null);
+    if (translator != null) {
+      translator.close();
+      translator = null;
+    }
     if (dialog != null) {
       dialog.dismiss();
       dialog = null;
     }
   }
 
-  void open(AccessibilityNodeInfo editor, String spoken) {
+  void open(AccessibilityNodeInfo editor, String spoken, String item) {
     this.editor = editor;
     this.spoken = spoken;
     List<String> titles = new ArrayList<>();
@@ -67,6 +74,9 @@ final class Menu {
     add(titles, tasks, R.string.assistant,
         () -> main.postDelayed(() -> service.perform(Gesture.ASSISTANT), CLOSE_MS));
     add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
+    if (!item.isEmpty()) {
+      add(titles, tasks, R.string.translate, () -> translate(item));
+    }
     if (!spoken.isEmpty()) {
       add(titles, tasks, R.string.last_copy, () -> tell(copyText(spoken)));
       add(titles, tasks, R.string.last_repeat, () -> tell(spoken));
@@ -183,6 +193,44 @@ final class Menu {
       result.append(c);
     }
     return result.toString().trim();
+  }
+
+  // ---------------------------------------------------------------- the translation
+
+  void translate(String text) {
+    if (text.isEmpty()) {
+      tell(service.getString(R.string.no_text));
+      return;
+    }
+    SharedPreferences stored = Settings.get(service).stored;
+    if (stored.getBoolean(TRANSLATE_ALLOWED, false)) {
+      askTranslator(text);
+      return;
+    }
+    if (isLocked()) {
+      return;
+    }
+    show(
+        builder(R.string.translate)
+            .setMessage(R.string.translate_ask)
+            .setPositiveButton(
+                R.string.translate_yes,
+                (window, which) -> {
+                  stored.edit().putBoolean(TRANSLATE_ALLOWED, true).apply();
+                  askTranslator(text);
+                })
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private void askTranslator(String text) {
+    if (translator == null) {
+      translator = new Translator();
+    }
+    tell(service.getString(R.string.translate_wait));
+    translator.translate(
+        text,
+        (result, error) ->
+            tell(result == null ? service.getString(R.string.translate_failed, error) : result));
   }
 
   // ---------------------------------------------------------------- the clipboard

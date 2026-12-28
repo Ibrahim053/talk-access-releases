@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -380,7 +380,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice"} & set(sys.argv)
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
-            if word.lower() in item.lower():
+            if word in item or word.upper() in item and word == "Delete":
                 return item
             way.append(item)
         print("ما لقى", word, "في:", way)
@@ -444,10 +444,29 @@ if {"work", "menu", "update", "own", "second", "words", "voice"} & set(sys.argv)
             time.sleep(3)
         expect("النسخة بعد التحديث", str(version()), str(old + 1))
         time.sleep(20)
+        print("بعد التحديث:", " | ".join(heard())[-300:])
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
         time.sleep(4)
         expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
+    if "translate" in sys.argv:
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        for _ in range(4):
+            print("العنصر:", hear(swipe(1, R)))
+        open_menu()
+        expect("الترجمة في القائمة", go_to("Translate the item"), "Translate the item")
+        expect("يسأل قبل الإرسال", hear(tap(1, 2), 4), "MyMemory")
+        go_to("Agree and translate")
+        text = hear(tap(1, 2), 10)
+        for _ in range(8):
+            if "Translating" in text and len(text.split("Translating")[-1]) > 5:
+                break
+            time.sleep(3)
+            text = " | ".join(heard())
+        print("معلومة: %s: الترجمة: %s" % (label, text))
+        expect("الترجمة", text, "Translating")
         sys.exit(1 if bad else 0)
     if "voice" in sys.argv:
         # A phone without a microphone gets the sentence from a setting.
@@ -538,8 +557,15 @@ if {"work", "menu", "update", "own", "second", "words", "voice"} & set(sys.argv)
     if "own" in sys.argv:
         # The user gives a gesture another meaning, in one app and at the edge of the screen.
         def show(app):
-            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.GestureActivity " + app)
+            if app:
+                adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.GestureActivity " + app)
+                time.sleep(3)
+                return
+            # The way of the user.
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity")
             time.sleep(3)
+            go_to("Change the gestures", 40)
+            hear(tap(1, 2), 3)
 
         def settings():
             # Like a user, who leaves our screen before he opens another app.

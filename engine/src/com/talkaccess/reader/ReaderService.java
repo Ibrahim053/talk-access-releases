@@ -323,10 +323,11 @@ public final class ReaderService extends AccessibilityService {
         used.onGesture(
             () -> {
               AccessibilityNodeInfo editor = used.editor();
+              String item = used.itemText();
               main.post(
                   () -> {
                     if (action == Gesture.MENU) {
-                      shown.open(editor, spoken);
+                      shown.open(editor, spoken, item);
                     } else {
                       shown.openClips(editor);
                     }
@@ -351,6 +352,14 @@ public final class ReaderService extends AccessibilityService {
       case REPEAT:
         speaker.say(speaker.last(), true);
         return true;
+      case TRANSLATE:
+        Menu translating = menu;
+        used.onGesture(
+            () -> {
+              String text = used.itemText();
+              main.post(() -> translating.translate(text));
+            });
+        break;
       case ASSISTANT:
         assistant.start();
         return true;
