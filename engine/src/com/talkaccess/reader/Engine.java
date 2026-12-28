@@ -667,6 +667,11 @@ final class Engine {
         list = Nodes.scrollable(list, forward);
       }
     }
+    if (found == null && !atEdge) {
+      // A list may have got its rows after Android has looked at it.
+      forgetScreenSlowly();
+      found = Order.next(from, forward, filter);
+    }
     if (found != null) {
       showWhole(found);
       focus(found, true);
@@ -786,6 +791,17 @@ final class Engine {
   /** Forgets what Android remembers about the screen. Older phones do it with the next event. */
   private boolean forgetScreen() {
     return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && service.clearCache();
+  }
+
+  /**
+   * Also works before Android 13, where setting the same options again empties the memory. It is
+   * slower, so it is only for the moment before the reader says that there is nothing more.
+   */
+  private void forgetScreenSlowly() {
+    AccessibilityServiceInfo info = forgetScreen() ? null : service.getServiceInfo();
+    if (info != null) {
+      service.setServiceInfo(info);
+    }
   }
 
   /**
