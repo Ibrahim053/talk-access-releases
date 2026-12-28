@@ -181,6 +181,12 @@
   <string name="assistant_not_here">%1$s is not on the screen</string>
   <string name="assistant_no_box">There is no open edit box</string>
   <string name="voice2_assistant">For the voice assistant: %1$s</string>
+  <string name="translate">Translate the item</string>
+  <string name="translate_ask">The translation needs the internet: the text of the item is sent to the free service MyMemory. Do not translate secret texts.</string>
+  <string name="translate_yes">Agree and translate</string>
+  <string name="translate_wait">Translating</string>
+  <string name="translate_failed">The translation failed: %1$s</string>
+  <string name="update_restart">Talk Access was updated, but Android did not start it again. Restart the phone, or turn the reader off and on in the accessibility settings</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -214,6 +220,7 @@
     <item>Repeat the last speech</item>
     <item>Talk Access settings</item>
     <item>Voice assistant</item>
+    <item>Translate the item</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">

@@ -40,6 +40,7 @@ enum Gesture {
   REPEAT,
   SETTINGS,
   ASSISTANT,
+  TRANSLATE,
   NOTHING;
 
   final int global;

@@ -427,7 +427,7 @@ final class Updater {
     return connection;
   }
 
-  private static String read(String address) throws IOException {
+  static String read(String address) throws IOException {
     HttpURLConnection connection = open(address);
     int code = connection.getResponseCode();
     if (code != HttpURLConnection.HTTP_OK) {

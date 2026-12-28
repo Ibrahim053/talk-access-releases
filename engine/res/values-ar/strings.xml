@@ -181,6 +181,12 @@
   <string name="assistant_not_here">ما لقيت %1$s في الشاشة</string>
   <string name="assistant_no_box">ما فيه مربع كتابة مفتوح</string>
   <string name="voice2_assistant">للمساعد الصوتي: %1$s</string>
+  <string name="translate">ترجمة العنصر</string>
+  <string name="translate_ask">الترجمة عن طريق الإنترنت: نص العنصر اللي تطلب ترجمته ينرسل لموقع MyMemory المجاني. لا تترجم نص سري.</string>
+  <string name="translate_yes">موافق، ترجم</string>
+  <string name="translate_wait">أترجم</string>
+  <string name="translate_failed">ما نجحت الترجمة: %1$s</string>
+  <string name="update_restart">تحدث توك اكسس، بس أندرويد ما شغله من جديد. أعد تشغيل الجوال، أو طف القارئ وشغله من إعدادات إمكانية الوصول</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -214,6 +220,7 @@
     <item>إعادة آخر كلام</item>
     <item>إعدادات توك اكسس</item>
     <item>المساعد الصوتي</item>
+    <item>ترجمة العنصر</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">

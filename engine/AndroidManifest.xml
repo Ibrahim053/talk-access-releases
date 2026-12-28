@@ -39,6 +39,8 @@
       </intent-filter>
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/reader" />
     </service>
-    <receiver android:name=".UpdateResult" android:exported="false" />
+    <receiver android:name=".UpdateResult" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+    </receiver>
   </application>
 </manifest>

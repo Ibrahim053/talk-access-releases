@@ -130,6 +130,8 @@ test_on() {
   if [ "$api" -lt 24 ] || [ "$api" -ge 29 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" voice $several || BAD=1
     check "أندرويد $api: المساعد الصوتي"
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" translate $several || BAD=1
+    check "أندرويد $api: الترجمة"
   fi
   # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
   serve_update
