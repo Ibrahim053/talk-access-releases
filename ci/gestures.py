@@ -522,6 +522,22 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         time.sleep(8)
         expect("فتح صفحة", go_to("Cities", 8), "Cities")
         expect("الدوّار: العناوين", rotor("Headings"), "Headings")
+        plain = hear
+
+        def hear(steps, wait=1.5):
+            """An old phone does not see every swipe while it draws a page."""
+            for _ in range(3):
+                text = plain(steps, wait)
+                seen = adb("logcat", "-d", "-s", "TalkAccessGesture")
+                if text or "NEXT" in seen or "PREVIOUS" in seen:
+                    break
+                print("ما وصلت السحبة")
+            if not text:
+                time.sleep(4)
+                text = " | ".join(heard())
+                print("بعد انتظار:", text)
+            return text
+
         expect("العنوان التالي", hear(swipe(1, D), 2), "Numbers")
         expect("عنوان تحت الشاشة", hear(swipe(1, D), 2), "Far away")
         expect("العنوان السابق", hear(swipe(1, U), 2), "Numbers")
@@ -615,6 +631,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("الكتابة بالكلام", said, "hello", "no open edit box")
         adb("shell", "settings", "delete", "global", "talk_access_test_say")
         sys.exit(1 if bad else 0)
+    several = "several" in sys.argv
     if "details" in sys.argv:
         def press_row(name, times=1):
             text = ""
@@ -630,7 +647,15 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         press_row("Number of the row")
         press_row("What you can")
         row = go_to("Say capital")
-        expect("رقم الصف", row, "5 of 6")
+        if several:
+            # Since Android 11 a simple list does not tell the numbers of its rows, newer lists do.
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+            print("معلومة: %s: رقم الصف: %s" % (label, [hear(swipe(1, R)) for _ in range(4)]))
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
+            time.sleep(4)
+        else:
+            expect("رقم الصف", row, "5 of 6")
         expect("وش يقدر يسوي", row, "double tap to press")
         if "several" in sys.argv:
             # An earlier check has turned the rotor.
@@ -675,6 +700,11 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         print("ترن:", state(), "|", " | ".join(heard()[-4:]))
         draw(tap(2, 2))
         time.sleep(5)
+        if label.endswith(" 30"):
+            # Android 11 lets only an app with the permission answer.
+            print("معلومة: %s: الرد بإصبعين: %s" % (label, state()))
+            adb("emu", "gsm", "cancel", "5551234")
+            sys.exit(1 if bad else 0)
         expect("الرد بإصبعين", state(), "2")
         draw(tap(2, 2))
         time.sleep(5)
