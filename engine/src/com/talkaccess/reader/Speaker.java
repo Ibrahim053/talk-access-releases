@@ -9,7 +9,10 @@ import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
@@ -31,6 +34,13 @@ final class Speaker {
   private final Settings settings;
   private final Words words;
   private final Handler main = new Handler(Looper.getMainLooper());
+
+  /** Marks the texts that wait for the thread of the voice. */
+  private static final Object SPEECH = new Object();
+
+  private final HandlerThread thread =
+      new HandlerThread("voice", Process.THREAD_PRIORITY_URGENT_AUDIO);
+  private final Handler hands;
   private final Bundle options = new Bundle();
   private final SoundPool pool;
   final int focusSound;
@@ -42,11 +52,15 @@ final class Speaker {
   private TextToSpeech voice;
   private String voiceName;
   private boolean ready;
-  private boolean closed;
+  private volatile boolean closed;
   private boolean silent;
   private int usedRate;
   private String waiting;
+  private String waitingId;
   private int number;
+
+  /** The number of the last text while it is spoken, or null. */
+  private String speaking;
   private String last = "";
 
   /** Runs after the text that asked for it was spoken to its end. */
@@ -65,6 +79,8 @@ final class Speaker {
     settings = Settings.get(context);
     words = Words.get(context);
     audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+    thread.start();
+    hands = new Handler(thread.getLooper());
     pool = new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AUDIO).build();
     focusSound = pool.load(context, R.raw.focus, 1);
     clickSound = pool.load(context, R.raw.click, 1);
@@ -75,7 +91,15 @@ final class Speaker {
   }
 
   /** Also used after the first unlock, because most voices cannot speak before it. */
-  synchronized void connect() {
+  void connect() {
+    hands.post(this::connectNow);
+  }
+
+  // ---------------------------------------------------------------- on the thread of the voice
+
+  // A voice can take seconds to answer while it loads. Then only this thread waits.
+
+  private void connectNow() {
     if (closed) {
       return;
     }
@@ -86,7 +110,7 @@ final class Speaker {
     voiceName = settings.voice;
     TextToSpeech[] created = new TextToSpeech[1];
     TextToSpeech.OnInitListener listener =
-        status -> main.post(() -> onVoiceReady(created[0], status));
+        status -> hands.post(() -> onVoiceReady(created[0], status));
     created[0] =
         voiceName.isEmpty()
             ? new TextToSpeech(context, listener)
@@ -94,12 +118,12 @@ final class Speaker {
     voice = created[0];
   }
 
-  private synchronized void onVoiceReady(TextToSpeech connected, int status) {
+  private void onVoiceReady(TextToSpeech connected, int status) {
     if (closed || connected != voice) {
       return;
     }
     if (status != TextToSpeech.SUCCESS) {
-      main.postDelayed(this::connect, RETRY_MS);
+      hands.postDelayed(this::connectNow, RETRY_MS);
       return;
     }
     voice.setAudioAttributes(AUDIO);
@@ -126,9 +150,48 @@ final class Speaker {
     if (waiting != null) {
       String text = waiting;
       waiting = null;
-      speak(text, true, null);
+      speakNow(text, true, waitingId);
     }
   }
+
+  private void speakNow(String text, boolean now, String id) {
+    if (closed) {
+      return;
+    }
+    if (!ready) {
+      waiting = waiting == null || now ? text : waiting + ". " + text;
+      waitingId = id;
+      return;
+    }
+    if (!voiceName.equals(settings.voice)) {
+      waiting = text;
+      waitingId = id;
+      connectNow();
+      return;
+    }
+    if (usedRate != settings.rate) {
+      usedRate = settings.rate;
+      voice.setSpeechRate(usedRate / 100f);
+    }
+    int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
+    String part = text.length() > longest ? text.substring(0, longest) : text;
+    int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+    if (voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
+      // The voice was updated or closed by Android.
+      waiting = part;
+      waitingId = id;
+      connectNow();
+    }
+  }
+
+  private void stopNow() {
+    waiting = null;
+    if (ready) {
+      voice.stop();
+    }
+  }
+
+  // ---------------------------------------------------------------- the music of other apps
 
   // Both run on the main thread, so that the speech does not wait for them.
 
@@ -162,7 +225,8 @@ final class Speaker {
   private void finished(String id) {
     Runnable task = null;
     synchronized (this) {
-      if (id != null && id.equals(String.valueOf(number))) {
+      if (id != null && id.equals(speaking)) {
+        speaking = null;
         restoreLater();
       }
       if (id != null && id.equals(afterId)) {
@@ -198,6 +262,7 @@ final class Speaker {
     speak(words.apply(text), now, after);
   }
 
+  /** Only gives the text to the thread of the voice, so nobody waits here. */
   private void speak(String text, boolean now, Runnable after) {
     // Only for tests: what the user hears does not belong in the log of the phone.
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
@@ -205,8 +270,10 @@ final class Speaker {
     }
     if (text.isEmpty()) {
       // The dictionary makes this word silent. Reading on must not end here.
-      if (now && ready) {
-        voice.stop();
+      if (now) {
+        speaking = null;
+        hands.removeCallbacksAndMessages(SPEECH);
+        hands.post(this::stopNow);
       }
       if (after != null) {
         main.post(after);
@@ -216,20 +283,8 @@ final class Speaker {
     if (silent) {
       return;
     }
-    if (!ready) {
-      waiting = waiting == null || now ? text : waiting + ". " + text;
-      return;
-    }
-    if (!voiceName.equals(settings.voice)) {
-      waiting = text;
-      connect();
-      return;
-    }
-    if (usedRate != settings.rate) {
-      usedRate = settings.rate;
-      voice.setSpeechRate(usedRate / 100f);
-    }
     String id = String.valueOf(++number);
+    speaking = id;
     if (settings.lowerOthers) {
       main.removeCallbacks(restore);
       main.post(lower);
@@ -238,22 +293,20 @@ final class Speaker {
       afterLast = after;
       afterId = id;
     }
-    int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
-    String part = text.length() > longest ? text.substring(0, longest) : text;
-    int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
-    if (voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
-      // The voice was updated or closed by Android.
-      waiting = part;
-      connect();
+    if (now) {
+      // What has not reached the voice yet is old already.
+      hands.removeCallbacksAndMessages(SPEECH);
     }
+    hands.postAtTime(() -> speakNow(text, now, id), SPEECH, SystemClock.uptimeMillis());
   }
 
   synchronized void stop() {
     afterLast = null;
     afterId = null;
-    waiting = null;
-    if (ready) {
-      voice.stop();
+    if (speaking != null) {
+      speaking = null;
+      hands.removeCallbacksAndMessages(SPEECH);
+      hands.post(this::stopNow);
     }
     restoreLater();
   }
@@ -269,7 +322,7 @@ final class Speaker {
   }
 
   synchronized boolean isSpeaking() {
-    return ready && voice.isSpeaking();
+    return speaking != null;
   }
 
   /** Speaks also while the speech is off. */
@@ -306,9 +359,9 @@ final class Speaker {
     closed = true;
     main.removeCallbacksAndMessages(null);
     restoreOthers();
-    if (voice != null) {
-      shut(voice);
-    }
+    hands.removeCallbacksAndMessages(null);
+    hands.post(() -> shut(voice));
+    thread.quitSafely();
     // The last sound may still play.
     pool.release();
   }

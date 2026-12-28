@@ -72,6 +72,15 @@ check() {
   died=$(adb logcat -b events -d 2> /dev/null | grep -E "am_(crash|anr|kill|proc_died|wtf)" | grep "$PKG" | tail -5)
   if [ -n "$died" ] && [ "$died" != "${DIED:-}" ]; then
     echo "معلومة: $1: أندرويد سكّر القارئ:"; echo "$died" | cut -c1-300; DIED="$died"
+    if echo "$died" | grep -q am_anr; then
+      # وين كان واقف كل خيط لما تجمد
+      echo "error: $1: القارئ تجمد"; BAD=1
+      adb shell 'cat $(ls -t /data/anr/* | head -1)' | awk -v p="Cmd line: $PKG" '
+        index($0, "Cmd line:") { on = index($0, p) > 0 }
+        on && /^"(main|engine|voice|voice2)"/ { show = 1; n = 0 }
+        /^$/ { show = 0 }
+        on && show && n++ < 32' | grep -v "^  |" | cut -c1-170 | head -90
+    fi
   fi
   if [ -z "$pid" ]; then echo "error: $1: القارئ مو شغال"; BAD=1; fi
   if adb logcat -d -s TalkAccessCrash | grep -qE "skipped|closing"; then

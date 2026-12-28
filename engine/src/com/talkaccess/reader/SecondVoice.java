@@ -7,7 +7,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.util.Log;
@@ -20,7 +20,7 @@ import java.util.Set;
 /**
  * Another voice, for what does not come from the finger of the user, such as notifications. It
  * waits until the reader is quiet, so that two voices do not talk together. It is loaded only while
- * it is needed. Everything here runs on the main thread.
+ * it is needed. It has a thread of its own, because a voice can take seconds to answer.
  */
 final class SecondVoice {
 
@@ -42,10 +42,11 @@ final class SecondVoice {
   private final Context context;
   private final SharedPreferences stored;
   private final Speaker first;
-  private final Handler main = new Handler(Looper.getMainLooper());
+  private final HandlerThread thread = new HandlerThread("voice2");
+  private final Handler hands;
   private final Deque<String> waiting = new ArrayDeque<>();
   private final Runnable next = this::next;
-  private final Runnable close = this::close;
+  private final Runnable close = this::closeNow;
 
   private TextToSpeech voice;
   private String usedEngine;
@@ -56,6 +57,8 @@ final class SecondVoice {
     this.context = context;
     this.first = first;
     stored = Settings.get(context).stored;
+    thread.start();
+    hands = new Handler(thread.getLooper());
   }
 
   /** Speaks with this voice when the user wants it for this use, and else with the first one. */
@@ -71,20 +74,29 @@ final class SecondVoice {
       return;
     }
     String spoken = Words.get(context).apply(text);
-    main.post(() -> add(spoken, now));
+    hands.post(() -> add(spoken, now));
   }
 
   /** The user goes on, so what is spoken now is over. What has not begun yet still comes. */
   void stop() {
-    if (voice != null && ready) {
-      voice.stop();
-    }
+    hands.post(
+        () -> {
+          if (voice != null && ready) {
+            voice.stop();
+          }
+        });
   }
 
   void close() {
+    hands.removeCallbacksAndMessages(null);
+    hands.post(close);
+    thread.quitSafely();
+  }
+
+  private void closeNow() {
     waiting.clear();
-    main.removeCallbacks(next);
-    main.removeCallbacks(close);
+    hands.removeCallbacks(next);
+    hands.removeCallbacks(close);
     if (voice != null) {
       Speaker.shut(voice);
       voice = null;
@@ -93,7 +105,7 @@ final class SecondVoice {
   }
 
   private void add(String text, boolean now) {
-    main.removeCallbacks(close);
+    hands.removeCallbacks(close);
     if (now) {
       waiting.clear();
       first.stop();
@@ -108,8 +120,8 @@ final class SecondVoice {
   }
 
   private void schedule(long delay) {
-    main.removeCallbacks(next);
-    main.postDelayed(next, delay);
+    hands.removeCallbacks(next);
+    hands.postDelayed(next, delay);
   }
 
   private void open() {
@@ -123,7 +135,7 @@ final class SecondVoice {
     ready = false;
     usedEngine = engine;
     TextToSpeech[] created = new TextToSpeech[1];
-    created[0] = connect(context, engine, status -> main.post(() -> onOpened(created[0], status)));
+    created[0] = connect(context, engine, status -> hands.post(() -> onOpened(created[0], status)));
     voice = created[0];
   }
 
@@ -172,8 +184,8 @@ final class SecondVoice {
         first.say(text, false);
       }
     }
-    main.removeCallbacks(close);
-    main.postDelayed(close, CLOSE_AFTER_MS);
+    hands.removeCallbacks(close);
+    hands.postDelayed(close, CLOSE_AFTER_MS);
   }
 
   // ---------------------------------------------------------------- also used by the settings

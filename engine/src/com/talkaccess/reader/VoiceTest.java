@@ -6,6 +6,7 @@ package com.talkaccess.reader;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
@@ -31,10 +32,16 @@ final class VoiceTest {
   private final String text;
   private final Listener listener;
   private final Handler main = new Handler(Looper.getMainLooper());
+
+  /** A voice can take seconds to answer, and the reader must not wait for it. */
+  private final HandlerThread thread = new HandlerThread("voicetest");
+
+  private final Handler hands;
   private final Bundle quiet = new Bundle();
   private final int[] times;
   private final int[] rounds = new int[ROUNDS];
 
+  private volatile boolean cancelled;
   private TextToSpeech voice;
   private int index = -1;
   private int round;
@@ -58,17 +65,28 @@ final class VoiceTest {
     this.text = text;
     this.listener = listener;
     times = new int[names.size()];
+    thread.start();
+    hands = new Handler(thread.getLooper());
     // The reader speaks at the same time, so the test itself makes no sound.
     quiet.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f);
   }
 
   void start() {
-    nextVoice();
+    hands.post(this::nextVoice);
   }
 
   void cancel() {
+    cancelled = true;
+    hands.post(
+        () -> {
+          stop();
+          thread.quitSafely();
+        });
+  }
+
+  private void stop() {
     question++;
-    main.removeCallbacksAndMessages(null);
+    hands.removeCallbacksAndMessages(null);
     if (voice != null) {
       Speaker.shut(voice);
       voice = null;
@@ -79,14 +97,20 @@ final class VoiceTest {
     index++;
     round = 0;
     if (index >= names.size()) {
-      listener.onResults(times);
+      thread.quitSafely();
+      main.post(
+          () -> {
+            if (!cancelled) {
+              listener.onResults(times);
+            }
+          });
       return;
     }
     int now = ++question;
-    main.postDelayed(tooLate, CONNECT_MS);
+    hands.postDelayed(tooLate, CONNECT_MS);
     TextToSpeech.OnInitListener ready =
         status ->
-            main.post(
+            hands.post(
                 () -> {
                   if (now == question) {
                     if (status == TextToSpeech.SUCCESS && speaks()) {
@@ -121,7 +145,7 @@ final class VoiceTest {
           @Override
           public void onStart(String id) {
             long now = SystemClock.uptimeMillis();
-            main.post(() -> started(id, now));
+            hands.post(() -> started(id, now));
           }
 
           @Override
@@ -130,7 +154,7 @@ final class VoiceTest {
           @Override
           @SuppressWarnings("deprecation")
           public void onError(String id) {
-            main.post(
+            hands.post(
                 () -> {
                   if (id != null && id.equals(String.valueOf(question))) {
                     finish(-1);
@@ -142,8 +166,8 @@ final class VoiceTest {
 
   private void ask() {
     int now = ++question;
-    main.removeCallbacks(tooLate);
-    main.postDelayed(tooLate, ROUND_MS);
+    hands.removeCallbacks(tooLate);
+    hands.postDelayed(tooLate, ROUND_MS);
     asked = SystemClock.uptimeMillis();
     if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, quiet, String.valueOf(now))
         != TextToSpeech.SUCCESS) {
@@ -158,8 +182,8 @@ final class VoiceTest {
     rounds[round++] = (int) (when - asked);
     if (round < ROUNDS) {
       question++;
-      main.removeCallbacks(tooLate);
-      main.postDelayed(this::ask, 150);
+      hands.removeCallbacks(tooLate);
+      hands.postDelayed(this::ask, 150);
       return;
     }
     // The first one is slow because the voice loads, so the middle one counts.
@@ -169,7 +193,7 @@ final class VoiceTest {
 
   private void finish(int time) {
     times[index] = time;
-    cancel();
+    stop();
     nextVoice();
   }
 }
