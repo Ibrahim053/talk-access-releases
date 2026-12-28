@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,6 +26,7 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.net.ssl.SSLException;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -44,6 +46,7 @@ final class Updater {
     NOT_ALLOWED,
     INSTALLING,
     CONFIRM,
+    NOT_SAFE,
     FAILED
   }
 
@@ -53,6 +56,9 @@ final class Updater {
 
   private static final String ADDRESS =
       "https://api.github.com/repos/Ibrahim053/talk-access-releases/releases?per_page=30";
+
+  private static final String PAGE =
+      "https://github.com/Ibrahim053/talk-access-releases/releases";
 
   /** The computer that runs the emulator. Only somebody with adb can turn this on. */
   private static final String TEST_ADDRESS = "http://10.0.2.2:8765/releases.json";
@@ -110,6 +116,8 @@ final class Updater {
         return context.getString(R.string.update_installing);
       case CONFIRM:
         return context.getString(R.string.update_confirm);
+      case NOT_SAFE:
+        return context.getString(R.string.update_page);
       case FAILED:
         return context.getString(R.string.update_failed, error);
       default:
@@ -129,6 +137,9 @@ final class Updater {
       case CONFIRM:
         ask(from);
         break;
+      case NOT_SAFE:
+        openPage(from);
+        break;
       case CHECKING:
       case LOADING:
       case INSTALLING:
@@ -145,7 +156,8 @@ final class Updater {
     boolean locked =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
             && !((UserManager) context.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
-    if (!locked && (stage == Stage.IDLE || stage == Stage.NONE || stage == Stage.FAILED)) {
+    if (!locked && (stage == Stage.IDLE || stage == Stage.NONE || stage == Stage.FAILED
+        || stage == Stage.NOT_SAFE)) {
       check(false, onNew);
     }
   }
@@ -375,8 +387,19 @@ final class Updater {
     main.post(
         () -> {
           error = text;
-          set(Stage.FAILED);
+          // Phones before Android 7 do not know the newer certificates. A browser brings its own.
+          set(e instanceof SSLException ? Stage.NOT_SAFE : Stage.FAILED);
         });
+  }
+
+  private void openPage(Context from) {
+    stage = Stage.IDLE;
+    try {
+      from.startActivity(
+          new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    } catch (RuntimeException e) {
+      fail(e);
+    }
   }
 
   private void set(Stage now) {
