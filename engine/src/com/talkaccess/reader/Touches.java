@@ -1,0 +1,618 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.accessibilityservice.AccessibilityService;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Our own understanding of the fingers, like on an iPhone: taps, swipes, holding, and turning two
+ * fingers like a dial. It knows nothing of Android, only places in centimeters and times.
+ */
+final class Touches {
+
+  /** What Android has no number for. */
+  static final int TURN_RIGHT = 9101;
+
+  static final int TURN_LEFT = 9102;
+  static final int SCRUB = 9103;
+  static final int FROM_BOTTOM = 9104;
+  static final int FROM_BOTTOM_LONG = 9105;
+  static final int FROM_TOP = 9106;
+  static final int FROM_TOP_LONG = 9107;
+  static final int TWO_FINGERS_FOUR_TAPS = 9108;
+  static final int FOUR_FINGERS_TAP_TOP = 9109;
+  static final int FOUR_FINGERS_TAP_BOTTOM = 9110;
+
+  interface Listener {
+    void onGesture(int gesture, float startX);
+
+    /** One tap, after no second one has come. */
+    void onTap(float x, float y);
+
+    /** Whether a tap here counts at once, like on the keys of a keyboard. */
+    boolean isInstant(float x, float y);
+
+    /** The finger looks around on the screen. Android goes on with it. */
+    void onExplore();
+
+    /** Two fingers move the screen itself. */
+    void onDrag(int pointer);
+
+    /** The app gets the fingers as they are, for example to make a picture larger. */
+    void onPassOn();
+
+    /** Calls {@link #check} after this time. */
+    void later(long delay);
+
+    void buzz();
+  }
+
+  private static final long EXPLORE_MS = 170;
+  private static final long SLOW_START_MS = 215;
+  private static final long STALL_MS = 350;
+  private static final long TAP_MS = 280;
+  private static final long BETWEEN_TAPS_MS = 260;
+  private static final long HOLD_MS = 600;
+  private static final long FAST_MS = 230;
+  private static final long LONGEST_SWIPE_MS = 600;
+
+  private static final float START = 0.75f;
+  private static final float REST = 0.3f;
+  private static final float SAMPLE = 0.2f;
+  private static final float LEG = 0.7f;
+  private static final float EDGE = 0.32f;
+  private static final float EDGE_SHORT = 1.5f;
+  private static final float EDGE_LONG = 4.5f;
+  private static final double FIRST_TURN = Math.toRadians(20);
+  private static final double NEXT_TURN = Math.toRadians(30);
+
+  private enum Mode { NOTHING, WAITING, STROKE, EDGE, TURNING, OVER }
+
+  private static final int RIGHT = 0;
+  private static final int LEFT = 1;
+  private static final int UP = 2;
+  private static final int DOWN = 3;
+
+  /** The swipes of one finger: first the way it begins, then the way it ends. */
+  private static final int[][] ONE = {
+    {
+      AccessibilityService.GESTURE_SWIPE_RIGHT, AccessibilityService.GESTURE_SWIPE_RIGHT_AND_LEFT,
+      AccessibilityService.GESTURE_SWIPE_RIGHT_AND_UP, AccessibilityService.GESTURE_SWIPE_RIGHT_AND_DOWN
+    },
+    {
+      AccessibilityService.GESTURE_SWIPE_LEFT_AND_RIGHT, AccessibilityService.GESTURE_SWIPE_LEFT,
+      AccessibilityService.GESTURE_SWIPE_LEFT_AND_UP, AccessibilityService.GESTURE_SWIPE_LEFT_AND_DOWN
+    },
+    {
+      AccessibilityService.GESTURE_SWIPE_UP_AND_RIGHT, AccessibilityService.GESTURE_SWIPE_UP_AND_LEFT,
+      AccessibilityService.GESTURE_SWIPE_UP, AccessibilityService.GESTURE_SWIPE_UP_AND_DOWN
+    },
+    {
+      AccessibilityService.GESTURE_SWIPE_DOWN_AND_RIGHT, AccessibilityService.GESTURE_SWIPE_DOWN_AND_LEFT,
+      AccessibilityService.GESTURE_SWIPE_DOWN_AND_UP, AccessibilityService.GESTURE_SWIPE_DOWN
+    }
+  };
+
+  private static final int[][] SEVERAL = {
+    {
+      AccessibilityService.GESTURE_2_FINGER_SWIPE_RIGHT, AccessibilityService.GESTURE_2_FINGER_SWIPE_LEFT,
+      AccessibilityService.GESTURE_2_FINGER_SWIPE_UP, AccessibilityService.GESTURE_2_FINGER_SWIPE_DOWN
+    },
+    {
+      AccessibilityService.GESTURE_3_FINGER_SWIPE_RIGHT, AccessibilityService.GESTURE_3_FINGER_SWIPE_LEFT,
+      AccessibilityService.GESTURE_3_FINGER_SWIPE_UP, AccessibilityService.GESTURE_3_FINGER_SWIPE_DOWN
+    },
+    {
+      AccessibilityService.GESTURE_4_FINGER_SWIPE_RIGHT, AccessibilityService.GESTURE_4_FINGER_SWIPE_LEFT,
+      AccessibilityService.GESTURE_4_FINGER_SWIPE_UP, AccessibilityService.GESTURE_4_FINGER_SWIPE_DOWN
+    }
+  };
+
+  /** For two, three and four fingers: one, two and three taps. */
+  private static final int[][] TAPS = {
+    {
+      AccessibilityService.GESTURE_2_FINGER_SINGLE_TAP, AccessibilityService.GESTURE_2_FINGER_DOUBLE_TAP,
+      AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP, TWO_FINGERS_FOUR_TAPS
+    },
+    {
+      AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP, AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP,
+      AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP
+    },
+    {
+      AccessibilityService.GESTURE_4_FINGER_SINGLE_TAP, AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP,
+      AccessibilityService.GESTURE_4_FINGER_TRIPLE_TAP
+    }
+  };
+
+  private static final int[][] HOLDS = {
+    {
+      0, AccessibilityService.GESTURE_2_FINGER_DOUBLE_TAP_AND_HOLD,
+      AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP_AND_HOLD, 0
+    },
+    {
+      AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP_AND_HOLD,
+      AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP_AND_HOLD,
+      AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP_AND_HOLD
+    },
+    {0, AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP_AND_HOLD, 0}
+  };
+
+  private final Listener listener;
+  private float width = 7;
+  private float height = 15;
+
+  /** Where each finger began, and where it is: x, y, x, y. */
+  private final Map<Integer, float[]> fingers = new LinkedHashMap<>();
+
+  private Mode mode = Mode.NOTHING;
+  private int most;
+  private boolean lifting;
+  private long began;
+  private float firstX;
+  private float firstY;
+  private final List<float[]> path = new ArrayList<>();
+  private long lastProgress;
+  private double turned;
+  private double lastAngle;
+  private boolean turnBegan;
+  private int buzzed;
+
+  private int taps;
+  private int tapFingers;
+  private long tapped;
+  private float tapX;
+  private float tapY;
+
+  Touches(Listener listener) {
+    this.listener = listener;
+  }
+
+  void setScreen(float width, float height) {
+    this.width = width;
+    this.height = height;
+  }
+
+  /** Forgets the fingers, for example when Android has taken them over. */
+  void reset() {
+    fingers.clear();
+    path.clear();
+    mode = Mode.NOTHING;
+    most = 0;
+  }
+
+  // ---------------------------------------------------------------- the fingers
+
+  void down(int id, float x, float y, long time) {
+    if (fingers.isEmpty()) {
+      if (taps > 0 && time - tapped > BETWEEN_TAPS_MS) {
+        endTaps();
+      }
+      mode = Mode.WAITING;
+      most = 0;
+      lifting = false;
+      began = time;
+      firstX = x;
+      firstY = y;
+      path.clear();
+      turned = 0;
+      turnBegan = false;
+      buzzed = 0;
+      if (y > height - EDGE || y < EDGE) {
+        mode = Mode.EDGE;
+      }
+      listener.later(EXPLORE_MS);
+      listener.later(HOLD_MS);
+    } else if (mode == Mode.STROKE || mode == Mode.EDGE) {
+      // The fingers of one hand do not land together.
+      mode = Mode.WAITING;
+      path.clear();
+    }
+    fingers.put(id, new float[] {x, y, x, y});
+    most = Math.max(most, fingers.size());
+    for (float[] finger : fingers.values()) {
+      finger[0] = finger[2];
+      finger[1] = finger[3];
+    }
+    if (fingers.size() == 2) {
+      lastAngle = angle();
+      turned = 0;
+      listener.later(FAST_MS);
+    }
+    lastProgress = time;
+    add(time);
+  }
+
+  void move(int id, float x, float y) {
+    float[] finger = fingers.get(id);
+    if (finger != null) {
+      finger[2] = x;
+      finger[3] = y;
+    }
+  }
+
+  /** After all fingers of an event have moved. */
+  void moved(long time) {
+    if (mode == Mode.NOTHING || mode == Mode.OVER || lifting) {
+      return;
+    }
+    if (fingers.size() == 2 && most == 2) {
+      follow();
+    }
+    add(time);
+    if (mode == Mode.STROKE && most == 2 && time - began > LONGEST_SWIPE_MS && ways().size() < 2) {
+      drag();
+      return;
+    }
+    if (mode == Mode.EDGE) {
+      moveFromEdge(time);
+    } else if (mode == Mode.TURNING) {
+      turn();
+    } else if (mode == Mode.WAITING) {
+      if (most == 1) {
+        beginStroke(time);
+      } else if (most == 2) {
+        beginTwo(time);
+      } else if (distance() > START) {
+        mode = Mode.STROKE;
+      }
+    }
+  }
+
+  void up(int id, long time) {
+    fingers.remove(id);
+    lifting = true;
+    if (!fingers.isEmpty()) {
+      return;
+    }
+    Mode ended = mode;
+    mode = Mode.NOTHING;
+    switch (ended) {
+      case WAITING:
+        if (time - began <= TAP_MS + 60L * (most - 1)) {
+          tap(time);
+        }
+        break;
+      case EDGE:
+        if (buzzed > 0) {
+          boolean top = firstY < height / 2;
+          gesture(top ? buzzed == 1 ? FROM_TOP : FROM_TOP_LONG
+              : buzzed == 1 ? FROM_BOTTOM : FROM_BOTTOM_LONG);
+        } else if (time - began <= TAP_MS) {
+          tap(time);
+        }
+        break;
+      case STROKE:
+        endStroke();
+        break;
+      default:
+        break;
+    }
+  }
+
+  void cancel() {
+    fingers.clear();
+    mode = Mode.NOTHING;
+  }
+
+  /** A time is over. */
+  void check(long time) {
+    if (fingers.isEmpty()) {
+      if (taps > 0 && time - tapped >= BETWEEN_TAPS_MS) {
+        endTaps();
+      }
+      return;
+    }
+    if (lifting) {
+      return;
+    }
+    long held = time - began;
+    if (mode == Mode.EDGE && buzzed == 0 && held >= SLOW_START_MS && distance() < SAMPLE) {
+      explore();
+    } else if (mode == Mode.WAITING && most == 1) {
+      checkOne(held);
+    } else if (mode == Mode.WAITING) {
+      checkSeveral(held);
+    } else if (mode == Mode.STROKE && most <= 2 && time - lastProgress >= STALL_MS) {
+      if (most == 1) {
+        explore();
+      } else {
+        drag();
+      }
+    }
+  }
+
+  private void checkOne(long held) {
+    float way = distance();
+    if (taps == 1 && tapFingers == 1) {
+      if (way > START) {
+        explore();
+      } else if (held >= HOLD_MS) {
+        taps = 0;
+        mode = Mode.OVER;
+        gesture(AccessibilityService.GESTURE_DOUBLE_TAP_AND_HOLD);
+      }
+      return;
+    }
+    if (held >= EXPLORE_MS && way < REST || held >= SLOW_START_MS) {
+      explore();
+    } else if (held >= EXPLORE_MS) {
+      listener.later(SLOW_START_MS - held);
+    }
+  }
+
+  private void checkSeveral(long held) {
+    if (held >= HOLD_MS && distance() < REST && Math.abs(turned) < FIRST_TURN / 2) {
+      int before = tapFingers == most ? taps : 0;
+      int[] holds = most <= 4 ? HOLDS[most - 2] : new int[0];
+      int gesture = before < holds.length ? holds[before] : 0;
+      if (gesture != 0) {
+        taps = 0;
+        mode = Mode.OVER;
+        gesture(gesture);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- what they mean
+
+  private void explore() {
+    if (taps > 0) {
+      endTaps();
+    }
+    mode = Mode.OVER;
+    listener.onExplore();
+  }
+
+  private void drag() {
+    mode = Mode.OVER;
+    listener.onDrag(fingers.keySet().iterator().next());
+  }
+
+  private void gesture(int gesture) {
+    listener.onGesture(gesture, firstX / width);
+  }
+
+  private float[] center() {
+    float x = 0;
+    float y = 0;
+    for (float[] finger : fingers.values()) {
+      x += finger[2] / fingers.size();
+      y += finger[3] / fingers.size();
+    }
+    return new float[] {x, y};
+  }
+
+  /** How far the middle of the fingers is from where they began. */
+  private float distance() {
+    float x = 0;
+    float y = 0;
+    for (float[] finger : fingers.values()) {
+      x += (finger[2] - finger[0]) / fingers.size();
+      y += (finger[3] - finger[1]) / fingers.size();
+    }
+    return (float) Math.hypot(x, y);
+  }
+
+  private void add(long time) {
+    float[] now = center();
+    float[] last = path.isEmpty() ? null : path.get(path.size() - 1);
+    if (last == null || Math.hypot(now[0] - last[0], now[1] - last[1]) >= SAMPLE) {
+      path.add(now);
+      lastProgress = time;
+      if (most <= 2) {
+        listener.later(STALL_MS);
+      }
+    }
+  }
+
+  private void beginStroke(long time) {
+    if (distance() < START) {
+      return;
+    }
+    if (time - began <= SLOW_START_MS) {
+      if (taps > 0) {
+        endTaps();
+      }
+      mode = Mode.STROKE;
+    } else {
+      explore();
+    }
+  }
+
+  private void moveFromEdge(long time) {
+    float[] now = center();
+    float up = firstY < height / 2 ? now[1] - firstY : firstY - now[1];
+    if (Math.abs(now[0] - firstX) > Math.max(START, up)) {
+      mode = Mode.STROKE;
+      return;
+    }
+    if (up > EDGE_SHORT && buzzed == 0 || up > EDGE_LONG && buzzed == 1) {
+      buzzed++;
+      listener.buzz();
+    }
+    if (buzzed == 0 && time - began > 1200) {
+      explore();
+    }
+  }
+
+  // ---------------------------------------------------------------- two fingers
+
+  private double angle() {
+    float[][] two = fingers.values().toArray(new float[0][]);
+    return Math.atan2(two[1][3] - two[0][3], two[1][2] - two[0][2]);
+  }
+
+  private float[] spaces() {
+    float[][] two = fingers.values().toArray(new float[0][]);
+    return new float[] {
+      (float) Math.hypot(two[1][0] - two[0][0], two[1][1] - two[0][1]),
+      (float) Math.hypot(two[1][2] - two[0][2], two[1][3] - two[0][3])
+    };
+  }
+
+  private void follow() {
+    double now = angle();
+    double step = now - lastAngle;
+    if (step > Math.PI) {
+      step -= 2 * Math.PI;
+    } else if (step < -Math.PI) {
+      step += 2 * Math.PI;
+    }
+    turned += step;
+    lastAngle = now;
+  }
+
+  private void beginTwo(long time) {
+    float way = distance();
+    float[] spaces = spaces();
+    // How far one finger has moved around the other one, and how far away from it.
+    double around = Math.abs(turned) * spaces[1];
+    double apart = Math.abs(spaces[1] - spaces[0]);
+    if (around > 1.2 * way && around > apart) {
+      if (Math.abs(turned) >= FIRST_TURN) {
+        mode = Mode.TURNING;
+        turn();
+      }
+      return;
+    }
+    if (apart > 1.2 * way && apart > around) {
+      if (apart > 1.5) {
+        mode = Mode.OVER;
+        listener.onPassOn();
+      }
+      return;
+    }
+    if (way > START) {
+      if (time - began <= FAST_MS) {
+        mode = Mode.STROKE;
+      } else {
+        drag();
+      }
+    }
+  }
+
+  private void turn() {
+    double needed = turnBegan ? NEXT_TURN : FIRST_TURN;
+    while (Math.abs(turned) >= needed) {
+      boolean right = turned > 0;
+      turned -= right ? needed : -needed;
+      turnBegan = true;
+      needed = NEXT_TURN;
+      gesture(right ? TURN_RIGHT : TURN_LEFT);
+    }
+  }
+
+  // ---------------------------------------------------------------- swipes
+
+  private void endStroke() {
+    List<Integer> ways = ways();
+    if (ways.isEmpty()) {
+      return;
+    }
+    if (most == 1) {
+      if (ways.size() <= 2) {
+        gesture(ONE[ways.get(0)][ways.get(ways.size() - 1)]);
+      }
+      return;
+    }
+    if (most == 2 && ways.size() >= 3) {
+      gesture(SCRUB);
+      return;
+    }
+    if (most <= 4) {
+      float[] first = path.get(0);
+      float[] last = path.get(path.size() - 1);
+      gesture(SEVERAL[most - 2][way(last[0] - first[0], last[1] - first[1])]);
+    }
+  }
+
+  private static int way(float x, float y) {
+    if (Math.abs(x) >= Math.abs(y)) {
+      return x > 0 ? RIGHT : LEFT;
+    }
+    return y > 0 ? DOWN : UP;
+  }
+
+  /** The ways that the finger went, one after the other, without the small bends of a hand. */
+  private List<Integer> ways() {
+    List<Integer> ways = new ArrayList<>();
+    List<Float> lengths = new ArrayList<>();
+    for (int i = 1; i < path.size(); i++) {
+      float x = path.get(i)[0] - path.get(i - 1)[0];
+      float y = path.get(i)[1] - path.get(i - 1)[1];
+      put(ways, lengths, way(x, y), (float) Math.hypot(x, y));
+    }
+    float longest = 0;
+    for (float length : lengths) {
+      longest = Math.max(longest, length);
+    }
+    List<Integer> clean = new ArrayList<>();
+    List<Float> cleanLengths = new ArrayList<>();
+    for (int i = 0; i < ways.size(); i++) {
+      if (lengths.get(i) >= Math.max(LEG, longest / 4) || lengths.get(i) == longest) {
+        put(clean, cleanLengths, ways.get(i), lengths.get(i));
+      }
+    }
+    return clean;
+  }
+
+  private static void put(List<Integer> ways, List<Float> lengths, int way, float length) {
+    int last = ways.size() - 1;
+    if (last >= 0 && ways.get(last) == way) {
+      lengths.set(last, lengths.get(last) + length);
+    } else {
+      ways.add(way);
+      lengths.add(length);
+    }
+  }
+
+  // ---------------------------------------------------------------- taps
+
+  private void tap(long time) {
+    if (most > 4) {
+      return;
+    }
+    if (taps > 0 && tapFingers != most) {
+      endTaps();
+    }
+    tapFingers = most;
+    taps++;
+    tapped = time;
+    tapX = firstX;
+    tapY = firstY;
+    if (most == 1) {
+      if (taps == 2) {
+        taps = 0;
+        gesture(AccessibilityService.GESTURE_DOUBLE_TAP);
+        return;
+      }
+      if (listener.isInstant(tapX, tapY)) {
+        endTaps();
+        return;
+      }
+    } else if (taps == TAPS[most - 2].length) {
+      endTaps();
+      return;
+    }
+    listener.later(BETWEEN_TAPS_MS);
+  }
+
+  private void endTaps() {
+    int count = taps;
+    taps = 0;
+    if (tapFingers == 1) {
+      listener.onTap(tapX, tapY);
+      return;
+    }
+    if (tapFingers == 4 && count == 1) {
+      gesture(tapY < height / 2 ? FOUR_FINGERS_TAP_TOP : FOUR_FINGERS_TAP_BOTTOM);
+      return;
+    }
+    gesture(TAPS[tapFingers - 2][count - 1]);
+  }
+}

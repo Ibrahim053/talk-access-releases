@@ -80,11 +80,27 @@ final class Schemes {
     AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP_AND_HOLD,
     AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP_AND_HOLD,
     EDGE_LEFT,
-    EDGE_RIGHT
+    EDGE_RIGHT,
+    // From here on Android 13, with our own understanding of the fingers.
+    Touches.TURN_RIGHT,
+    Touches.TURN_LEFT,
+    Touches.SCRUB,
+    Touches.FROM_BOTTOM,
+    Touches.FROM_BOTTOM_LONG,
+    Touches.FROM_TOP,
+    Touches.FROM_TOP_LONG,
+    Touches.TWO_FINGERS_FOUR_TAPS,
+    Touches.FOUR_FINGERS_TAP_TOP,
+    Touches.FOUR_FINGERS_TAP_BOTTOM,
+    AccessibilityService.GESTURE_2_FINGER_SWIPE_UP,
+    AccessibilityService.GESTURE_2_FINGER_SWIPE_DOWN,
+    AccessibilityService.GESTURE_2_FINGER_SWIPE_LEFT,
+    AccessibilityService.GESTURE_2_FINGER_SWIPE_RIGHT
   };
 
   private static final int WITH_ONE_FINGER = 16;
   private static final int BEFORE_ANDROID_12 = 33;
+  private static final int BEFORE_ANDROID_13 = 41;
   private static final int LONGEST_TEXT = 100_000;
   private static final int LONGEST_NAME = 60;
 
@@ -116,8 +132,9 @@ final class Schemes {
   /** The gestures of this phone. Each has its name at the same place in gesture_names. */
   static int[] ids() {
     int count =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             ? IDS.length
+            : Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? BEFORE_ANDROID_13
             : Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? BEFORE_ANDROID_12 : WITH_ONE_FINGER;
     return java.util.Arrays.copyOf(IDS, count);
   }
@@ -295,6 +312,17 @@ final class Schemes {
   }
 
   // ---------------------------------------------------------------- the store
+
+  /** After a backup was taken. */
+  void reload() {
+    apps.clear();
+    apps.putAll(read(stored.getString(APPS, "{}")));
+    packs.clear();
+    packs.putAll(read(stored.getString(PACKS, "{}")));
+    if (listener != null) {
+      listener.run();
+    }
+  }
 
   private void save() {
     stored.edit().putString(APPS, write(apps)).putString(PACKS, write(packs)).apply();

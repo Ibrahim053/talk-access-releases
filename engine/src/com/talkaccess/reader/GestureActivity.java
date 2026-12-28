@@ -202,7 +202,8 @@ public final class GestureActivity extends ListActivity {
     if (all != null) {
       return all;
     }
-    Gesture usual = Gesture.of(gesture, Settings.get(this).movement);
+    Settings settings = Settings.get(this);
+    Gesture usual = Gesture.of(gesture, settings.movement, settings.layout);
     return usual == null ? Gesture.NOTHING.name() : usual.name();
   }
 

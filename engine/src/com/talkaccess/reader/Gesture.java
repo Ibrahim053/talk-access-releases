@@ -48,6 +48,12 @@ enum Gesture {
   OCR_SCREEN,
   CALL_OR_MEDIA,
   CURTAIN,
+  BRAILLE,
+  PAUSE,
+  LABEL,
+  PLACE,
+  PAGE_RIGHT,
+  PAGE_LEFT,
   NOTHING;
 
   final int global;
@@ -80,7 +86,49 @@ enum Gesture {
     return null;
   }
 
-  static Gesture of(int gesture, int movement) {
+  /** What a gesture does while the user has not changed it. */
+  static Gesture of(int gesture, int movement, int layout) {
+    Gesture own = layout == Settings.LIKE_IPHONE ? likeIphone(gesture) : null;
+    return own == null ? of(gesture, movement) : own;
+  }
+
+  /** The gestures that are other ones with VoiceOver. The rest is the same in both. */
+  private static Gesture likeIphone(int gesture) {
+    switch (gesture) {
+      case AccessibilityService.GESTURE_2_FINGER_SINGLE_TAP:
+        return PAUSE;
+      case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP:
+        return ITEMS;
+      case AccessibilityService.GESTURE_2_FINGER_DOUBLE_TAP_AND_HOLD:
+        return LABEL;
+      case AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP:
+        return PLACE;
+      case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP:
+        return SILENT;
+      case AccessibilityService.GESTURE_3_FINGER_SWIPE_UP:
+        return PAGE_NEXT;
+      case AccessibilityService.GESTURE_3_FINGER_SWIPE_DOWN:
+        return PAGE_PREVIOUS;
+      case AccessibilityService.GESTURE_3_FINGER_SWIPE_LEFT:
+        return PAGE_RIGHT;
+      case AccessibilityService.GESTURE_3_FINGER_SWIPE_RIGHT:
+        return PAGE_LEFT;
+      case AccessibilityService.GESTURE_4_FINGER_SINGLE_TAP:
+        return FIRST;
+      case AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP:
+        return BRAILLE;
+      case AccessibilityService.GESTURE_4_FINGER_TRIPLE_TAP:
+        return TIME;
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_UP:
+        return HOME;
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_DOWN:
+        return NOTIFICATIONS;
+      default:
+        return null;
+    }
+  }
+
+  private static Gesture of(int gesture, int movement) {
     boolean down = movement == Settings.DOWN_IS_NEXT;
     boolean left = movement == Settings.LEFT_IS_NEXT;
     switch (gesture) {
@@ -112,8 +160,35 @@ enum Gesture {
         return EXTENSIONS;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_LEFT:
         return ASSISTANT;
+      case Touches.TURN_RIGHT:
+        return ROTOR_SETTING;
+      case Touches.TURN_LEFT:
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_RIGHT:
+        return ROTOR_SETTING_BACK;
+      case Touches.SCRUB:
+        return BACK;
+      case Touches.FROM_BOTTOM:
+        return HOME;
+      case Touches.FROM_BOTTOM_LONG:
+        return RECENTS;
+      case Touches.FROM_TOP:
+        return NOTIFICATIONS;
+      case Touches.FROM_TOP_LONG:
+        return QUICK_SETTINGS;
+      case Touches.TWO_FINGERS_FOUR_TAPS:
+        return SETTINGS;
+      case Touches.FOUR_FINGERS_TAP_TOP:
+        return FIRST;
+      case Touches.FOUR_FINGERS_TAP_BOTTOM:
+        return LAST;
+      case AccessibilityService.GESTURE_2_FINGER_SWIPE_UP:
+        return READ_ALL;
+      case AccessibilityService.GESTURE_2_FINGER_SWIPE_DOWN:
+        return READ;
       case AccessibilityService.GESTURE_2_FINGER_DOUBLE_TAP:
         return CALL_OR_MEDIA;
+      case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP:
+        return BRAILLE;
       case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP:
         return CURTAIN;
       case AccessibilityService.GESTURE_2_FINGER_TRIPLE_TAP:

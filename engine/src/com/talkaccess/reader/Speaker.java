@@ -5,6 +5,7 @@ package com.talkaccess.reader;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +23,9 @@ final class Speaker {
           .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
           .build();
   private static final long RETRY_MS = 2000;
+
+  /** Music gets its volume back only after a pause, not between two items. */
+  private static final long QUIET_MS = 900;
 
   private final Context context;
   private final Settings settings;
@@ -50,10 +54,17 @@ final class Speaker {
 
   private String afterId;
 
+  private final AudioManager audio;
+  private final AudioManager.OnAudioFocusChangeListener nothing = change -> {};
+  private final Runnable lower = this::lowerOthers;
+  private final Runnable restore = this::restoreOthers;
+  private volatile boolean lowered;
+
   Speaker(Context context) {
     this.context = context;
     settings = Settings.get(context);
     words = Words.get(context);
+    audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
     pool = new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AUDIO).build();
     focusSound = pool.load(context, R.raw.focus, 1);
     clickSound = pool.load(context, R.raw.click, 1);
@@ -119,9 +130,41 @@ final class Speaker {
     }
   }
 
+  // Both run on the main thread, so that the speech does not wait for them.
+
+  @SuppressWarnings("deprecation")
+  private void lowerOthers() {
+    if (!lowered && settings.lowerOthers && audio.isMusicActive()) {
+      lowered =
+          audio.requestAudioFocus(
+                  nothing,
+                  AudioManager.STREAM_MUSIC,
+                  AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+              == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+  }
+
+  @SuppressWarnings("deprecation")
+  private void restoreOthers() {
+    if (lowered) {
+      lowered = false;
+      audio.abandonAudioFocus(nothing);
+    }
+  }
+
+  private void restoreLater() {
+    if (lowered) {
+      main.removeCallbacks(restore);
+      main.postDelayed(restore, QUIET_MS);
+    }
+  }
+
   private void finished(String id) {
     Runnable task = null;
     synchronized (this) {
+      if (id != null && id.equals(String.valueOf(number))) {
+        restoreLater();
+      }
       if (id != null && id.equals(afterId)) {
         task = afterLast;
         afterLast = null;
@@ -187,6 +230,10 @@ final class Speaker {
       voice.setSpeechRate(usedRate / 100f);
     }
     String id = String.valueOf(++number);
+    if (settings.lowerOthers) {
+      main.removeCallbacks(restore);
+      main.post(lower);
+    }
     if (after != null) {
       afterLast = after;
       afterId = id;
@@ -208,6 +255,7 @@ final class Speaker {
     if (ready) {
       voice.stop();
     }
+    restoreLater();
   }
 
   /** Turns the speech off or on again. Returns true when it is on. */
@@ -257,6 +305,7 @@ final class Speaker {
   synchronized void close() {
     closed = true;
     main.removeCallbacksAndMessages(null);
+    restoreOthers();
     if (voice != null) {
       shut(voice);
     }

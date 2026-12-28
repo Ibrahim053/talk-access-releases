@@ -12,6 +12,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /** Measures how long each voice of the phone needs until it starts to speak. */
 final class VoiceTest {
@@ -43,6 +44,13 @@ final class VoiceTest {
   private int question;
 
   private final Runnable tooLate = () -> finish(-1);
+
+  /** A voice that cannot speak this language does not count. Null for any. */
+  private Locale language;
+
+  void setLanguage(Locale language) {
+    this.language = language;
+  }
 
   VoiceTest(Context context, List<String> names, String text, Listener listener) {
     this.context = context.getApplicationContext();
@@ -81,7 +89,7 @@ final class VoiceTest {
             main.post(
                 () -> {
                   if (now == question) {
-                    if (status == TextToSpeech.SUCCESS) {
+                    if (status == TextToSpeech.SUCCESS && speaks()) {
                       listen();
                       ask();
                     } else {
@@ -94,6 +102,17 @@ final class VoiceTest {
         name.isEmpty()
             ? new TextToSpeech(context, ready)
             : new TextToSpeech(context, ready, name);
+  }
+
+  private boolean speaks() {
+    if (language == null) {
+      return true;
+    }
+    try {
+      return voice.isLanguageAvailable(language) >= TextToSpeech.LANG_AVAILABLE;
+    } catch (RuntimeException e) {
+      return false;
+    }
   }
 
   private void listen() {
