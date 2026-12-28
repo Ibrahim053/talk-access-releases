@@ -2,6 +2,7 @@
 
 The events go to the kernel device, so they take the same way as real fingers.
 """
+import math
 import os
 import random
 import re
@@ -93,6 +94,24 @@ def from_edge(right):
         steps.append((frame(fingers(1, x + step * i, 0.5), "move") +
                       frame(fingers(1, x + step * (i + 1), 0.5), "move"), 0))
     return steps + [(frame(fingers(1, x + step * 8, 0.5), "up"), 0)]
+
+
+def turn(degrees):
+    """Two fingers turn like on a dial."""
+    def places(part):
+        angle = math.radians(20 + degrees * part)
+        # The screen is about twice as high as it is wide.
+        x, y = 0.25 * math.cos(angle), 0.115 * math.sin(angle)
+        return [(0.5 - x, 0.5 - y), (0.5 + x, 0.5 + y)]
+    steps = [(frame(places(0), "down"), 0.02)]
+    steps += [(frame(places(i / 12), "move"), 0.01) for i in range(1, 13)]
+    return steps + [(frame(places(1), "up"), 0)]
+
+
+def from_bottom(way):
+    steps = [(frame([(0.5, 0.998)], "down"), 0.01)]
+    steps += [(frame([(0.5, 0.998 - way * i / 10)], "move"), 0.01) for i in range(1, 11)]
+    return steps + [(frame([(0.5, 0.998 - way)], "up"), 0)]
 
 
 def swipe(count, *moves):
@@ -282,11 +301,22 @@ if "engine" in sys.argv:
         TESTS = TESTS[:4] if "straight" in sys.argv else TESTS[:6] + TESTS[8:9]
     else:
         TESTS += [
-            ("إصبعين نقرة", tap(2), "CLICK"), ("3 أصابع لفوق", swipe(3, U), "HOME"),
-            ("3 أصابع لتحت", swipe(3, D), "NOTIFICATIONS"),
+            ("إصبعين نقرة", tap(2), "PAUSE"), ("3 أصابع لفوق", swipe(3, U), "PAGE_NEXT"),
+            ("3 أصابع لتحت", swipe(3, D), "PAGE_PREVIOUS"),
             ("4 أصابع لليسار", swipe(4, L), "ROTOR_SETTING"),
-            ("إصبعين 3 نقرات", tap(2, 3), "TIME"),
+            ("إصبعين 3 نقرات", tap(2, 3), "ITEMS"),
         ]
+        if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 33:
+            TESTS += [
+                ("لف إصبعين لليمين", turn(50), "ROTOR_SETTING"),
+                ("لف إصبعين لليسار", turn(-50), "ROTOR_SETTING_BACK"),
+                ("إصبعين لتحت", swipe(2, D), "READ"),
+                ("4 أصابع نقرة فوق", [(frame(fingers(4, 0.5, 0.3), "down"), 0.03),
+                                       (frame(fingers(4, 0.5, 0.3), "up"), 0)], "FIRST"),
+                ("فرك بإصبعين", swipe(2, (0.3, 0), (-0.3, 0.01), (0.3, 0.01)), "BACK"),
+                ("من الحافة السفلية", from_bottom(0.25), "HOME"),
+                ("من الحافة السفلية بعيد", from_bottom(0.6), "RECENTS"),
+            ]
 
 
 def heard():
@@ -349,7 +379,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -467,6 +497,10 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             if said:
                 break
         print("تكلم في السحبة:", attempt + 1)
+        if not said:
+            print(adb("logcat", "-d", "-s", "TalkAccessGesture", "TalkAccessWindow", "TalkAccess")[-800:])
+            print("\n".join(re.findall(r".*(?:mCurrentFocus|mFocusedApp).*", adb("shell", "dumpsys", "window"))))
+            print(adb("shell", "dumpsys accessibility | head -25")[:1500])
         expect("القارئ رجع بعد التحديث", said, *"abcdefghijklmnopqrstuvwxyz")
         adb("shell", "am", "force-stop", "com.android.settings")
         sys.exit(1 if bad else 0)
@@ -691,7 +725,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
             time.sleep(4)
         else:
-            expect("رقم الصف", row, "5 of 6")
+            expect("رقم الصف", row, "5 of 10")
         expect("وش يقدر يسوي", row, "double tap to press")
         if "several" in sys.argv:
             # An earlier check has turned the rotor.
@@ -706,6 +740,147 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         press_row("Number of the row")
         press_row("What you can")
         expect("رجعت مثل ما كانت", go_to("Say capital"), "Say capital before a capital letter: on")
+        sys.exit(1 if bad else 0)
+    if "braille" in sys.argv:
+        PLACES = [(0.85, 0.3), (0.85, 0.5), (0.85, 0.7), (0.15, 0.3), (0.15, 0.5), (0.15, 0.7)]
+
+        def dots(names, hold=0.05):
+            points = [PLACES[int(n) - 1] for n in names]
+            return [(frame(points, "down"), hold), (frame(points, "up"), 0.05)]
+
+        def keyboard():
+            return adb("shell", "settings", "get", "secure", "default_input_method").strip()
+
+        usual = keyboard()
+        adb("shell", "ime", "enable", "com.talkaccess.reader/.BrailleKeyboard")
+        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+        time.sleep(5)
+        opened = hear(tap(4, 2), 5)
+        print("اللوحة:", keyboard(), "|", opened)
+        if "six fingers" not in opened:
+            go_to("edit box", 6)
+            opened += hear(tap(1, 2), 4)
+        expect("فتح لوحة برايل", opened, "Hold the screen with six fingers")
+        expect("تعرف مكان الأصابع", hear(dots("123456", 1.8), 2), "Ready. The screen looks away")
+        written = [hear(dots(d), 1.5) for d in ("125", "24")]
+        print("الحروف:", written)
+        expect("حرف ببرايل", " ".join(written), "h")
+        hear(swipe(1, L), 1.5)
+        expect("سماع النص", hear(swipe(2, L), 2), "hi")
+        hear(swipe(2, R), 1.5)
+        left = hear(swipe(2, L), 2)
+        expect("حذف الكلمة", "نعم" if left and "hi" not in left else left, "نعم")
+        expect("تغيير اللغة", hear(swipe(2, U), 2), "Arabic braille")
+        written = [hear(dots(d), 1.5) for d in ("134", "12")]
+        expect("حرف عربي", " ".join(written), "\u0645")
+        hear(swipe(2, U), 2)
+        hear(swipe(3, U), 4)
+        expect("رجوع للوحة العادية", keyboard(), usual)
+        expect("الإيماءات بعد اللوحة", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "e", "a")
+        adb("shell", "ime", "set", usual)
+        sys.exit(1 if bad else 0)
+    if "more" in sys.argv:
+        def choose(*names):
+            text = open_menu()
+            for name in names:
+                go_to(name, 25)
+                text = hear(tap(1, 2), 3)
+            return text
+
+        def option(name):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
+            time.sleep(4)
+            go_to(name)
+            return hear(tap(1, 2), 2)
+
+        def settings():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+            hear(swipe(1, R))
+
+        settings()
+        adb("shell", "su 2000 cmd notification post -t Hello tag9 Evening")
+        time.sleep(3)
+        shown = choose("Last notifications")
+        expect("سجل الإشعارات", shown + " | " + go_to("Evening", 6), "Evening")
+        settings()
+        expect("نقرة وحدة على عنصر", hear(tap(1), 2.5), ",", "a", "e")
+        slow = [(frame([(0.5, 0.35)], "down"), 0.5)]
+        slow += [(frame([(0.5, 0.35 + i * 0.01)], "move"), 0.08) for i in range(1, 26)]
+        found = hear(slow + [(frame([(0.5, 0.6)], "up"), 0)], 2)
+        print("الاستكشاف بالإصبع:", found)
+        expect("الاستكشاف بالإصبع", "نعم" if found.count("|") >= 1 else found, "نعم")
+        settings()
+        expect("تشغيل المؤقت", choose("Timer", "Tell me when", "1 minutes"), "The timer runs, 1 minutes")
+        adb("logcat", "-c")
+        for _ in range(16):
+            time.sleep(5)
+            if "The time is over" in " ".join(heard()):
+                break
+        expect("انتهى المؤقت", " | ".join(heard()), "The time is over, 1 minutes")
+
+        expect("خيار الوقت", option("Say the time by itself"), "each hour while")
+        now = int(adb("shell", "date", "+%s").strip())
+        began = time.time()
+        adb("logcat", "-c")
+        adb("shell", "date", "@%d" % (now - now % 3600 + 3600 - 12))
+        for _ in range(8):
+            time.sleep(4)
+            if "battery" in " ".join(heard()):
+                break
+        expect("نطق الساعة لحالها", " | ".join(heard()), ":00")
+        adb("shell", "date", "@%d" % (now + int(time.time() - began)))
+        for _ in range(4):
+            option("Say the time by itself")
+
+        expect("خيار تغطية الجوال", option("Covering the top"), ": on")
+        settings()
+        adb("emu", "sensor", "set", "proximity", "1")
+        time.sleep(1)
+        for _ in range(4):
+            adb("logcat", "-c")
+            draw(swipe(1, R, U))
+            time.sleep(3)
+            if "READ" in adb("logcat", "-d", "-s", "TalkAccessGesture"):
+                break
+        print("الحساس:", adb("emu", "sensor", "set", "proximity", "0").strip())
+        time.sleep(1.5)
+        before = len(heard())
+        time.sleep(6)
+        expect("تغطية الجوال توقف القراءة", "نعم" if len(heard()) == before else "لا", "نعم")
+        adb("emu", "sensor", "set", "proximity", "1")
+        option("Covering the top")
+
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+        if version >= 31:
+            settings()
+            print("لوحات المفاتيح:", re.findall(r"Device \d+: .*", adb("shell", "dumpsys", "input"))[:12])
+            words = []
+            for keys in ("57 22", "57 22", "57 21", "57 59 22"):
+                adb("logcat", "-c")
+                adb("shell", "input keycombination " + keys)
+                time.sleep(2)
+                words.append(" | ".join(heard()))
+            print("بلوحة المفاتيح:", words)
+            expect("ألت مع السهم", "نعم" if words[0] and words[1] and words[0] == words[2] and words[1] != words[0] else "لا", "نعم")
+        # The settings go to a file, one is changed, and the file brings the old one back.
+        def main_screen(name):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.MainActivity")
+            time.sleep(4)
+            go_to(name, 40)
+            return hear(tap(1, 2), 6)
+
+        option("Lower music")
+        print("حفظ:", main_screen("Keep the settings"))
+        print("زر الحفظ:", go_to("SAVE", 30) if version < 31 else go_to("Save", 30), hear(tap(1, 2), 5))
+        expect("ملف الإعدادات", adb("shell", "ls /sdcard/Download /sdcard/Documents /sdcard"), "talk-access-settings")
+        expect("تغيير بعد الحفظ", option("Lower music"), ": on")
+        print("استرجاع:", main_screen("Take the settings"))
+        print("الملف:", go_to("talk-access-settings", 30), hear(tap(1, 2), 6))
+        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
+        time.sleep(4)
+        expect("رجوع الإعدادات", go_to("Lower music"), ": off")
+        option("Lower music")
         sys.exit(1 if bad else 0)
     if "call" in sys.argv:
         def black():
@@ -734,16 +909,22 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 break
         time.sleep(3)
         print("ترن:", state(), "|", " | ".join(heard()[-4:]))
-        draw(tap(2, 2))
-        time.sleep(5)
+        for _ in range(2):
+            draw(tap(2, 2))
+            time.sleep(5)
+            if state() != "1":
+                break
         if label.endswith(" 30"):
             # Android 11 lets only an app with the permission answer.
             print("معلومة: %s: الرد بإصبعين: %s" % (label, state()))
             adb("emu", "gsm", "cancel", "5551234")
             sys.exit(1 if bad else 0)
         expect("الرد بإصبعين", state(), "2")
-        draw(tap(2, 2))
-        time.sleep(5)
+        for _ in range(2):
+            draw(tap(2, 2))
+            time.sleep(5)
+            if state() == "0":
+                break
         expect("إنهاء المكالمة", "نعم" if state() == "0" else state(), "نعم")
         adb("emu", "gsm", "cancel", "5551234")
         sys.exit(1 if bad else 0)
