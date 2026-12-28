@@ -70,6 +70,11 @@ final class Menu {
       add(titles, tasks, R.string.last_repeat, () -> tell(spoken));
       add(titles, tasks, R.string.last_spell, () -> tell(spell(spoken)));
     }
+    String app = engine.app();
+    if (!app.isEmpty() && !app.equals(service.getPackageName())) {
+      add(titles, tasks, R.string.gestures_here,
+          () -> open(GestureActivity.forApp(service, app)));
+    }
     add(titles, tasks, R.string.time_battery, () -> tell(service.time()));
     add(titles, tasks, R.string.settings, this::openSettings);
     show(
@@ -86,7 +91,7 @@ final class Menu {
 
   // ---------------------------------------------------------------- the items of the screen
 
-  private void collectItems() {
+  void collectItems() {
     engine.collect(
         (nodes, texts) ->
             main.post(
@@ -310,10 +315,13 @@ final class Menu {
     return letters.toString();
   }
 
-  private void openSettings() {
+  void openSettings() {
+    open(new Intent(service, MainActivity.class));
+  }
+
+  private void open(Intent intent) {
     if (!isLocked()) {
-      service.startActivity(
-          new Intent(service, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
   }
 

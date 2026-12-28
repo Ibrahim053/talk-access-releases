@@ -124,6 +124,9 @@ public final class MainActivity extends Activity {
         };
     Updater.get(this).listen(updates);
 
+    addButton(
+        getString(R.string.gestures_change),
+        () -> startActivity(new Intent(this, GestureActivity.class)));
     addButton(getString(R.string.speed), this::showSpeed);
     addButton(getString(R.string.guide), this::showGuide);
     if (Errors.read(this) != null) {

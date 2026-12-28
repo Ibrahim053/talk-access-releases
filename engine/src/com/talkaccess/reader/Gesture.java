@@ -4,8 +4,9 @@
 package com.talkaccess.reader;
 
 import android.accessibilityservice.AccessibilityService;
+import android.os.Build;
 
-/** What each gesture does. */
+/** What a gesture can do. The names for the user are in the array action_names, in this order. */
 enum Gesture {
   NEXT,
   PREVIOUS,
@@ -27,7 +28,18 @@ enum Gesture {
   HOME(AccessibilityService.GLOBAL_ACTION_HOME),
   RECENTS(AccessibilityService.GLOBAL_ACTION_RECENTS),
   NOTIFICATIONS(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
-  QUICK_SETTINGS(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);
+  QUICK_SETTINGS(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS),
+  POWER(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG),
+  LOCK(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN),
+  SCREENSHOT(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT),
+  NEXT_HEADING,
+  PREVIOUS_HEADING,
+  PAGE_NEXT,
+  PAGE_PREVIOUS,
+  ITEMS,
+  REPEAT,
+  SETTINGS,
+  NOTHING;
 
   final int global;
 
@@ -37,6 +49,20 @@ enum Gesture {
 
   Gesture(int global) {
     this.global = global;
+  }
+
+  boolean isSupported() {
+    return this != LOCK && this != SCREENSHOT || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+  }
+
+  /** Null when a later version has written the name. */
+  static Gesture named(String name) {
+    for (Gesture gesture : values()) {
+      if (gesture.name().equals(name)) {
+        return gesture;
+      }
+    }
+    return null;
   }
 
   static Gesture of(int gesture, int movement) {

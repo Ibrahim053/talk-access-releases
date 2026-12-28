@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.Date;
@@ -24,6 +25,10 @@ import java.util.Date;
 public final class ReaderService extends AccessibilityService {
 
   private static final long STUCK_MS = 1500;
+
+  /** The part of the width that belongs to each edge. */
+  private static final float EDGE = 0.07f;
+
   private static final long UPDATE_FIRST_MS = 60_000;
   private static final long UPDATE_EVERY_MS = 24L * 60 * 60 * 1000;
 
@@ -34,6 +39,7 @@ public final class ReaderService extends AccessibilityService {
   private Engine engine;
   private Menu menu;
   private Settings settings;
+  private Schemes schemes;
 
   private final BroadcastReceiver unlocked =
       new BroadcastReceiver() {
@@ -82,6 +88,7 @@ public final class ReaderService extends AccessibilityService {
     Errors.watch(this);
     stopParts();
     settings = Settings.get(this);
+    schemes = Schemes.get(this);
     speaker = new Speaker(this);
     engine = new Engine(this, speaker);
     menu = new Menu(this, speaker, engine);
@@ -90,6 +97,8 @@ public final class ReaderService extends AccessibilityService {
       info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES;
       setServiceInfo(info);
     }
+    schemes.listen(this::askForTouches);
+    askForTouches();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
     }
@@ -135,6 +144,23 @@ public final class ReaderService extends AccessibilityService {
     return false;
   }
 
+  /** Android tells where a swipe began only when somebody asks. Most users do not need it. */
+  private void askForTouches() {
+    AccessibilityServiceInfo info =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? getServiceInfo() : null;
+    if (info == null) {
+      return;
+    }
+    int flags =
+        schemes.usesEdges()
+            ? info.flags | AccessibilityServiceInfo.FLAG_SEND_MOTION_EVENTS
+            : info.flags & ~AccessibilityServiceInfo.FLAG_SEND_MOTION_EVENTS;
+    if (flags != info.flags) {
+      info.flags = flags;
+      setServiceInfo(info);
+    }
+  }
+
   private void stopParts() {
     if (menu != null) {
       menu.close();
@@ -163,23 +189,55 @@ public final class ReaderService extends AccessibilityService {
 
   @Override
   public boolean onGesture(AccessibilityGestureEvent event) {
-    return onGestureId(event.getGestureId());
+    int gesture = event.getGestureId();
+    return onGestureId(gesture, edge(event, gesture));
   }
 
   @Override
   @SuppressWarnings("deprecation")
   protected boolean onGesture(int gesture) {
-    return onGestureId(gesture);
+    return onGestureId(gesture, 0);
   }
 
-  private boolean onGestureId(int gesture) {
+  /** The edge where a swipe to the middle began, or 0. */
+  private int edge(AccessibilityGestureEvent event, int gesture) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        || gesture != GESTURE_SWIPE_RIGHT && gesture != GESTURE_SWIPE_LEFT
+        || schemes == null || !schemes.usesEdges() || event.getMotionEvents().isEmpty()) {
+      return 0;
+    }
+    float x = event.getMotionEvents().get(0).getRawX();
+    float width = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds().width();
+    if (gesture == GESTURE_SWIPE_RIGHT) {
+      return x < width * EDGE ? Schemes.EDGE_LEFT : 0;
+    }
+    return x > width * (1 - EDGE) ? Schemes.EDGE_RIGHT : 0;
+  }
+
+  private void openApp(String name) {
+    Intent intent = getPackageManager().getLaunchIntentForPackage(name);
+    if (intent == null) {
+      speaker.say(getString(R.string.app_gone), true);
+    } else {
+      startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+  }
+
+  private boolean onGestureId(int gesture, int edge) {
     if (engine == null) {
       return false;
     }
-    Gesture action = Gesture.of(gesture, settings.movement);
+    String changed = schemes.find(engine.app(), gesture, edge);
+    if (changed != null && changed.startsWith(Schemes.APP)) {
+      Log.i("TalkAccessGesture", changed);
+      openApp(changed.substring(Schemes.APP.length()));
+      return true;
+    }
+    Gesture action =
+        changed == null ? Gesture.of(gesture, settings.movement) : Gesture.named(changed);
     Log.i("TalkAccessGesture", String.valueOf(action));
-    if (action == null) {
-      return false;
+    if (action == null || action == Gesture.NOTHING) {
+      return action != null;
     }
     if (action.global == 0) {
       Stopwatch.gesture();
@@ -239,6 +297,27 @@ public final class ReaderService extends AccessibilityService {
                   });
             });
         break;
+      case NEXT_HEADING:
+        used.onGesture(() -> used.moveTo(Nodes::isHeading, true));
+        break;
+      case PREVIOUS_HEADING:
+        used.onGesture(() -> used.moveTo(Nodes::isHeading, false));
+        break;
+      case PAGE_NEXT:
+        used.onGesture(() -> used.page(true));
+        break;
+      case PAGE_PREVIOUS:
+        used.onGesture(() -> used.page(false));
+        break;
+      case ITEMS:
+        menu.collectItems();
+        break;
+      case REPEAT:
+        speaker.say(speaker.last(), true);
+        return true;
+      case SETTINGS:
+        menu.openSettings();
+        return true;
       case TIME:
         speaker.say(time(), true);
         return true;
