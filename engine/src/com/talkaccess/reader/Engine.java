@@ -57,7 +57,16 @@ final class Engine {
 
   private volatile long busySince;
   private volatile boolean reading;
+
+  /** The names of the last items. */
+  private final String[] recent = new String[12];
+
+  private int recentCount;
+
+  /** Only for Android 5.0. */
+  private AccessibilityNodeInfo lastWindow;
   private volatile String app = "";
+  private final SecondVoice second;
 
   private final Object scrollLock = new Object();
   private int scrolls;
@@ -100,7 +109,8 @@ final class Engine {
   private final Runnable tellPlace = () -> guard(this::sayPlace);
   private final Runnable enterWindow = () -> guard(this::enterNewWindow);
 
-  Engine(AccessibilityService service, Speaker speaker) {
+  Engine(AccessibilityService service, Speaker speaker, SecondVoice second) {
+    this.second = second;
     this.service = service;
     this.speaker = speaker;
     rotor = new Rotor(service, this, speaker);
@@ -331,6 +341,13 @@ final class Engine {
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
+    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.LOLLIPOP) {
+      AccessibilityNodeInfo top = event.getSource();
+      for (AccessibilityNodeInfo node = top; node != null; node = node.getParent()) {
+        top = node;
+      }
+      lastWindow = top == null ? lastWindow : top;
+    }
     long now = SystemClock.uptimeMillis();
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
@@ -559,6 +576,8 @@ final class Engine {
       } else if (!text.isEmpty()) {
         text = app + ": " + text;
       }
+      second.say(SecondVoice.FOR_NOTIFICATIONS, text, false);
+      return;
     }
     speaker.say(text, false);
   }
@@ -582,7 +601,23 @@ final class Engine {
       return service.getRootInActiveWindow(
           AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
     }
-    return service.getRootInActiveWindow();
+    AccessibilityNodeInfo root = service.getRootInActiveWindow();
+    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP
+        || root != null && root.getChildCount() > 0) {
+      return root;
+    }
+    // Android 5.0 sometimes does not notice that another window is in front.
+    if (lastWindow != null && lastWindow.refresh()) {
+      return lastWindow;
+    }
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      AccessibilityNodeInfo other = window.getRoot();
+      if (window.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && other != null
+          && other.getChildCount() > 0) {
+        return other;
+      }
+    }
+    return root;
   }
 
   /** The item of the reader as it is now, or null. */
@@ -608,6 +643,7 @@ final class Engine {
     current = item;
     currentChanges = changes;
     currentState = Nodes.state(service, item);
+    recent[recentCount++ % recent.length] = Nodes.name(item);
     item.getBoundsInScreen(currentPlace);
     currentWindow = item.getWindowId();
     lastItems.remove(currentWindow);
@@ -956,7 +992,7 @@ final class Engine {
     return null;
   }
 
-  private static AccessibilityNodeInfo nextInList(
+  private AccessibilityNodeInfo nextInList(
       AccessibilityNodeInfo list, AccessibilityNodeInfo from, String text, boolean forward,
       Nodes.Filter filter, boolean ended) {
     // Lists use the same view again for another row, so the text tells whether it is the same item.
@@ -970,6 +1006,9 @@ final class Engine {
     if (same == null && !ended) {
       return null;
     }
+    if (same == null) {
+      same = lastKnown(list, forward);
+    }
     AccessibilityNodeInfo found =
         same == null ? Order.edge(list, forward, filter) : Order.next(same, forward, filter);
     if (found == null || !Order.isInside(found, list)) {
@@ -977,6 +1016,30 @@ final class Engine {
     }
     // Android may still remember the row that this view showed before the movement.
     return found.refresh() && filter.accepts(found) ? found : null;
+  }
+
+  /** The last of the rows at the beginning that the user has heard already. */
+  private AccessibilityNodeInfo lastKnown(AccessibilityNodeInfo list, boolean forward) {
+    AccessibilityNodeInfo known = null;
+    AccessibilityNodeInfo item = Order.edge(list, forward, Nodes::isStop);
+    for (int i = 0; item != null && i < recent.length && Order.isInside(item, list); i++) {
+      if (!isRecent(Nodes.name(item))) {
+        break;
+      }
+      known = item;
+      item = Order.next(item, forward, Nodes::isStop);
+    }
+    return known;
+  }
+
+  /** A row that is cut at the edge has lost the end of its text. */
+  private boolean isRecent(String name) {
+    for (String old : recent) {
+      if (old != null && !name.isEmpty() && old.startsWith(name)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Waits a moment, or until the list moves. Returns false when the reader closes. */
@@ -1004,6 +1067,9 @@ final class Engine {
       item = root == null ? null : Order.edge(root, first, Nodes::isStop);
     }
     if (item == null) {
+      Log.i("TalkAccessWindow", "nothing here: " + (root == null ? "no window"
+          : root.getPackageName() + ", " + root.getChildCount() + ", " + root.isVisibleToUser())
+          + ", windows " + service.getWindows().size());
       speaker.play(speaker.edgeSound);
       speaker.say(service.getString(R.string.no_text), true);
     } else {
