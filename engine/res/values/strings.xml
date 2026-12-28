@@ -273,6 +273,15 @@
   <string name="curtain_on">The screen is black. The reader goes on</string>
   <string name="curtain_off">The screen is on</string>
   <string name="curtain_old">The screen curtain needs Android 5.1 or newer</string>
+  <string name="label">Give the item a name</string>
+  <string name="label_name">New name</string>
+  <string name="label_saved">Its name is now %1$s</string>
+  <string name="rotor_lines">Lines</string>
+  <string name="rotor_sentences">Sentences</string>
+  <string name="act_select">Start or end selecting</string>
+  <string name="selecting">Swipe up or down to select</string>
+  <string name="selecting_end">Selecting has ended</string>
+  <string name="unselected">not selected</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>

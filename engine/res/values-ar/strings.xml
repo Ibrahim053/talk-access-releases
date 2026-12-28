@@ -273,6 +273,15 @@
   <string name="curtain_on">الشاشة سوداء، والقارئ شغال</string>
   <string name="curtain_off">الشاشة ظاهرة</string>
   <string name="curtain_old">ستارة الشاشة تحتاج أندرويد 5.1 أو أحدث</string>
+  <string name="label">تسمية العنصر</string>
+  <string name="label_name">الاسم الجديد</string>
+  <string name="label_saved">صار اسمه %1$s</string>
+  <string name="rotor_lines">الأسطر</string>
+  <string name="rotor_sentences">الجمل</string>
+  <string name="act_select">بدء التحديد أو إنهاؤه</string>
+  <string name="selecting">اسحب لفوق أو لتحت للتحديد</string>
+  <string name="selecting_end">انتهى التحديد</string>
+  <string name="unselected">غير محدد</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
