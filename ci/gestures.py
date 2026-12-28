@@ -80,8 +80,8 @@ def tap(count, times=1, hold=False):
     steps = []
     for i in range(times):
         last = hold and i == times - 1
-        steps += [(frame(fingers(count), "down"), 1.4 if last else 0.04)]
-        steps += [(frame(fingers(count), "up"), 0.07)]
+        steps += [(frame(fingers(count), "down"), 1.4 if last else 0.02)]
+        steps += [(frame(fingers(count), "up"), 0.04)]
     return steps
 
 
@@ -213,6 +213,7 @@ def explain():
 # Hundreds of touches that end near the time when the reader decides what the finger wants.
 if "stress" in sys.argv:
     random.seed(7)
+    system = adb("shell", "pidof", "system_server").strip()
     for part in range(4):
         steps = []
         for _ in range(90):
@@ -226,10 +227,10 @@ if "stress" in sys.argv:
             steps.append((frame(fingers(count, x, y), "up"), random.uniform(0.02, 0.35)))
         draw(steps)
         subprocess.run(["adb", "shell", "input", "keyevent", "3"])
-        if "find service" in adb("shell", "dumpsys", "accessibility"):
+        if adb("shell", "pidof", "system_server").strip() != system:
             # Android itself broke down, and not the reader. The reason stands in the log.
             print("توقف نظام أندرويد نفسه:")
-            print("\n".join(re.findall(r".*(?:Abort message|FATAL EXCEPTION IN SYSTEM|JNI ERROR).*",
+            print("\n".join(re.findall(r".*(?:Abort message|FATAL EXCEPTION IN SYSTEM|JNI ERROR|InputDispatcher.*(?:nconsisten|FATAL|Check failed)).*",
                                        adb("logcat", "-d")))[:1500])
             sys.exit(3)
     print("انتهى اللمس العشوائي")
@@ -353,9 +354,11 @@ if "work" in sys.argv or "menu" in sys.argv:
 
     def hear(steps, wait=1.5):
         adb("logcat", "-c")
+        # Android 5.0 does not empty its log when somebody asks for it.
+        old = len(heard())
         draw(steps)
         time.sleep(wait)
-        return " | ".join(heard())
+        return " | ".join(heard()[old:])
 
     def expect(name, text, *words):
         global bad

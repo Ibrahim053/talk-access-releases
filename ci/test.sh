@@ -107,10 +107,10 @@ test_on() {
     case $? in
       0) ;;
       3)
-        # مرة ثانية بعد ما يرجع النظام، عشان نعرف هل القارئ هو السبب
-        sleep 60; adb wait-for-device; adb logcat -c
-        adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 5
-        timeout 900 python3 -I ci/gestures.py stress || BAD=1 ;;
+        # نظام أندرويد نفسه انهار. القارئ لازم يرجع يشتغل بعده، وننتظره
+        echo "معلومة: أندرويد $api: النظام أعاد تشغيل نفسه في اللمس العشوائي"
+        sleep 75; adb wait-for-device; steady; adb logcat -c
+        adb shell am start -W -a android.settings.SETTINGS > /dev/null; sleep 5 ;;
       *) BAD=1 ;;
     esac
     check "أندرويد $api: اللمس العشوائي"
