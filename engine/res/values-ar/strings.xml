@@ -252,7 +252,7 @@
   <string name="table_row">صف %1$d</string>
   <string name="table_column">عمود %1$d</string>
   <string name="table_size">جدول من %1$d صفوف و%2$d أعمدة</string>
-  <string name="details">وش ينطق مع العنصر</string>
+  <string name="details">خيارات النطق والتنبيه</string>
   <string name="marks">علامات الترقيم: %1$s</string>
   <string name="marks_voice">حسب محرك النطق</string>
   <string name="marks_some">النادرة بأسمائها</string>
@@ -282,6 +282,55 @@
   <string name="selecting">اسحب لفوق أو لتحت للتحديد</string>
   <string name="selecting_end">انتهى التحديد</string>
   <string name="unselected">غير محدد</string>
+  <string name="say_time">نطق الوقت لحاله: %1$s</string>
+  <string name="time_never">أبداً</string>
+  <string name="time_hour">كل ساعة والشاشة شغالة</string>
+  <string name="time_half">كل نص ساعة والشاشة شغالة</string>
+  <string name="time_hour_always">كل ساعة حتى والشاشة مطفية</string>
+  <string name="time_half_always">كل نص ساعة حتى والشاشة مطفية</string>
+  <string name="lower_others">خفض الصوتيات والقارئ يتكلم</string>
+  <string name="cover_stops">تغطية أعلى الجوال باليد توقف النطق</string>
+  <string name="shake_stops">هز الجوال يوقف النطق</string>
+  <string name="history">آخر الإشعارات</string>
+  <string name="history_empty">ما فيه إشعارات من يوم اشتغل القارئ</string>
+  <string name="timer">المؤقت</string>
+  <string name="timer_tell">نبهني إذا انتهى الوقت</string>
+  <string name="timer_sleep">وقف القراءة والصوتيات بعد</string>
+  <string name="timer_stop">إيقاف المؤقت، الباقي %1$d دقيقة</string>
+  <string name="timer_stopped">وقف المؤقت</string>
+  <string name="timer_set">اشتغل المؤقت، %1$d دقيقة</string>
+  <string name="timer_over">انتهى الوقت، %1$d دقيقة</string>
+  <string name="minutes">%1$d دقيقة</string>
+  <string name="backup_write">حفظ الإعدادات في ملف</string>
+  <string name="backup_read">استرجاع الإعدادات من ملف</string>
+  <string name="backup_written">انحفظت الإعدادات في الملف</string>
+  <string name="backup_taken">رجعت الإعدادات</string>
+  <string name="backup_failed">ما ضبط مع هذا الملف</string>
+  <string name="braille">لوحة برايل</string>
+  <string name="braille_arabic">برايل عربي</string>
+  <string name="braille_english">برايل إنجليزي</string>
+  <string name="braille_open">اكتب</string>
+  <string name="braille_hold">ثبت ست أصابع على الشاشة لين تسمع جاهز</string>
+  <string name="braille_away">جاهز. الشاشة للجهة الثانية، والنقاط 1 إلى 3 على اليسار</string>
+  <string name="braille_table">جاهز. الجوال على الطاولة</string>
+  <string name="braille_unknown">ما فيه حرف بالنقاط %1$s</string>
+  <string name="braille_enable">شغل لوحة برايل حق توك اكسس من هذي القائمة، وبعدها ارجع</string>
+  <string name="braille_ready">لوحة برايل. تنفتح في كل مربع كتابة</string>
+  <string name="rotor_volume">مستوى الصوت</string>
+  <string name="rotor_choose">محتويات الدوّار</string>
+  <string name="rotor_in">%1$s، رقم %2$d</string>
+  <string name="rotor_out">%1$s، مو في الدوّار</string>
+  <string name="rotor_remove">إزالته من الدوّار</string>
+  <string name="rotor_earlier">تقديمه</string>
+  <string name="rotor_later">تأخيره</string>
+  <string name="layout">الإيماءات: %1$s</string>
+  <string name="layout_iphone">مثل الآيفون</string>
+  <string name="layout_jieshuo">مثل جيشو</string>
+  <string name="touch_own">اللمس: توك اكسس، ولف إصبعين يغير الدوّار</string>
+  <string name="touch_android">اللمس: أندرويد</string>
+  <string name="voice_fastest">اشتغل أسرع محرك نطق، %1$s، %2$d ملي ثانية</string>
+  <string name="voice_auto">الأسرع، %1$s</string>
+  <string name="voice_fast">الأسرع، يختاره لحاله</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -323,6 +372,12 @@
     <item>قراءة النص من صورة الشاشة</item>
     <item>الرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه</item>
     <item>ستارة الشاشة</item>
+    <item>لوحة برايل</item>
+    <item>إيقاف الكلام مؤقتاً أو إكماله</item>
+    <item>تسمية العنصر</item>
+    <item>مكان العنصر</item>
+    <item>الصفحة التالية على الجنب</item>
+    <item>الصفحة السابقة على الجنب</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
@@ -367,34 +422,44 @@
     <item>أربع أصابع نقرتين مع تثبيت</item>
     <item>من الحافة اليسرى لليمين</item>
     <item>من الحافة اليمنى لليسار</item>
+    <item>لف إصبعين لليمين</item>
+    <item>لف إصبعين لليسار</item>
+    <item>فرك بإصبعين</item>
+    <item>من الحافة السفلية لفوق</item>
+    <item>من الحافة السفلية لفوق بعيد</item>
+    <item>من الحافة العلوية لتحت</item>
+    <item>من الحافة العلوية لتحت بعيد</item>
+    <item>إصبعين أربع نقرات</item>
+    <item>أربع أصابع نقرة فوق</item>
+    <item>أربع أصابع نقرة تحت</item>
+    <item>إصبعين لفوق</item>
+    <item>إصبعين لتحت</item>
+    <item>إصبعين لليسار</item>
+    <item>إصبعين لليمين</item>
   </string-array>
   <string-array name="gestures">
-    <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل</item>
-    <item>اسحب لفوق أو لتحت: التنقل حسب إعداد الدوّار</item>
-    <item>اسحب بأربع أصابع لليسار، أو بإصبع لليمين ثم لتحت: إعداد الدوّار التالي</item>
-    <item>نقرتين: تفعيل</item>
-    <item>إذا قال فيه إجراءات: اسحب لفوق أو لتحت لاختيار الإجراء، ثم نقرتين لتنفيذه. في أندرويد 10 وأقدم نفذه بإصبع لفوق ثم لليمين</item>
-    <item>على شريط التمرير: لفوق يزيد، ولتحت ينقص</item>
-    <item>إصبعين مع السحب: تمرير الشاشة، ويقول وين وصلت</item>
-    <item>لليمين ثم لفوق: القراءة من هنا</item>
-    <item>لفوق ثم لتحت: أول عنصر</item>
-    <item>لتحت ثم لفوق: آخر عنصر</item>
-    <item>لليمين ثم لليسار: رجوع</item>
-    <item>لليسار ثم لليمين: التطبيقات الأخيرة</item>
-    <item>لليسار ثم لفوق: الإشعارات</item>
-    <item>لتحت ثم لليمين: القائمة، وفيها الحافظة والبحث في الشاشة وآخر كلام والإعدادات</item>
-    <item>إصبعين ثلاث نقرات: الوقت والبطارية</item>
-    <item>ثلاث أصابع نقرة مع تثبيت: نسخ العنصر (أندرويد 12 وأحدث)</item>
-    <item>إصبعين ثلاث نقرات مع تثبيت: إلحاق العنصر بآخر نص منسوخ (أندرويد 12 وأحدث)</item>
-    <item>ثلاث أصابع ثلاث نقرات مع تثبيت: الحافظة (أندرويد 12 وأحدث)</item>
-    <item>في الحافظة: نقرتين للصق أو النسخ، وضغطة طويلة للحذف أو المفضلة</item>
-    <item>لفوق ثم لليمين: ضغطة طويلة</item>
-    <item>ثلاث أصابع لفوق: الرئيسية. لتحت: الإشعارات. لليسار: التطبيقات الأخيرة. لليمين: الإعدادات السريعة</item>
-    <item>إصبعين نقرة: تفعيل</item>
-    <item>أربع أصابع نقرة: إيقاف النطق وتشغيله</item>
-    <item>لتحت ثم لليسار: المساعد الصوتي. قل مثلاً: افتح واتساب، اضغط على إرسال، اكتب مرحبا، ابحث عن الطقس، كم الساعة</item>
+    <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل، مثل الآيفون</item>
+    <item>إصبع لليمين أو لليسار: العنصر التالي أو السابق. نقرتين: تفعيل. نقرتين مع تثبيت: ضغطة طويلة</item>
+    <item>لف إصبعين كأنهم على قرص (أندرويد 13 وأحدث)، أو أربع أصابع لليسار أو لليمين: إعداد الدوّار. وإصبع لفوق أو لتحت تستعمله</item>
+    <item>إذا كان للعنصر إجراءات: إصبع لفوق أو لتحت تختار الإجراء، ونقرتين تنفذه. وعلى شريط التمرير: لفوق يزيد، ولتحت ينقص</item>
+    <item>إصبعين نقرة: توقف الكلام، ومرة ثانية تكمله</item>
     <item>إصبعين نقرتين: الرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه</item>
-    <item>ثلاث أصابع ثلاث نقرات: ستارة الشاشة، تصير سوداء والقارئ شغال</item>
+    <item>إصبعين ثلاث نقرات: عناصر الشاشة والبحث فيها. أربع نقرات: الإعدادات</item>
+    <item>إصبعين نقرتين مع تثبيت: تسمية العنصر</item>
+    <item>إصبعين لفوق: القراءة من بداية الشاشة. لتحت: القراءة من هنا. فرك سريع يمين ويسار: رجوع</item>
+    <item>ثلاث أصابع لفوق أو لتحت أو لليسار أو لليمين: تمرير صفحة</item>
+    <item>ثلاث أصابع نقرة: مكان العنصر. نقرتين: إيقاف النطق وتشغيله. ثلاث نقرات: ستارة الشاشة</item>
+    <item>أربع أصابع نقرة فوق: أول عنصر. تحت: آخر عنصر. نقرتين: لوحة برايل. ثلاث نقرات: الوقت والبطارية</item>
+    <item>أربع أصابع لفوق: الرئيسية. لتحت: الإشعارات</item>
+    <item>من الحافة السفلية لفوق لين يهتز: الرئيسية. وأبعد لين يهتز مرة ثانية: التطبيقات الأخيرة</item>
+    <item>من الحافة العلوية لتحت: الإشعارات. وأبعد: الإعدادات السريعة</item>
+    <item>لتحت ثم لليمين: القائمة وفيها كل شي. لتحت ثم لليسار: المساعد الصوتي. لفوق ثم لليسار: الإضافات</item>
+    <item>لليمين ثم لليسار: رجوع. لليسار ثم لليمين: التطبيقات الأخيرة. لليسار ثم لفوق: الإشعارات</item>
+    <item>لليمين ثم لفوق: القراءة من هنا. لليمين ثم لتحت: إعداد الدوّار التالي. لفوق ثم لليمين: ضغطة طويلة</item>
+    <item>ثلاث أصابع نقرة مع تثبيت: نسخ العنصر. إصبعين ثلاث نقرات مع تثبيت: إلحاقه بآخر نص منسوخ. ثلاث أصابع ثلاث نقرات مع تثبيت: الحافظة</item>
+    <item>في الحافظة: نقرتين للصق أو النسخ، وضغطة طويلة للحذف أو المفضلة</item>
+    <item>مع لوحة مفاتيح، ومعها ألت: يمين ويسار للتنقل، فوق وتحت للدوّار، إنتر للتفعيل، مسافة للقائمة، باك سبيس للرجوع، H العنوان التالي، F البحث في الشاشة، A القراءة من هنا، C نسخ، V الحافظة، M الرئيسية، N الإشعارات، R التطبيقات الأخيرة، B الوقت والبطارية، Q إيقاف النطق وتشغيله. وكنترول لحاله يسكت القارئ</item>
+    <item>في لوحة برايل: أول شي ثبت ست أصابع. إصبع لليمين مسافة، لليسار حذف، لفوق إدخال، لتحت إغلاق. إصبعين لليسار حذف كلمة، لليمين سماع النص، لفوق أو لتحت عربي أو إنجليزي. ثلاث أصابع ترجع للوحتك</item>
   </string-array>
   <string-array name="symbol_names">
     <item>نقطة</item>

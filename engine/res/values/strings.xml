@@ -252,7 +252,7 @@
   <string name="table_row">row %1$d</string>
   <string name="table_column">column %1$d</string>
   <string name="table_size">table with %1$d rows and %2$d columns</string>
-  <string name="details">What is spoken with an item</string>
+  <string name="details">More about the speech</string>
   <string name="marks">Marks in the text: %1$s</string>
   <string name="marks_voice">as the voice does it</string>
   <string name="marks_some">the rare ones by name</string>
@@ -282,6 +282,55 @@
   <string name="selecting">Swipe up or down to select</string>
   <string name="selecting_end">Selecting has ended</string>
   <string name="unselected">not selected</string>
+  <string name="say_time">Say the time by itself: %1$s</string>
+  <string name="time_never">never</string>
+  <string name="time_hour">each hour while the screen is on</string>
+  <string name="time_half">each half hour while the screen is on</string>
+  <string name="time_hour_always">each hour, also with the screen off</string>
+  <string name="time_half_always">each half hour, also with the screen off</string>
+  <string name="lower_others">Lower music while the reader speaks</string>
+  <string name="cover_stops">Covering the top of the phone stops the speech</string>
+  <string name="shake_stops">Shaking the phone stops the speech</string>
+  <string name="history">Last notifications</string>
+  <string name="history_empty">No notifications since the reader started</string>
+  <string name="timer">Timer</string>
+  <string name="timer_tell">Tell me when the time is over</string>
+  <string name="timer_sleep">Stop reading and music after</string>
+  <string name="timer_stop">Stop the timer, %1$d minutes left</string>
+  <string name="timer_stopped">The timer is off</string>
+  <string name="timer_set">The timer runs, %1$d minutes</string>
+  <string name="timer_over">The time is over, %1$d minutes</string>
+  <string name="minutes">%1$d minutes</string>
+  <string name="backup_write">Keep the settings in a file</string>
+  <string name="backup_read">Take the settings from a file</string>
+  <string name="backup_written">The settings are in the file</string>
+  <string name="backup_taken">The settings are back</string>
+  <string name="backup_failed">It did not work with this file</string>
+  <string name="braille">Braille keyboard</string>
+  <string name="braille_arabic">Arabic braille</string>
+  <string name="braille_english">English braille</string>
+  <string name="braille_open">Write</string>
+  <string name="braille_hold">Hold the screen with six fingers until you hear that it is ready</string>
+  <string name="braille_away">Ready. The screen looks away from you, dots 1 to 3 are on the left</string>
+  <string name="braille_table">Ready. The phone lies on the table</string>
+  <string name="braille_unknown">No letter has the dots %1$s</string>
+  <string name="braille_enable">Turn on the Talk Access braille keyboard in this list, then come back</string>
+  <string name="braille_ready">Braille keyboard. It opens in every edit box</string>
+  <string name="rotor_volume">Volume</string>
+  <string name="rotor_choose">What is in the rotor</string>
+  <string name="rotor_in">%1$s, number %2$d</string>
+  <string name="rotor_out">%1$s, not in the rotor</string>
+  <string name="rotor_remove">Take it out</string>
+  <string name="rotor_earlier">Earlier</string>
+  <string name="rotor_later">Later</string>
+  <string name="layout">Gestures: %1$s</string>
+  <string name="layout_iphone">like the iPhone</string>
+  <string name="layout_jieshuo">like Jieshuo</string>
+  <string name="touch_own">Touch: Talk Access, two fingers turn the rotor</string>
+  <string name="touch_android">Touch: Android</string>
+  <string name="voice_fastest">The fastest voice speaks now, %1$s, %2$d ms</string>
+  <string name="voice_auto">the fastest, %1$s</string>
+  <string name="voice_fast">The fastest one, by itself</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -323,6 +372,12 @@
     <item>Read the text in the picture of the screen</item>
     <item>Answer or end a call, or play and pause</item>
     <item>Screen curtain</item>
+    <item>Braille keyboard</item>
+    <item>Pause the speech or go on</item>
+    <item>Give the item a name</item>
+    <item>Where the item is</item>
+    <item>Next page to the side</item>
+    <item>Previous page to the side</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -367,34 +422,44 @@
     <item>Four fingers double tap and hold</item>
     <item>From the left edge to the right</item>
     <item>From the right edge to the left</item>
+    <item>Turn two fingers to the right</item>
+    <item>Turn two fingers to the left</item>
+    <item>Rub with two fingers</item>
+    <item>From the bottom edge up</item>
+    <item>From the bottom edge far up</item>
+    <item>From the top edge down</item>
+    <item>From the top edge far down</item>
+    <item>Two fingers four taps</item>
+    <item>Four fingers one tap at the top</item>
+    <item>Four fingers one tap at the bottom</item>
+    <item>Two fingers up</item>
+    <item>Two fingers down</item>
+    <item>Two fingers left</item>
+    <item>Two fingers right</item>
   </string-array>
   <string-array name="gestures">
-    <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones</item>
-    <item>Swipe up or down: move by the setting of the rotor</item>
-    <item>Swipe with four fingers to the left, or with one finger to the right and then down: next setting of the rotor</item>
-    <item>Double tap: activate</item>
-    <item>When an item has actions: swipe up or down to choose one, then double tap. On Android 10 and older swipe up then right to do it</item>
-    <item>On a slider: up for more, down for less</item>
-    <item>Drag with two fingers: scroll. The reader says where you are</item>
-    <item>Right then up: read from here</item>
-    <item>Up then down: first item</item>
-    <item>Down then up: last item</item>
-    <item>Right then left: back</item>
-    <item>Left then right: recent apps</item>
-    <item>Left then up: notifications</item>
-    <item>Down then right: the menu, with the clipboard, a search on the screen, the last speech and the settings</item>
-    <item>Two fingers triple tap: time and battery</item>
-    <item>Three fingers tap and hold: copy the item (Android 12 and newer)</item>
-    <item>Two fingers triple tap and hold: add the item to the last copied text (Android 12 and newer)</item>
-    <item>Three fingers triple tap and hold: the clipboard (Android 12 and newer)</item>
+    <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones, like on the iPhone</item>
+    <item>One finger right or left: next or previous item. Double tap: activate. Double tap and hold: long press</item>
+    <item>Turn two fingers like a dial (Android 13 and newer), or four fingers left or right: the setting of the rotor. One finger up or down: use it</item>
+    <item>When an item has actions: one finger up or down chooses one, and a double tap does it. On a slider: up for more, down for less</item>
+    <item>Two fingers one tap: pause the speech, and again to go on</item>
+    <item>Two fingers two taps: answer or end a call, or play and pause</item>
+    <item>Two fingers three taps: items on the screen and search. Four taps: the settings</item>
+    <item>Two fingers two taps and hold: give the item a name</item>
+    <item>Two fingers up: read from the top. Down: read from here. Rub quickly to and fro: back</item>
+    <item>Three fingers up, down, left or right: scroll one page</item>
+    <item>Three fingers one tap: where the item is. Two taps: speech off or on. Three taps: the screen curtain</item>
+    <item>Four fingers one tap at the top: first item. At the bottom: last item. Two taps: the braille keyboard. Three taps: time and battery</item>
+    <item>Four fingers up: home. Down: notifications</item>
+    <item>From the bottom edge up until it buzzes: home. Further, until the second buzz: recent apps</item>
+    <item>From the top edge down: notifications. Further: quick settings</item>
+    <item>Down then right: the menu with everything. Down then left: the voice assistant. Up then left: the extensions</item>
+    <item>Right then left: back. Left then right: recent apps. Left then up: notifications</item>
+    <item>Right then up: read from here. Right then down: next setting of the rotor. Up then right: long press</item>
+    <item>Three fingers tap and hold: copy the item. Two fingers three taps and hold: add it to the last copied text. Three fingers three taps and hold: the clipboard</item>
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
-    <item>Up then right: long press</item>
-    <item>Three fingers up: home. Down: notifications. Left: recent apps. Right: quick settings</item>
-    <item>Two fingers, one tap: activate</item>
-    <item>Four fingers, one tap: speech off or on</item>
-    <item>Down then left: the voice assistant. Say for example: open WhatsApp, press send, type hello, search for weather, what time is it</item>
-    <item>Two fingers, two taps: answer or end a call, or play and pause</item>
-    <item>Three fingers, three taps: the screen curtain, a black screen while the reader goes on</item>
+    <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
+    <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>
