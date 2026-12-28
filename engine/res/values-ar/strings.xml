@@ -171,6 +171,16 @@
   <string name="words_word">الكلمة</string>
   <string name="words_spoken">كيف تنقال</string>
   <string name="words_row">%1$s تنقال %2$s</string>
+  <string name="assistant">المساعد الصوتي</string>
+  <string name="assistant_microphone">السماح بالمايك للمساعد الصوتي</string>
+  <string name="assistant_allow">اسمح بالمايك أول من إعدادات توك اكسس</string>
+  <string name="assistant_missing">ما فيه خدمة تتعرف على الكلام في جوالك</string>
+  <string name="assistant_nothing">ما سمعت شي</string>
+  <string name="assistant_error">ما قدرت أسمعك، الخطأ %1$d</string>
+  <string name="assistant_unknown">ما فهمت: %1$s</string>
+  <string name="assistant_not_here">ما لقيت %1$s في الشاشة</string>
+  <string name="assistant_no_box">ما فيه مربع كتابة مفتوح</string>
+  <string name="voice2_assistant">للمساعد الصوتي: %1$s</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -203,6 +213,7 @@
     <item>عناصر الشاشة والبحث فيها</item>
     <item>إعادة آخر كلام</item>
     <item>إعدادات توك اكسس</item>
+    <item>المساعد الصوتي</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
@@ -272,6 +283,7 @@
     <item>ثلاث أصابع لفوق: الرئيسية. لتحت: الإشعارات. لليسار: التطبيقات الأخيرة. لليمين: الإعدادات السريعة</item>
     <item>إصبعين نقرة: تفعيل</item>
     <item>أربع أصابع نقرة: إيقاف النطق وتشغيله</item>
+    <item>لتحت ثم لليسار: المساعد الصوتي. قل مثلاً: افتح واتساب، اضغط على إرسال، اكتب مرحبا، ابحث عن الطقس، كم الساعة</item>
   </string-array>
   <string-array name="symbol_names">
     <item>نقطة</item>
