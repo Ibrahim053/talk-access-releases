@@ -182,6 +182,12 @@ test_on() {
   check "أندرويد $api: الصوت الثاني"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" words $several || BAD=1
   check "أندرويد $api: القاموس"
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" details $several || BAD=1
+  check "أندرويد $api: تفاصيل النطق"
+  if [ "$api" -ge 30 ]; then
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" call $several || BAD=1
+    check "أندرويد $api: المكالمات والستارة"
+  fi
   if [ "$api" -lt 24 ] || [ "$api" -ge 29 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" voice $several || BAD=1
     check "أندرويد $api: المساعد الصوتي"

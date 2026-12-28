@@ -81,6 +81,7 @@ public final class TextReader {
   private static volatile File home;
 
   private final AccessibilityService service;
+  private final Curtain curtain;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Runnable release = () -> onWorker(this::closeRecognizer);
@@ -94,8 +95,9 @@ public final class TextReader {
   private String checksum = "";
   private long size;
 
-  TextReader(AccessibilityService service) {
+  TextReader(AccessibilityService service, Curtain curtain) {
     this.service = service;
+    this.curtain = curtain;
     readList();
     home = new File(service.getNoBackupFilesDir(), "ocr-" + key);
   }
@@ -271,8 +273,30 @@ public final class TextReader {
   // ---------------------------------------------------------------- reading
 
   /** Reads the whole screen, or only the area. */
-  @TargetApi(Build.VERSION_CODES.R)
   void read(Rect area, Listener listener) {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post(() -> read(area, listener));
+      return;
+    }
+    if (!curtain.isOn()) {
+      take(area, listener);
+      return;
+    }
+    // The picture would be black.
+    curtain.lift();
+    main.postDelayed(
+        () ->
+            take(
+                area,
+                (lines, error) -> {
+                  curtain.putBack(0);
+                  listener.onLines(lines, error);
+                }),
+        200);
+  }
+
+  @TargetApi(Build.VERSION_CODES.R)
+  private void take(Rect area, Listener listener) {
     service.takeScreenshot(
         Display.DEFAULT_DISPLAY,
         worker,
