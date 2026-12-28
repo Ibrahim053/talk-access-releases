@@ -3,6 +3,10 @@
 set -uo pipefail
 APK="$1"
 API="$2"
+if [ "$API" = 0 ]; then
+  echo "معلومة: ما انفحصت من جديد. الكود نفسه انفحص في نسخة قبلها، والنتيجة مكتوبة فوق"
+  exit 0
+fi
 PKG=com.talkaccess.reader
 SERVICE="$PKG/$PKG.ReaderService"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -57,6 +61,17 @@ check() {
   for _ in 1 2 3 4 5 6; do bound && break; sleep 4; done
   if ! bound; then
     echo "error: $1: أندرويد ما ربط القارئ"; BAD=1; diagnose
+  fi
+  # الفحص نفسه يمسح السجل، فالخطأ ينقرأ من الملف اللي يكتبه القارئ
+  local saved=/data/user_de/0/$PKG/files/error.txt
+  [ "$API" -ge 24 ] || saved=/data/data/$PKG/files/error.txt
+  if [ "$(adb shell "[ -s $saved ] && echo yes" | tr -d '\r')" = yes ]; then
+    echo "error: $1: القارئ وقف ورجع"; adb shell "cat $saved" | head -40; adb shell "rm $saved"; BAD=1
+  fi
+  local died
+  died=$(adb logcat -b events -d 2> /dev/null | grep -E "am_(crash|anr|kill|proc_died|wtf)" | grep "$PKG" | tail -5)
+  if [ -n "$died" ] && [ "$died" != "${DIED:-}" ]; then
+    echo "معلومة: $1: أندرويد سكّر القارئ:"; echo "$died" | cut -c1-300; DIED="$died"
   fi
   if [ -z "$pid" ]; then echo "error: $1: القارئ مو شغال"; BAD=1; fi
   if adb logcat -d -s TalkAccessCrash | grep -qE "skipped|closing"; then
