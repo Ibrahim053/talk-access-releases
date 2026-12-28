@@ -70,6 +70,18 @@ steady() {
   done
 }
 
+serve_update() {
+  local now
+  now=$(adb shell dumpsys package $PKG | grep -m1 -o "versionCode=[0-9]*" | cut -d= -f2)
+  mkdir -p served; cp next.apk served/
+  cat > served/releases.json <<J
+[{"tag_name": "build-$((now + 1))", "draft": false, "assets": [{"name": "next.apk",
+  "browser_download_url": "http://10.0.2.2:8765/next.apk", "size": $(stat -c %s next.apk)}]}]
+J
+  (cd served && exec python3 -m http.server 8765) > server.log 2>&1 &
+  SERVER=$!
+}
+
 test_on() {
   local api="$1" several=""
   [ "$api" -ge 30 ] && several=several
@@ -98,6 +110,15 @@ test_on() {
   check "أندرويد $api: الإيماءات"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" menu $several || BAD=1
   check "أندرويد $api: القائمة والحافظة"
+  # التحديث من داخل التطبيق، من جهاز الفحص بدل الإنترنت
+  serve_update
+  adb shell setprop log.tag.TalkAccessTestUpdate VERBOSE
+  adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1
+  adb shell settings put secure install_non_market_apps 1
+  adb shell settings put global package_verifier_enable 0
+  timeout 900 python3 -I ci/gestures.py "أندرويد $api" update $several || BAD=1
+  kill "$SERVER" 2> /dev/null
+  check "أندرويد $api: التحديث"
   if [ "$api" -ge 30 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" work || BAD=1
     check "أندرويد $api: الإجراءات والتمرير"

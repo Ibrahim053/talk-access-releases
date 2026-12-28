@@ -14,9 +14,12 @@ rm -rf "$O"; mkdir -p "$O/gen" "$O/classes" "$O/dex"
 
 python3 -I engine/sounds.py engine/res/raw
 "$T/aapt2" compile --dir engine/res -o "$O/res.zip"
-"$T/aapt2" link -o "$O/app.apk" -I "$P" --manifest engine/AndroidManifest.xml --java "$O/gen" \
-  --min-sdk-version 21 --target-sdk-version 34 --version-code "$BUILD" \
-  --version-name "$VERSION" "$O/res.zip"
+# النسخة الثانية نفس الأولى برقم أكبر، عشان ينفحص التحديث من داخل التطبيق
+for ADD in 0 1; do
+  "$T/aapt2" link -o "$O/app$ADD.apk" -I "$P" --manifest engine/AndroidManifest.xml --java "$O/gen" \
+    --min-sdk-version 21 --target-sdk-version 34 --version-code "$((BUILD + ADD))" \
+    --version-name "$VERSION" "$O/res.zip"
+done
 javac -nowarn -source 11 -target 11 -classpath "$P" -d "$O/classes" \
   $(find engine/src "$O/gen" -name '*.java')
 (cd "$O/classes" && jar cf ../classes.jar .)
@@ -24,14 +27,12 @@ javac -nowarn -source 11 -target 11 -classpath "$P" -d "$O/classes" \
 cat > "$O/rules.pro" <<'R'
 -keep public class com.talkaccess.reader.ReaderService
 -keep public class com.talkaccess.reader.MainActivity
+-keep public class com.talkaccess.reader.UpdateResult
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
 R
 java -cp "$T/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 21 --lib "$P" \
   --pg-conf "$O/rules.pro" --output "$O/dex" "$O/classes.jar"
-(cd "$O/dex" && zip -q ../app.apk classes.dex)
-"$T/zipalign" -f 4 "$O/app.apk" "$O/aligned.apk"
-
 # مفتاح التوقيع سر في إعدادات المشروع، وما ينكتب في الكود أبداً.
 # بدونه تنبني نسخة للفحص فقط، بمفتاح مؤقت، وما تنشر.
 if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ]; then
@@ -44,8 +45,13 @@ else
     -keysize 2048 -validity 30 -dname "CN=Test" -storepass:env KEYSTORE_PASSWORD
   echo "signed=no" >> "${GITHUB_OUTPUT:-/dev/null}"
 fi
-"$T/apksigner" sign --ks "$O/key.p12" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
-  --ks-key-alias talkaccess --out "$NAME" "$O/aligned.apk"
+for ADD in 0 1; do
+  (cd "$O/dex" && zip -q "../app$ADD.apk" classes.dex)
+  "$T/zipalign" -f 4 "$O/app$ADD.apk" "$O/aligned$ADD.apk"
+  OUTPUT="$NAME"; [ "$ADD" = 0 ] || OUTPUT=next.apk
+  "$T/apksigner" sign --ks "$O/key.p12" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
+    --ks-key-alias talkaccess --out "$OUTPUT" "$O/aligned$ADD.apk"
+  "$T/apksigner" verify --min-sdk-version 21 "$OUTPUT"
+done
 rm -f "$O/key.p12"
-"$T/apksigner" verify --min-sdk-version 21 "$NAME"
 echo "حجم الملف: $(du -k "$NAME" | cut -f1) كيلوبايت"

@@ -349,7 +349,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if "work" in sys.argv or "menu" in sys.argv:
+if {"work", "menu", "update"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -380,6 +380,38 @@ if "work" in sys.argv or "menu" in sys.argv:
                 return text
         return ""
 
+    if "update" in sys.argv:
+        def version():
+            found = re.search(r"versionCode=(\d+)", adb("shell", "dumpsys", "package", "com.talkaccess.reader"))
+            return int(found.group(1)) if found else 0
+
+        old = version()
+        adb("shell", "am", "start", "-W", "-n", "com.talkaccess.reader/.MainActivity")
+        time.sleep(3)
+        expect("زر التحديث", go_to("Check for updates", 30), "Check for updates")
+        expect("لقى النسخة", hear(tap(1, 2), 4), "Version %d is ready" % (old + 1))
+        text = hear(tap(1, 2), 10)
+        print("التنزيل:", text)
+        expect("التثبيت", text, "Installing")
+        # Android asks the user, and the reader presses the button.
+        for _ in range(12):
+            if version() != old:
+                break
+            item = hear(swipe(1, R), 1)
+            if re.search(r"(^|\| )(update|install)[^|]*button", item, re.I):
+                print("الزر:", item, "| بعده:", hear(tap(1, 2), 12))
+                break
+        for _ in range(10):
+            if version() != old:
+                break
+            time.sleep(3)
+        expect("النسخة بعد التحديث", str(version()), str(old + 1))
+        time.sleep(20)
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        expect("القارئ رجع بعد التحديث", hear(swipe(1, R)), *"abcdefghijklmnopqrstuvwxyz")
+        adb("shell", "am", "force-stop", "com.android.settings")
+        sys.exit(1 if bad else 0)
     adb("shell", "am", "force-stop", "com.android.settings")
     adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
     time.sleep(4)
