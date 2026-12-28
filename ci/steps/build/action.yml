@@ -23,6 +23,13 @@ runs:
         NUMBER: ${{ steps.plan.outputs.number }}
       run: |
         mkdir -p logs
+        # The secret can be the whole old script that has the word in it
+        if [[ "${KEYSTORE_PASSWORD:-}" == *"--ks-pass pass:"* ]]; then
+          KEYSTORE_PASSWORD=$(sed -nE 's/.*--ks-pass pass:([^ "\\]+).*/\1/p' <<< "$KEYSTORE_PASSWORD" | head -1)
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+        fi
+        KEYSTORE_PASSWORD=$(tr -d '[:space:]' <<< "${KEYSTORE_PASSWORD:-}")
+        export KEYSTORE_PASSWORD
         bash ci/build.sh "$NUMBER" app.apk 2>&1 | tee logs/00-build.txt
     - uses: actions/upload-artifact@v4
       if: always()
