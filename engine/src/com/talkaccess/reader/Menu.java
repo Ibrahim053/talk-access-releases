@@ -26,6 +26,7 @@ import com.talkaccess.ext.ui.ExtensionsActivity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /** The one menu of the reader. It lies over the app, so the app keeps its place. */
 final class Menu {
@@ -399,6 +400,27 @@ final class Menu {
   }
 
   /** Reads the area, or the whole screen when it is null. */
+  /** Reads the picture of an item without a word when it is not possible. */
+  void readName(Rect area, Consumer<String> answer) {
+    if (!textReader.isSupported() || !textReader.isReady() || textReader.isLoading()) {
+      return;
+    }
+    textReader.read(
+        area,
+        (lines, error) -> {
+          StringBuilder text = new StringBuilder();
+          if (lines != null) {
+            for (TextReader.Line line : lines) {
+              text.append(text.length() > 0 ? " " : "").append(line.text.trim());
+            }
+          }
+          // Signs that stand alone are only a part of a drawing.
+          if (text.toString().replaceAll("[^\\p{L}\\p{N}]", "").length() >= 2) {
+            answer.accept(text.toString());
+          }
+        });
+  }
+
   void readPicture(Rect area) {
     if (!textReader.isSupported()) {
       tell(service.getString(R.string.ocr_old));

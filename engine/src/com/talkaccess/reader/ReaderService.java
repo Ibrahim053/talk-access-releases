@@ -30,6 +30,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.Display;
@@ -67,6 +68,8 @@ public final class ReaderService extends AccessibilityService {
   private TextReader textReader;
   private Curtain curtain;
   private Upright upright;
+  private Apps apps;
+  private String spoken = "";
   private Timers timers;
 
   private static final long TAP_ANSWER_MS = 120;
@@ -221,6 +224,7 @@ public final class ReaderService extends AccessibilityService {
     Labels.load(this);
     curtain = new Curtain(this);
     upright = new Upright(this);
+    apps = new Apps(this);
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
     assistant = new Assistant(this, speaker, second, engine);
@@ -496,11 +500,49 @@ public final class ReaderService extends AccessibilityService {
 
   private final Runnable keepUpright = this::keepUpright;
 
+  private void stopAlarm(Engine used) {
+    used.onGesture(
+        () -> {
+          boolean pressed = Alarm.stop(this, used.notices.alarm());
+          SystemClock.sleep(600);
+          if (pressed && Alarm.isRinging(this)) {
+            // The notification was from an older alarm.
+            pressed = Alarm.stop(this, null);
+            SystemClock.sleep(600);
+          }
+          boolean stopped = pressed && !Alarm.isRinging(this);
+          speaker.say(
+              getString(stopped ? R.string.alarm_stopped : R.string.alarm_rings), true);
+        });
+  }
+
+  /** Reads the text in the picture of an item, for the engine. */
+  void readName(Rect place, java.util.function.Consumer<String> answer) {
+    main.post(
+        () -> {
+          if (menu != null && !curtain.isOn() && !menu.isShowing()) {
+            menu.readName(place, answer);
+          }
+        });
+  }
+
+  /** Copies what the reader said last, like three fingers with four taps on the iPhone. */
+  private void copySpoken() {
+    String done = getString(R.string.copied);
+    if (!speaker.last().equals(done)) {
+      spoken = speaker.last();
+    }
+    boolean copied = Clips.get(this).copy(spoken);
+    speaker.play(copied ? Sounds.COPY : Sounds.EDGE);
+    speaker.say(copied ? done : getString(R.string.no_text), true);
+  }
+
   /** Games that get the fingers themselves may turn the screen. */
   private void keepUpright() {
     if (engine == null) {
       return;
     }
+    apps.onFront(engine.front());
     upright.set(
         settings.upright && !settings.isDirect(engine.front()));
   }
@@ -514,6 +556,22 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public boolean isDirect() {
       return engine != null && settings.isDirect(engine.front()) && !menu.isShowing();
+    }
+
+    @Override
+    public boolean wantsThird() {
+      return settings.thirdTap && settings.layout == Settings.LIKE_IPHONE && engine != null
+          && (engine.isHoldable() || PracticeActivity.open);
+    }
+
+    @Override
+    public boolean onPinch(boolean apart) {
+      if (engine == null || settings.layout != Settings.LIKE_IPHONE || !engine.isInText()) {
+        return false;
+      }
+      Engine used = engine;
+      used.onGesture(() -> used.select(apart));
+      return true;
     }
 
     @Override
@@ -938,6 +996,23 @@ public final class ReaderService extends AccessibilityService {
       case COPY:
         used.onGesture(() -> used.copy(false));
         break;
+      case COPY_SPOKEN:
+        copySpoken();
+        return true;
+      case PRACTICE:
+        startActivity(
+            new Intent(this, PracticeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        return true;
+      case APP_BEFORE:
+      case APP_AFTER:
+        String app = apps.step(action == Gesture.APP_BEFORE);
+        if (app == null) {
+          speaker.play(Sounds.EDGE);
+          speaker.say(getString(R.string.no_more_apps), true);
+        } else {
+          openApp(app);
+        }
+        return true;
       case CUT:
         used.onGesture(() -> used.edit(AccessibilityNodeInfo.ACTION_CUT));
         break;
@@ -973,10 +1048,10 @@ public final class ReaderService extends AccessibilityService {
         used.onGesture(() -> used.moveTo(Nodes::isHeading, false));
         break;
       case PAGE_NEXT:
-        used.onGesture(() -> used.page(true));
+        used.onGesture(() -> used.page(true, () -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)));
         break;
       case PAGE_PREVIOUS:
-        used.onGesture(() -> used.page(false));
+        used.onGesture(() -> used.page(false, () -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)));
         break;
       case ITEMS:
         menu.collectItems();
@@ -1015,6 +1090,16 @@ public final class ReaderService extends AccessibilityService {
         return true;
       case CALL_OR_MEDIA:
         speaker.stop();
+        if (Alarm.isRinging(this)) {
+          stopAlarm(used);
+          return true;
+        }
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (settings.layout == Settings.LIKE_IPHONE && used.typing().window() >= 0
+            && audio.getMode() == AudioManager.MODE_NORMAL) {
+          assistant.dictate();
+          return true;
+        }
         answerOrPlay();
         return true;
       case PASS:
