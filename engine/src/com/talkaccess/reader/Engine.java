@@ -320,6 +320,11 @@ final class Engine {
       Errors.save(service, e, "skipped");
     } finally {
       busySince = 0;
+      if (app.equals(service.getPackageName())) {
+        // Android asks the main thread again for each item that it remembers. In our own screens
+        // this thread also draws them, and it can wait for itself for seconds.
+        forgetScreenSlowly();
+      }
     }
   }
 
@@ -1111,9 +1116,14 @@ final class Engine {
    * slower, so it is only for the moment before the reader says that there is nothing more.
    */
   private void forgetScreenSlowly() {
-    AccessibilityServiceInfo info = forgetScreen() ? null : service.getServiceInfo();
-    if (info != null) {
-      service.setServiceInfo(info);
+    if (forgetScreen()) {
+      return;
+    }
+    synchronized (service) {
+      AccessibilityServiceInfo info = service.getServiceInfo();
+      if (info != null) {
+        service.setServiceInfo(info);
+      }
     }
   }
 
