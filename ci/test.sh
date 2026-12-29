@@ -230,6 +230,8 @@ test_on() {
     check "أندرويد $api: المكالمات والستارة"
     timeout 1500 python3 -I ci/gestures.py "أندرويد $api" more $several || BAD=1
     check "أندرويد $api: المؤقت والسجل والحفظ"
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" last $several || BAD=1
+    check "أندرويد $api: التدريب واللمس المباشر"
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" braille $several || BAD=1
     check "أندرويد $api: لوحة برايل"
   fi
