@@ -58,7 +58,7 @@ final class Touches {
   private static final long TAP_MS = 280;
   private static final long BETWEEN_TAPS_MS = 260;
   private static final long HOLD_MS = 600;
-  private static final long FAST_MS = 230;
+  private static final long FAST_MS = 300;
   private static final long LONGEST_SWIPE_MS = 600;
 
   private static final float START = 0.75f;
@@ -292,6 +292,10 @@ final class Touches {
       default:
         break;
     }
+  }
+
+  boolean isTouched() {
+    return !fingers.isEmpty();
   }
 
   void cancel() {

@@ -418,11 +418,27 @@ public final class ReaderService extends AccessibilityService {
     }
     if (own && fingers == null) {
       Fingers created = new Fingers(this, new FingerOwner());
+      askForPassing(true);
       created.start();
       fingers = created;
     } else if (!own && fingers != null) {
       ((Fingers) fingers).stop();
       fingers = null;
+      askForPassing(false);
+    }
+  }
+
+  /**
+   * Without this flag Android never ends the moving of the screen with two fingers, and then no
+   * finger does anything any more.
+   */
+  private void askForPassing(boolean on) {
+    AccessibilityServiceInfo info =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? getServiceInfo() : null;
+    if (info != null) {
+      int flag = AccessibilityServiceInfo.FLAG_REQUEST_2_FINGER_PASSTHROUGH;
+      info.flags = on ? info.flags | flag : info.flags & ~flag;
+      setServiceInfo(info);
     }
   }
 
@@ -633,6 +649,9 @@ public final class ReaderService extends AccessibilityService {
   @Override
   public boolean onGesture(AccessibilityGestureEvent event) {
     int gesture = event.getGestureId();
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && fingers != null) {
+      ((Fingers) fingers).again();
+    }
     return onGestureId(gesture, edge(event, gesture));
   }
 

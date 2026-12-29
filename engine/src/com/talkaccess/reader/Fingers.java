@@ -38,6 +38,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     void onFirstFinger();
   }
 
+  private static final long ASK_AGAIN_MS = 4000;
+
   private final AccessibilityService service;
   private final Owner owner;
   private final TouchInteractionController controller;
@@ -46,6 +48,15 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   private final Runnable check = () -> guard(() -> touches.check(SystemClock.uptimeMillis()));
   private float perCm = 160;
   private boolean started;
+  private boolean heard;
+
+  /** Android sometimes forgets while the reader starts that it must ask us. */
+  private final Runnable askAgain =
+      () -> {
+        if (started && !heard) {
+          again();
+        }
+      };
 
   Fingers(AccessibilityService service, Owner owner) {
     this.service = service;
@@ -56,6 +67,17 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   void start() {
     if (!started) {
       started = true;
+      heard = false;
+      controller.registerCallback(null, this);
+      main.postDelayed(askAgain, ASK_AGAIN_MS);
+    }
+  }
+
+  /** Android has looked at the fingers itself, although they are ours. */
+  void again() {
+    if (started) {
+      Log.i("TalkAccess", "asks for the fingers again");
+      controller.unregisterCallback(this);
       controller.registerCallback(null, this);
     }
   }
@@ -90,9 +112,24 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   }
 
   @Override
-  public void onStateChanged(int state) {}
+  public void onStateChanged(int state) {
+    if (state == TouchInteractionController.STATE_CLEAR && touches.isTouched()) {
+      touches.reset();
+    }
+  }
+
+  /** Whether the fingers are ours now, and Android does nothing with them. */
+  private boolean isOurs() {
+    int state = controller.getState();
+    return state == TouchInteractionController.STATE_CLEAR
+        || state == TouchInteractionController.STATE_TOUCH_INTERACTING;
+  }
 
   private void handle(MotionEvent event) {
+    heard = true;
+    if (!isOurs()) {
+      return;
+    }
     long time = event.getEventTime();
     int index = event.getActionIndex();
     switch (event.getActionMasked()) {
@@ -158,19 +195,25 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   @Override
   public void onExplore() {
     touches.reset();
-    controller.requestTouchExploration();
+    if (isOurs()) {
+      controller.requestTouchExploration();
+    }
   }
 
   @Override
   public void onDrag(int pointer) {
     touches.reset();
-    controller.requestDragging(pointer);
+    if (isOurs()) {
+      controller.requestDragging(pointer);
+    }
   }
 
   @Override
   public void onPassOn() {
     touches.reset();
-    controller.requestDelegating();
+    if (isOurs()) {
+      controller.requestDelegating();
+    }
   }
 
   @Override
