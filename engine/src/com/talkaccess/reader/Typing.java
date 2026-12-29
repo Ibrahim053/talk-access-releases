@@ -486,12 +486,16 @@ final class Typing {
       answer(false, R.string.no_text);
       return;
     }
+    int start = all ? 0 : text.length();
     Bundle place = new Bundle();
-    place.putInt(
-        AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, all ? 0 : text.length());
+    place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start);
     place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length());
     expectCursor();
-    boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
+    box.refresh();
+    // Android calls it a failure when the selection is like that already.
+    boolean done =
+        box.getTextSelectionStart() == start && box.getTextSelectionEnd() == text.length()
+            || box.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     speaker.say(
         service.getString(
             !done ? R.string.act_failed : all ? R.string.all_selected : R.string.none_selected),

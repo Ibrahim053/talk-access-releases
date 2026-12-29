@@ -458,7 +458,21 @@ final class Rotor {
   private void nextWrong(AccessibilityNodeInfo item, boolean forward) {
     CharSequence given = item.getText();
     String text = given == null || item.isShowingHintText() ? "" : given.toString();
-    List<Spelling.Wrong> all = text.isEmpty() ? new ArrayList<>() : Spelling.find(context, text);
+    if (text.isEmpty()) {
+      speaker.play(Sounds.EDGE);
+      speaker.say(context.getString(R.string.spelling_none), true);
+      return;
+    }
+    Spelling.find(
+        context, text, words -> engine.post(() -> goToWrong(item, text, words, forward)));
+  }
+
+  private void goToWrong(
+      AccessibilityNodeInfo item, String text, List<Spelling.Wrong> all, boolean forward) {
+    if (!item.refresh() || !text.contentEquals(item.getText() == null ? "" : item.getText())) {
+      // The user went on writing.
+      return;
+    }
     if (all == null) {
       speaker.play(Sounds.ERROR);
       speaker.say(context.getString(R.string.spelling_missing), true);
