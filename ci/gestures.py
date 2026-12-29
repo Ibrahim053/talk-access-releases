@@ -423,7 +423,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         print("%s: %s: %s: %s" % (
             "سليم" if good else "معلومة" if known else "error", label, name, text[:150]))
 
-    def go_to(word, most=25):
+    def go_to(word, most=40):
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
