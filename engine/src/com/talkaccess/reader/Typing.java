@@ -47,6 +47,9 @@ final class Typing {
   private volatile int window = -1;
   private volatile List<Key> keys = new ArrayList<>();
 
+  /** How often only a part of the keys was there. */
+  private int partial;
+
   /** A keyboard that an app draws in its own window. */
   private volatile AccessibilityNodeInfo inApp;
 
@@ -126,11 +129,14 @@ final class Typing {
     return window >= 0 && area.contains(x, y);
   }
 
-  /** Reads the keys again. Runs on the thread of the engine. */
-  void readKeys() {
+  /**
+   * Reads the keys again. Runs on the thread of the engine. Returns true when the keyboard is just
+   * building itself, so that the known keys stay for a moment and it must be read once more.
+   */
+  boolean readKeys() {
     int id = window;
     if (id < 0) {
-      return;
+      return false;
     }
     for (AccessibilityWindowInfo one : service.getWindows()) {
       AccessibilityNodeInfo root = one.getId() == id ? one.getRoot() : null;
@@ -145,6 +151,11 @@ final class Typing {
           }
           node = Order.next(node, true, Nodes::isStop);
         }
+        if (found.size() * 10 < keys.size() * 7 && partial < 3) {
+          partial++;
+          return true;
+        }
+        partial = 0;
         if (id == window) {
           keys = found;
           if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
@@ -160,6 +171,7 @@ final class Typing {
         }
       }
     }
+    return false;
   }
 
   /** The key under the finger or close to it, or null. */
@@ -170,7 +182,7 @@ final class Typing {
       long aside = Math.max(0, Math.max(key.place.left - x, x - key.place.right));
       long above = Math.max(0, Math.max(key.place.top - y, y - key.place.bottom));
       long away = aside * aside + above * above;
-      if (away < nearest && Math.max(aside, above) < key.place.height()) {
+      if (away < nearest && Math.max(aside, above) * 3 <= key.place.height()) {
         nearest = away;
         best = key;
       }
@@ -188,6 +200,23 @@ final class Typing {
     spokenAt = SystemClock.uptimeMillis();
   }
 
+  /** The key with the same name that is closest to where it was. */
+  private Key named(Key old) {
+    Key best = null;
+    for (Key key : keys) {
+      if (key.name.equalsIgnoreCase(old.name)
+          && (best == null || away(key, old) < away(best, old))) {
+        best = key;
+      }
+    }
+    return best;
+  }
+
+  private static int away(Key one, Key other) {
+    return Math.abs(one.place.centerX() - other.place.centerX())
+        + Math.abs(one.place.centerY() - other.place.centerY());
+  }
+
   /** Types the key. Runs on the thread of the engine. */
   void press(Key key) {
     if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
@@ -198,11 +227,16 @@ final class Typing {
     spokenAt = SystemClock.uptimeMillis();
     Key now = key;
     if (!key.node.refresh() || !Nodes.name(key.node).equalsIgnoreCase(key.name)) {
-      // The keyboard has other letters now.
+      // The keyboard has built its keys again, or it has other letters now.
+      partial = 3;
       readKeys();
-      now = at(key.place.centerX(), key.place.centerY());
-      if (now != null && !now.name.equalsIgnoreCase(key.name)) {
-        say(now);
+      now = named(key);
+      if (now == null) {
+        // What the finger has heard is not there any more. Another letter would be a wrong one.
+        Key other = at(key.place.centerX(), key.place.centerY());
+        if (other != null) {
+          say(other);
+        }
       }
     }
     if (now == null || !now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {

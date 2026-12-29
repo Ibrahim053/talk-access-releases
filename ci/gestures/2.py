@@ -317,6 +317,8 @@
             parts = [part.strip() for part in told.split("|")]
             expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and "wordx" not in told and len(parts) <= 2 else told, "نعم")
 
+        print("نص بخطوات: المربع", go_to("edit box", 5), "|", [line[-160:] for line in adb("logcat", "-d").split("\n") if "lua" in line.lower()][-6:])
+
         # On an Arabic phone the next item lies on the left.
         def way(gesture):
             adb("logcat", "-c")
