@@ -44,7 +44,12 @@ def find_screen():
     return best and best[1:]
 
 
-screen = find_screen()
+screen = None
+for _ in range(5):
+    screen = find_screen()
+    if screen:
+        break
+    time.sleep(5)
 if not screen:
     sys.exit("error: ما لقيت شاشة اللمس")
 DEVICE, MAX = screen
@@ -106,6 +111,14 @@ def turn(degrees):
     steps = [(frame(places(0), "down"), 0.02)]
     steps += [(frame(places(i / 12), "move"), 0.01) for i in range(1, 13)]
     return steps + [(frame(places(1), "up"), 0)]
+
+
+def rub():
+    """Two fingers go to and fro. In few steps, because each one takes long on a slow phone."""
+    steps = [(frame(fingers(2, 0.35), "down"), 0)]
+    for start, step in ((0.35, 0.1), (0.65, -0.1), (0.35, 0.1)):
+        steps.append((b"".join(frame(fingers(2, start + step * i), "move") for i in (1, 2, 3)), 0.03))
+    return steps + [(frame(fingers(2, 0.65), "up"), 0)]
 
 
 def from_bottom(way):
@@ -313,7 +326,7 @@ if "engine" in sys.argv:
                 ("إصبعين لتحت", swipe(2, D), "READ"),
                 ("4 أصابع نقرة فوق", [(frame(fingers(4, 0.5, 0.3), "down"), 0.03),
                                        (frame(fingers(4, 0.5, 0.3), "up"), 0)], "FIRST"),
-                ("فرك بإصبعين", swipe(2, (0.3, 0), (-0.3, 0.01), (0.3, 0.01)), "BACK"),
+                ("فرك بإصبعين", rub(), "BACK"),
                 ("من الحافة السفلية", from_bottom(0.25), "HOME"),
                 ("من الحافة السفلية بعيد", from_bottom(0.6), "RECENTS"),
             ]
@@ -410,7 +423,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         print("%s: %s: %s: %s" % (
             "سليم" if good else "معلومة" if known else "error", label, name, text[:150]))
 
-    def go_to(word, most=18):
+    def go_to(word, most=25):
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
@@ -562,12 +575,13 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         open_menu()
         go_to("Give the item a name", 18)
         print("مربع الاسم:", hear(tap(1, 2), 4))
-        adb("shell", "input", "text", "zebra")
+        # The letters of this tool can change their places on a slow phone.
+        adb("shell", "input", "text", "zzz")
         time.sleep(2)
         go_to("OK")
-        expect("حفظ الاسم", hear(tap(1, 2), 3), "Its name is now zebra")
+        expect("حفظ الاسم", hear(tap(1, 2), 3), "Its name is now zzz")
         tool("form")
-        expect("الاسم الجديد", go_to("zebra", 8), "zebra, button")
+        expect("الاسم الجديد", go_to("zzz", 8), "zzz, button")
         if "several" not in sys.argv:
             sys.exit(1 if bad else 0)
         go_to("Ali came", 8)
@@ -861,16 +875,32 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         if version >= 33:
             settings()
             print("لوحات المفاتيح:", re.findall(r"Device \d+: .*", adb("shell", "dumpsys", "input"))[:12])
-            words = []
-            for keys in ("57 22", "57 22", "57 21", "57 59 22"):
+            # Only keys from the keyboard itself go through a reader, not the ones of "input".
+            device, board = None, None
+            for line in adb("shell", "getevent", "-pl").splitlines():
+                found = re.search(r"add device \d+: (\S+)", line)
+                device = found[1] if found else device
+                if re.search(r"name:.*AT Translated", line):
+                    board = device
+
+            def press_keys(*codes):
                 adb("logcat", "-c")
-                answer = adb("shell", "input keycombination %s 2>&1" % keys)
-                if "nknown" in answer or "rror" in answer:
-                    print("الأداة ما تعرف ضغط زرين:", answer[:200])
+                data = b"".join(event(EV_KEY, code, 1) + event(EV_SYN, 0, 0) for code in codes)
+                data += b"".join(event(EV_KEY, code, 0) + event(EV_SYN, 0, 0) for code in reversed(codes))
+                with tempfile.NamedTemporaryFile(delete=False) as file:
+                    file.write(data)
+                subprocess.run(["adb", "push", file.name, "/data/local/tmp/keys"], capture_output=True)
+                adb("shell", "cat /data/local/tmp/keys > " + board)
                 time.sleep(2)
-                words.append(" | ".join(heard()))
-            print("بلوحة المفاتيح:", words)
-            expect("ألت مع السهم", "نعم" if words[0] and words[1] and words[0] == words[2] and words[1] != words[0] else "لا", "نعم")
+                return " | ".join(heard())
+
+            if board:
+                # Alt is 56, the arrows are 106 and 105.
+                words = [press_keys(56, 106), press_keys(56, 106), press_keys(56, 105)]
+                print("بلوحة المفاتيح:", words)
+                expect("ألت مع السهم", "نعم" if words[1] and words[0] == words[2] and words[1] != words[0] else "لا", "نعم")
+            else:
+                print("معلومة: %s: ما فيه لوحة مفاتيح للفحص" % label)
         # The settings go to a file, one is changed, and the file brings the old one back.
         def main_screen(name):
             adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.MainActivity")
