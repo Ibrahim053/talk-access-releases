@@ -9,11 +9,11 @@ BUILD="$1"; NAME="$2"; BUILT="$3"; TESTED="$4"; SIGNED="$5"; ALL="$6"
   cat logs/*.txt 2> /dev/null | grep -E "^(سليم|error|السرعة|الذاكرة|إيماءات)" | grep -v "الإيماءة:" | sed 's/^/- /' | cut -c1-200
 } > notes.md
 
-# نسخة تجريبية: تنزل إذا نجحت كاملة على أحدث أندرويد وعلى 10 إصدارات على الأقل، والباقي ينكتب بصراحة
+# نسخة تجريبية: تنزل إذا نجحت كاملة على أحدث أندرويد وعلى 5 إصدارات على الأقل، والباقي ينكتب بصراحة
 PASSED=$(cat logs/*.txt 2> /dev/null | grep -c "^سليم: أندرويد [0-9]*: كل الفحوص")
 GOOD=no
 [ "$TESTED" != success ] || GOOD=yes
-if [ "$GOOD" = no ] && [ "$PASSED" -ge 10 ] && grep -q "^سليم: أندرويد 36: كل الفحوص" logs/*.txt; then
+if [ "$GOOD" = no ] && [ "$PASSED" -ge 5 ] && grep -q "^سليم: أندرويد 36: كل الفحوص" logs/*.txt; then
   GOOD=yes
   { echo; echo "### ما نجح في الفحص، وأصلحه"
     cat logs/*.txt | grep "^error" | sort -u | sed 's/^/- /' | cut -c1-200; } >> notes.md

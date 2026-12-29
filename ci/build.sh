@@ -28,7 +28,7 @@ python3 -I engine/sounds.py engine/res/raw
 # النسخة الثانية نفس الأولى برقم أكبر، عشان ينفحص التحديث من داخل التطبيق
 for ADD in 0 1; do
   "$T/aapt2" link -o "$O/app$ADD.apk" -I "$P" -A "$O/assets" --manifest engine/AndroidManifest.xml --java "$O/gen" \
-    --min-sdk-version 21 --target-sdk-version 34 --version-code "$((BUILD + ADD))" \
+    --min-sdk-version 30 --target-sdk-version 34 --version-code "$((BUILD + ADD))" \
     --version-name "$VERSION" "$O/res.zip"
 done
 javac -nowarn -encoding UTF-8 -source 11 -target 11 -classpath "$P" -d "$O/classes" \
@@ -50,7 +50,7 @@ cat > "$O/rules.pro" <<'R'
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
 R
-java -cp "$T/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 21 --lib "$P" \
+java -cp "$T/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 30 --lib "$P" \
   --pg-conf "$O/rules.pro" --output "$O/dex" "$O/classes.jar"
 # مفتاح التوقيع سر في إعدادات المشروع، وما ينكتب في الكود أبداً.
 # بدونه تنبني نسخة للفحص فقط، بمفتاح مؤقت، وما تنشر.
@@ -70,7 +70,7 @@ for ADD in 0 1; do
   OUTPUT="$NAME"; [ "$ADD" = 0 ] || OUTPUT=next.apk
   "$T/apksigner" sign --ks "$O/key.p12" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
     --ks-key-alias talkaccess --out "$OUTPUT" "$O/aligned$ADD.apk"
-  "$T/apksigner" verify --min-sdk-version 21 "$OUTPUT"
+  "$T/apksigner" verify --min-sdk-version 30 "$OUTPUT"
 done
 rm -f "$O/key.p12"
 echo "حجم الملف: $(du -k "$NAME" | cut -f1) كيلوبايت"
