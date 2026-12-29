@@ -61,6 +61,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   private final Runnable splitTap = () -> guard(this::endSplitTap);
   private boolean passNext;
+  private int lastX;
+  private int lastY;
   private boolean started;
   private boolean heard;
 
@@ -191,11 +193,16 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   }
 
   /** The finger is still on the screen after a double tap. From now on the app feels it. */
-  void passHold() {
+  void passHold(Rect item) {
     if (started && touches.isTouched()
         && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
       touches.reset();
-      controller.performLongClickAndStartDrag();
+      if (item.contains(lastX, lastY)) {
+        // The finger is on the item already, so nothing has to be moved to it.
+        controller.requestDelegating();
+      } else {
+        controller.performLongClickAndStartDrag();
+      }
     }
   }
 
@@ -231,6 +238,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   }
 
   private void down(MotionEvent event, int index, long time) {
+    lastX = Math.round(event.getX(index));
+    lastY = Math.round(event.getY(index));
     touches.down(
         event.getPointerId(index), event.getX(index) / perCm, event.getY(index) / perCm, time);
   }

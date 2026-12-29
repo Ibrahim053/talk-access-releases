@@ -108,6 +108,7 @@ public final class ReaderService extends AccessibilityService {
             timers.planClock();
           } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
             motion.start();
+            speaker.play(Sounds.UNLOCK);
             second.say(
                 SecondVoice.FOR_STATUS,
                 DateFormat.getTimeFormat(context).format(new Date()),
@@ -120,6 +121,7 @@ public final class ReaderService extends AccessibilityService {
             sayStatus(R.string.power_low);
           } else {
             motion.end();
+            speaker.play(Sounds.LOCK);
             speaker.say(getString(R.string.screen_off), true);
           }
         }
@@ -511,12 +513,12 @@ public final class ReaderService extends AccessibilityService {
           && schemes.find(engine.app(), gesture, 0) == null) {
         Log.i("TalkAccessGesture", String.valueOf(Gesture.LONG_CLICK));
         engine.hold(
-            () ->
+            place ->
                 main.post(
                     () -> {
                       if (canPass()) {
                         Log.i("TalkAccessGesture", "the app feels the finger");
-                        ((Fingers) fingers).passHold();
+                        ((Fingers) fingers).passHold(place);
                       }
                     }));
         return;

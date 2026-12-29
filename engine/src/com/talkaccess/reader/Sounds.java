@@ -5,6 +5,7 @@ package com.talkaccess.reader;
 
 import android.content.Context;
 import android.media.SoundPool;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 /** The short sounds. Their numbers are their places in {@link #FILES}. */
 final class Sounds {
@@ -35,12 +36,22 @@ final class Sounds {
   static final int ON = 23;
   static final int OFF = 24;
   static final int CLOCK = 25;
+  static final int PASSWORD = 26;
+  static final int PROGRESS = 27;
+  static final int ALERT = 28;
+  static final int COPY = 29;
+  static final int DELETE = 30;
+  static final int ERROR = 31;
+  static final int LOCK = 32;
+  static final int UNLOCK = 33;
 
   private static final int[] FILES = {
     R.raw.text, R.raw.row, R.raw.button, R.raw.checkbox, R.raw.toggle, R.raw.radio, R.raw.edit,
     R.raw.slider, R.raw.dropdown, R.raw.tab, R.raw.link, R.raw.image, R.raw.heading, R.raw.click,
     R.raw.hold, R.raw.edge, R.raw.scroll, R.raw.window, R.raw.dialog, R.raw.popup, R.raw.rotor,
-    R.raw.done, R.raw.back, R.raw.on, R.raw.off, R.raw.clock
+    R.raw.done, R.raw.back, R.raw.on, R.raw.off, R.raw.clock,
+    R.raw.password, R.raw.progress, R.raw.alert, R.raw.copy, R.raw.delete, R.raw.error,
+    R.raw.lock, R.raw.unlock
   };
 
   /** Medium, quiet and loud. */
@@ -56,6 +67,15 @@ final class Sounds {
     for (int i = 0; i < FILES.length; i++) {
       loaded[i] = pool.load(context, FILES[i], 1);
     }
+  }
+
+  /** The sound of an item. */
+  static int of(AccessibilityNodeInfo item) {
+    if (item.isPassword()) {
+      return PASSWORD;
+    }
+    boolean fixedBar = item.getRangeInfo() != null && !Actions.isSlider(item);
+    return fixedBar ? PROGRESS : Nodes.sound(item);
   }
 
   void play(int sound) {

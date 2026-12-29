@@ -4,6 +4,9 @@
 package com.talkaccess.reader;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.text.BreakIterator;
@@ -19,20 +22,42 @@ final class Rotor {
     WORDS(R.string.rotor_words),
     LINES(R.string.rotor_lines),
     SENTENCES(R.string.rotor_sentences),
-    ACTIONS(R.string.rotor_actions),
-    SCROLL(R.string.rotor_scroll),
+    RATE(R.string.rotor_rate),
+    VOLUME(R.string.rotor_volume),
+    VOICES(R.string.rotor_voices),
+    CONTAINERS(R.string.rotor_containers),
     HEADINGS(R.string.rotor_headings),
+    HEADING_1(R.string.rotor_h1),
+    HEADING_2(R.string.rotor_h2),
+    HEADING_3(R.string.rotor_h3),
+    HEADING_4(R.string.rotor_h4),
+    HEADING_5(R.string.rotor_h5),
+    HEADING_6(R.string.rotor_h6),
+    LANDMARKS(R.string.rotor_landmarks),
+    SAME(R.string.rotor_same),
+    VERTICAL(R.string.rotor_vertical),
+    TEXTS(R.string.rotor_texts),
+    LINKS(R.string.rotor_links),
+    VISITED(R.string.rotor_visited),
+    UNVISITED(R.string.rotor_unvisited),
+    IMAGES(R.string.rotor_images),
+    BUTTONS(R.string.rotor_buttons),
     CONTROLS(R.string.rotor_controls),
     FIELDS(R.string.rotor_fields),
-    LINKS(R.string.rotor_links),
-    LANDMARKS(R.string.rotor_landmarks),
-    LISTS(R.string.rotor_lists),
+    SWITCHES(R.string.rotor_switches),
     TABLES(R.string.rotor_tables),
-    IMAGES(R.string.rotor_images),
     ROWS(R.string.rotor_rows),
     COLUMNS(R.string.rotor_columns),
-    RATE(R.string.rotor_rate),
-    VOLUME(R.string.rotor_volume);
+    LISTS(R.string.rotor_lists),
+    ARTICLES(R.string.rotor_articles),
+    ACTIONS(R.string.rotor_actions),
+    SCROLL(R.string.rotor_scroll),
+    HINTS(R.string.say_hints),
+    PUNCTUATION(R.string.rotor_marks),
+    SOUNDS(R.string.sounds),
+    DUCKING(R.string.lower_others),
+    DIRECT(R.string.rotor_direct),
+    BRAILLE(R.string.braille);
 
     final int title;
 
@@ -46,16 +71,99 @@ final class Rotor {
         case LANDMARKS:
         case LISTS:
         case TABLES:
-        case IMAGES:
+        case ARTICLES:
+        case VISITED:
+        case UNVISITED:
+        case HEADING_1:
+        case HEADING_2:
+        case HEADING_3:
+        case HEADING_4:
+        case HEADING_5:
+        case HEADING_6:
           return item != null && Nodes.isWeb(item);
         case ROWS:
         case COLUMNS:
           return item != null && Tables.tableOf(item) != null;
+        case DIRECT:
+          return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
         default:
           return true;
       }
     }
+
+    /** What an item must be, for the settings that go from one item to another one, or null. */
+    Nodes.Filter filter() {
+      switch (this) {
+        case HEADINGS:
+          return Nodes::isHeading;
+        case LINKS:
+          return Nodes::isLink;
+        case CONTROLS:
+          return Nodes::isActionable;
+        case FIELDS:
+          return AccessibilityNodeInfo::isEditable;
+        case BUTTONS:
+          return node -> Sounds.of(node) == Sounds.BUTTON;
+        case IMAGES:
+          return node -> Sounds.of(node) == Sounds.IMAGE;
+        case SWITCHES:
+          return AccessibilityNodeInfo::isCheckable;
+        case TEXTS:
+          return node -> !Nodes.isActionable(node);
+        default:
+          return null;
+      }
+    }
+
+    /** The name that web pages use for it, or null. */
+    String web() {
+      switch (this) {
+        case HEADINGS:
+          return "HEADING";
+        case HEADING_1:
+        case HEADING_2:
+        case HEADING_3:
+        case HEADING_4:
+        case HEADING_5:
+        case HEADING_6:
+          return "H" + (ordinal() - HEADING_1.ordinal() + 1);
+        case LINKS:
+          return "LINK";
+        case VISITED:
+          return "VISITED_LINK";
+        case UNVISITED:
+          return "UNVISITED_LINK";
+        case CONTROLS:
+          return "CONTROL";
+        case FIELDS:
+          return "TEXT_FIELD";
+        case BUTTONS:
+          return "BUTTON";
+        case IMAGES:
+          return "GRAPHIC";
+        case SWITCHES:
+          return "CHECKBOX";
+        case LANDMARKS:
+          return "LANDMARK";
+        case LISTS:
+          return "LIST";
+        case TABLES:
+          return "TABLE";
+        case ARTICLES:
+          return "ARTICLE";
+        default:
+          return null;
+      }
+    }
   }
+
+  /** What is in the rotor before the user changes it. The order is the one of the iPhone. */
+  private static final List<Setting> USUAL =
+      Arrays.asList(
+          Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.RATE, Setting.VOLUME,
+          Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
+          Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
+          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS);
 
   private final Context context;
   private final Engine engine;
@@ -94,7 +202,7 @@ final class Rotor {
         }
       }
     }
-    return chosen.isEmpty() ? Arrays.asList(Setting.values()) : chosen;
+    return chosen.isEmpty() ? USUAL : chosen;
   }
 
   void onNewItem() {
@@ -124,7 +232,7 @@ final class Rotor {
     }
     for (int i = 0; i < all.size(); i++) {
       place = (place + step + all.size()) % all.size();
-      if (all.get(place).fits(item)) {
+      if (all.get(place).fits(item) && engine.isHere(all.get(place), item)) {
         break;
       }
     }
@@ -152,35 +260,46 @@ final class Rotor {
       case SCROLL:
         engine.page(item, forward);
         break;
-      case FIELDS:
-        engine.moveTo("TEXT_FIELD", AccessibilityNodeInfo::isEditable, forward);
-        break;
       case CHARACTERS:
       case WORDS:
       case LINES:
       case SENTENCES:
         moveInText(item, forward);
         break;
-      case HEADINGS:
-        engine.moveTo("HEADING", Nodes::isHeading, forward);
+      case CONTAINERS:
+        engine.moveToContainer(item, forward);
         break;
-      case CONTROLS:
-        engine.moveTo("CONTROL", Nodes::isActionable, forward);
+      case VERTICAL:
+        engine.moveStraight(item, forward);
         break;
-      case LINKS:
-        engine.moveTo("LINK", Nodes::isLink, forward);
+      case SAME:
+        int kind = item == null ? Sounds.TEXT : Sounds.of(item);
+        engine.moveTo(node -> Sounds.of(node) == kind, forward);
         break;
-      case LANDMARKS:
-        engine.moveTo("LANDMARK", node -> false, forward);
+      case HINTS:
+        turnOver(Settings.HINTS, now);
         break;
-      case LISTS:
-        engine.moveTo("LIST", node -> false, forward);
+      case SOUNDS:
+        turnOver(Settings.SOUNDS, now);
         break;
-      case TABLES:
-        engine.moveTo("TABLE", node -> false, forward);
+      case DUCKING:
+        turnOver(Settings.LOWER, now);
         break;
-      case IMAGES:
-        engine.moveTo("GRAPHIC", node -> false, forward);
+      case PUNCTUATION:
+        int marks = (Settings.get(context).marks + (forward ? 1 : MARKS.length - 1)) % MARKS.length;
+        Settings.get(context).stored.edit().putInt(Settings.MARKS, marks).apply();
+        speaker.say(context.getString(MARKS[marks]), true);
+        break;
+      case VOICES:
+        nextVoice(forward);
+        break;
+      case DIRECT:
+        boolean direct = Settings.get(context).toggleDirect(engine.front());
+        speaker.say(
+            context.getString(direct ? R.string.direct_is_on : R.string.direct_is_off), true);
+        break;
+      case BRAILLE:
+        ((ReaderService) context).perform(Gesture.BRAILLE);
         break;
       case ROWS:
         engine.moveInTable(item, true, forward);
@@ -196,7 +315,46 @@ final class Rotor {
         settings.setRate(settings.rate + (more ? 10 : -10));
         engine.sayRate();
         break;
+      default:
+        engine.moveTo(now.web(), now.filter() == null ? node -> false : now.filter(), forward);
+        break;
     }
+  }
+
+  private static final int[] MARKS = {R.string.marks_voice, R.string.marks_some, R.string.marks_all};
+
+  private void turnOver(String key, Setting now) {
+    Settings settings = Settings.get(context);
+    boolean on = !settings.isOn(key);
+    settings.stored.edit().putBoolean(key, on).apply();
+    speaker.say(
+        context.getString(now.title) + ": " + context.getString(on ? R.string.on : R.string.off),
+        true);
+  }
+
+  /** Goes on to the next voice of the phone. The first answer comes from the new one. */
+  private void nextVoice(boolean forward) {
+    Settings settings = Settings.get(context);
+    List<ResolveInfo> voices =
+        context.getPackageManager()
+            .queryIntentServices(new Intent("android.intent.action.TTS_SERVICE"), 0);
+    if (voices.isEmpty()) {
+      speaker.play(Sounds.EDGE);
+      return;
+    }
+    int place = -1;
+    for (int i = 0; i < voices.size(); i++) {
+      if (voices.get(i).serviceInfo.packageName.equals(settings.voice)) {
+        place = i;
+      }
+    }
+    int next = place < 0 ? 0 : (place + (forward ? 1 : voices.size() - 1)) % voices.size();
+    ResolveInfo voice = voices.get(next);
+    settings.stored.edit()
+        .putBoolean(Settings.VOICE_AUTO, false)
+        .putString(Settings.VOICE, voice.serviceInfo.packageName).apply();
+    settings.reload();
+    speaker.say(String.valueOf(voice.loadLabel(context.getPackageManager())), true);
   }
 
   private void chooseAction(AccessibilityNodeInfo item, boolean forward) {
@@ -223,7 +381,7 @@ final class Rotor {
     String answer = action < all.size() ? all.get(action).run(context, item) : null;
     action = 0;
     if (answer == null) {
-      speaker.play(Sounds.EDGE);
+      speaker.play(Sounds.ERROR);
       speaker.say(context.getString(R.string.act_failed), true);
     } else {
       speaker.play(Sounds.DONE);
