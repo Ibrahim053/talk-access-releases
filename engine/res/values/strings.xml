@@ -398,6 +398,20 @@
   <string name="group_in">Inside the group</string>
   <string name="group_out">Outside the group</string>
   <string name="group_off">Group navigation is off. It is in the settings of the gestures</string>
+  <string name="captions">Show what the reader says</string>
+  <string name="big_frame">Large frame around the item</string>
+  <string name="tap_pause">Time between two taps: %1$s</string>
+  <string name="tap_usual">usual</string>
+  <string name="tap_slow">slow</string>
+  <string name="tap_slowest">slowest</string>
+  <string name="own_on">Settings only for this app</string>
+  <string name="own_off">End the settings only for this app</string>
+  <string name="own_is_on">From now on speed, punctuation, hints and more that you change in this app stay only here</string>
+  <string name="own_is_off">This app has the same settings as the others again</string>
+  <string name="rotor_spelling">Misspelled words</string>
+  <string name="spelling_missing">This phone has no spell checker turned on</string>
+  <string name="spelling_none">No more misspelled words</string>
+  <string name="spelling_better">maybe %1$s</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -576,6 +590,7 @@
     <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
     <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>
     <item>Text selection in the rotor of a text box: up or down chooses characters, words, lines or all. Then left or right selects. Group navigation in the settings: a swipe goes from group to group, two fingers to the right go into a group, and to the left out of it</item>
+    <item>Three fingers down on the home screen: search the phone. Settings only for one app are in the menu of the reader</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>

@@ -147,7 +147,15 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell
+  cat > ext/tools/spell/main.lua <<'L'
+import "android.widget.*"
+local box = EditText(activity)
+box.setText("the wrold is big")
+box.setShowSoftInputOnFocus(false)
+activity.setTitle("spell")
+activity.setContentView(box)
+L
   cat > ext/tools/burst/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -404,6 +412,10 @@ test_on() {
     check "أندرويد $api: الإضافات"
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" typing $several || BAD=1
     check "أندرويد $api: الكتابة والتدوير"
+    if [ "$api" -ge 33 ]; then
+      timeout 900 python3 -I ci/gestures.py "أندرويد $api" iphone $several || BAD=1
+      check "أندرويد $api: مزايا الآيفون"
+    fi
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" form $several || BAD=1
     check "أندرويد $api: التسمية والتحديد"
     if [ "$api" -ge 30 ]; then
