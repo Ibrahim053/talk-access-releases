@@ -48,7 +48,7 @@
 
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
         screen_of("PracticeActivity")
-        expect("التدريب", hear(tap(3, 3), 2.5), "Three fingers triple tap: Screen curtain")
+        expect("التدريب", hear(tap(3, 3), 2.5), "Three fingers triple tap: Copy")
         expect("التدريب ما ينفذ", hear(swipe(1, D, R), 2.5), "Down then right: Talk Access menu")
         expect("الخروج من التدريب", hear(swipe(1, R, L), 3), "Right then left: Back")
         group(0)
@@ -143,6 +143,123 @@
             expect("إيقاف اللمس المباشر", hear(tap(1, 2), 3), "Direct touch has ended")
             settings()
             expect("بعد اللمس المباشر", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "a", "e", "i")
+        sys.exit(1 if bad else 0)
+    if "typing" in sys.argv:
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+
+        # The screen stays upright until the user wants it to turn.
+        def is_wide():
+            place = re.search(r"cur=(\d+)x(\d+)", adb("shell", "dumpsys", "window", "displays"))
+            return bool(place) and int(place.group(1)) > int(place.group(2))
+
+        def settings():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+
+        settings()
+        adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+        adb("shell", "settings", "put", "system", "user_rotation", "1")
+        time.sleep(4)
+        expect("الشاشة تبقى بالطول", "بالعرض" if is_wide() else "بالطول", "بالطول")
+        group(3)
+        go_to("Keep the screen upright")
+        expect("إيقاف قفل التدوير", hear(tap(1, 2), 4), "Keep the screen upright: off")
+        settings()
+        expect("تدور بدون القفل", "بالعرض" if is_wide() else "بالطول", "بالعرض")
+        adb("shell", "settings", "put", "system", "user_rotation", "0")
+        time.sleep(4)
+        group(3)
+        go_to("Keep the screen upright")
+        expect("تشغيل قفل التدوير", hear(tap(1, 2), 4), "Keep the screen upright: on")
+
+        # An app that shows another page in the same window.
+        tool("pages")
+        go_to("open it", 6)
+        opened = hear(tap(1, 2), 4)
+        expect("صفحة ثانية في نفس الشاشة", opened, "second page")
+        expect("السحب بعدها", hear(swipe(1, R), 2), "below")
+        if version < 33:
+            sys.exit(1 if bad else 0)
+
+        # The keyboard of the phone.
+        adb("logcat", "-c")
+        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+        time.sleep(6)
+
+        def read_keys():
+            lines = re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))
+            return {k: (int(x), int(y)) for k, x, y in re.findall(r"(\S)(\d+),(\d+)", lines[-1] if lines else "")}
+
+        keys = read_keys()
+        if len(keys) < 20:
+            go_to("edit box", 6)
+            hear(tap(1, 2), 5)
+            adb("shell", "sleep", "1")
+        lines = adb("logcat", "-d", "-s", "TalkAccessKeys")
+        print("المفاتيح:", len(keys), lines[-300:])
+        size = [int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
+
+        def press(letters, gap=0.12):
+            steps = []
+            for letter in letters:
+                x, y = keys.get(letter) or keys[letter.upper()]
+                place = [(x / size[0], y / size[1])]
+                steps += [(frame(place, "down"), 0.06), (frame(place, "up"), gap)]
+            return steps
+
+        keys = keys if len(keys) >= 20 else read_keys()
+        expect("المفاتيح معروفة", "نعم" if len(keys) >= 20 else str(keys), "نعم")
+        if len(keys) >= 20:
+            adb("logcat", "-c")
+            draw(press("hello"))
+            time.sleep(2)
+            log = adb("logcat", "-d", "-v", "time", "-s", "TalkAccessSpeech", "TalkAccessTouch")
+            for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
+                print("كتابة", *line)
+            said = [t.lower() for t in re.findall(r"TalkAccessSpeech.*?: (.*)", log)]
+            expect("كل حرف مرة وحدة", " ".join(t for t in said if len(t) == 1), "h e l l o")
+            # A finger that slides types only the last key.
+            x, y = keys.get("g") or keys["G"]
+            to = keys.get("k") or keys["K"]
+            steps = [(frame([(x / size[0], y / size[1])], "down"), 0.4)]
+            for part in range(1, 11):
+                place = [((x + (to[0] - x) * part / 10) / size[0], (y + (to[1] - y) * part / 10) / size[1])]
+                steps += [(frame(place, "move"), 0.08)]
+            slid = hear(steps + [(frame(place, "up"), 0)], 2)
+            print("السحب على المفاتيح:", slid)
+            expect("السحب على المفاتيح", slid.lower(), "g", "j", "k")
+            expect("نسخ من المربع", hear(tap(3, 3), 3), "Copied")
+            expect("قص", hear(tap(3, 2, True), 3), "Cut")
+            pasted = hear(tap(3, 1, True), 3)
+            print("اللصق:", pasted)
+            expect("لصق", pasted, "Pasted")
+            hear(swipe(1, L), 2)
+            back = hear(swipe(1, R), 2.5)
+            print("المربع:", back)
+            expect("النص المكتوب", (go_to("hellok", 6)).lower(), "hellok")
+            for _ in range(30):
+                if "Edit" in hear(swipe(1, R, D), 1.5):
+                    break
+            edited = [hear(swipe(1, D), 1.5) for _ in range(5)]
+            print("التحرير:", edited)
+            expect("التحرير في الدوّار", " | ".join(edited), "Paste", "Select all")
+        # A keyboard that an app draws itself, like the one of WhatsApp Access.
+        tool("keys")
+        go_to("q", 6)
+        place = [(0.05, 0.63)]
+
+        def touch_key(column, length=0.07, gap=0.14):
+            place = [((column + 0.5) / 10, 0.5)]
+            return [(frame(place, "down"), length), (frame(place, "up"), gap)]
+
+        hear(touch_key(2), 2)
+        adb("logcat", "-c")
+        draw(touch_key(1) + touch_key(4) + touch_key(4) + touch_key(6))
+        time.sleep(2)
+        log = adb("logcat", "-d", "-v", "time", "-s", "TalkAccessSpeech", "TalkAccessTouch")
+        for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
+            print("لوحة التطبيق", *line)
+        print("نص التطبيق:", go_to("typed", 40))
         sys.exit(1 if bad else 0)
     if "braille" in sys.argv:
         PLACES = [(0.85, 0.3), (0.85, 0.5), (0.85, 0.7), (0.15, 0.3), (0.15, 0.5), (0.15, 0.7)]
@@ -320,11 +437,18 @@
 
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
         time.sleep(4)
-        expect("ستارة الشاشة", hear(tap(3, 3), 2.5), "The screen is black")
+        def turn_curtain():
+            if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 33:
+                return hear(tap(3, 4), 2.5)
+            open_menu()
+            go_to("Screen curtain")
+            return hear(tap(1, 2), 3)
+
+        expect("ستارة الشاشة", turn_curtain(), "The screen is black")
         expect("الشاشة سوداء", "نعم" if black() else "لا", "نعم")
         hear(swipe(1, R))
         expect("القارئ تحت الستارة", hear(swipe(1, R)) + hear(swipe(1, R)), ",", "e")
-        expect("رفع الستارة", hear(tap(3, 3), 2.5), "The screen is on")
+        expect("رفع الستارة", turn_curtain(), "The screen is on")
         expect("الشاشة رجعت", "لا" if black() else "نعم", "نعم")
 
         def state():
@@ -511,7 +635,7 @@
         expect("استعماله", hear(tap(1, 2), 2.5), "Copied")
         # Android 11 does not know a tap that is held with several fingers.
         if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 31:
-            expect("نسخ العنصر", hear(tap(3, 1, True), 2.5), "Copied")
+            expect("نسخ العنصر", hear(tap(3, 3), 2.5), "Copied")
             adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
             time.sleep(5)
             opened = hear(tap(3, 3, True), 3)

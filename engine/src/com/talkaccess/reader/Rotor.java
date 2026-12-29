@@ -50,8 +50,10 @@ final class Rotor {
     COLUMNS(R.string.rotor_columns),
     LISTS(R.string.rotor_lists),
     ARTICLES(R.string.rotor_articles),
+    EDIT(R.string.rotor_edit),
     ACTIONS(R.string.rotor_actions),
     SCROLL(R.string.rotor_scroll),
+    KEYS(R.string.rotor_keys),
     HINTS(R.string.say_hints),
     PUNCTUATION(R.string.rotor_marks),
     SOUNDS(R.string.sounds),
@@ -84,6 +86,8 @@ final class Rotor {
         case ROWS:
         case COLUMNS:
           return item != null && Tables.tableOf(item) != null;
+        case EDIT:
+          return item != null && item.isEditable();
         case DIRECT:
           return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
         default:
@@ -160,7 +164,8 @@ final class Rotor {
   /** What is in the rotor before the user changes it. The order is the one of the iPhone. */
   private static final List<Setting> USUAL =
       Arrays.asList(
-          Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.RATE, Setting.VOLUME,
+          Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.EDIT, Setting.RATE,
+          Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
           Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS);
@@ -256,6 +261,16 @@ final class Rotor {
     switch (now) {
       case ACTIONS:
         chooseAction(item, forward);
+        break;
+      case EDIT:
+        chooseAction(item, forward);
+        break;
+      case KEYS:
+        Settings typing = Settings.get(context);
+        int keys = 1 - typing.keys;
+        typing.stored.edit().putInt(Settings.KEYS, keys).apply();
+        speaker.say(
+            context.getString(keys == 0 ? R.string.keys_lift : R.string.keys_double), true);
         break;
       case SCROLL:
         engine.page(item, forward);
@@ -357,12 +372,17 @@ final class Rotor {
     speaker.say(String.valueOf(voice.loadLabel(context.getPackageManager())), true);
   }
 
+  private List<Actions.Action> actionsOf(AccessibilityNodeInfo item) {
+    return settingFor(item) == Setting.EDIT
+        ? Actions.toEdit(context, item) : Actions.of(context, item);
+  }
+
   private void chooseAction(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
       speaker.play(Sounds.EDGE);
       return;
     }
-    List<Actions.Action> all = Actions.of(context, item);
+    List<Actions.Action> all = actionsOf(item);
     action = (action + (forward ? 1 : -1) + all.size()) % all.size();
     speaker.say(all.get(action).title, true);
   }
@@ -372,7 +392,7 @@ final class Rotor {
     if (action == 0 || item == null) {
       return false;
     }
-    List<Actions.Action> all = Actions.of(context, item);
+    List<Actions.Action> all = actionsOf(item);
     if (action < all.size() && all.get(action).id == Actions.SELECT) {
       action = 0;
       changeSelecting(item);
@@ -427,7 +447,7 @@ final class Rotor {
       place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start);
       place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end);
       head = to;
-      engine.expectCursor();
+      engine.typing().expectCursor();
       item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     }
     position = to;
