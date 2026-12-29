@@ -40,8 +40,8 @@ TITLE="فشل البناء $BUILD"
   for file in logs/*.txt; do
     [ -f "$file" ] || continue
     # الجوال اللي نجح يكفي منه القياس
-    if grep -q "كل الفحوص" "$file"; then
-      echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات)" "$file" | cut -c1-250
+    if [ "$ALL" = yes ] && grep -q "كل الفحوص" "$file"; then
+      echo "----- $file"; grep -E "^(السرعة|scroll|الذاكرة|عند الفتح|الكتابة|الشريط|محركات|محرك|تثبيت|نقرة|الدوّار|الحاويات|واتساب)" "$file" | cut -c1-250
     else
       echo "----- $file"; grep -vE "^(سليم|scroll|السرعة|total|drwx|-rw|/data|I/|V/|$)" "$file" | tail -120 | cut -c1-320
     fi
