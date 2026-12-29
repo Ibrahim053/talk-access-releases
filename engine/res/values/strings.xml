@@ -15,8 +15,6 @@
   <string name="move_right">swipe right for the next item</string>
   <string name="move_left">swipe left for the next item</string>
   <string name="move_down">swipe down for the next item</string>
-  <string name="sounds_on">Sounds are on</string>
-  <string name="sounds_off">Sounds are off</string>
   <string name="speed">Speed test</string>
   <string name="speed_none">Move with the reader for a while, then open this again</string>
   <string name="speed_result">From the swipe until the text is ready: %1$d ms. Until the voice starts: %2$d ms. Measured %3$d times.</string>
@@ -90,8 +88,6 @@
   <string name="echo_words">words</string>
   <string name="echo_both">letters and words</string>
   <string name="echo_nothing">silent</string>
-  <string name="notifications_on">Notifications are spoken</string>
-  <string name="notifications_off">Notifications are not spoken</string>
   <string name="voices_compare">Compare the speed of the voices</string>
   <string name="voices_wait">Measuring the voices, please wait</string>
   <string name="voices_title">The fastest first. Press a voice to choose it</string>
@@ -128,8 +124,6 @@
   <string name="update_confirm">Press to confirm the installation</string>
   <string name="update_failed">The update failed: %1$s. Press to try again</string>
   <string name="update_page">This phone is too old to reach the update by itself. Press to open the download page in the browser</string>
-  <string name="update_auto_on">Looking for updates every day is on</string>
-  <string name="update_auto_off">Looking for updates every day is off</string>
   <string name="items">Items on the screen and search</string>
   <string name="items_search">Type to search</string>
   <string name="items_count">%1$d items</string>
@@ -252,7 +246,7 @@
   <string name="table_row">row %1$d</string>
   <string name="table_column">column %1$d</string>
   <string name="table_size">table with %1$d rows and %2$d columns</string>
-  <string name="details">More about the speech</string>
+  <string name="details">What the reader says</string>
   <string name="marks">Marks in the text: %1$s</string>
   <string name="marks_voice">as the voice does it</string>
   <string name="marks_some">the rare ones by name</string>
@@ -349,6 +343,36 @@
   <string name="pass_old">This needs Android 13 and the touch of Talk Access</string>
   <string name="practice">Practice the gestures</string>
   <string name="practice_text">Do any gesture here. The reader only says its name and what it does. The gesture for back leaves this screen.</string>
+  <string name="group_voice">Voice and speed</string>
+  <string name="group_sounds">Sounds and vibration</string>
+  <string name="group_gestures">Gestures, touch and rotor</string>
+  <string name="group_typing">Typing and braille</string>
+  <string name="group_notices">Notifications, time and charger</string>
+  <string name="group_tools">Extensions and permissions</string>
+  <string name="group_updates">Updates and backup</string>
+  <string name="group_help">Help and speed test</string>
+  <string name="sounds">Sounds while you move</string>
+  <string name="sound_level">Volume of the sounds: %1$s</string>
+  <string name="level_medium">medium</string>
+  <string name="level_quiet">quiet</string>
+  <string name="level_loud">loud</string>
+  <string name="sounds_hear">Hear the sounds and what they mean</string>
+  <string name="notices">Notifications are spoken</string>
+  <string name="update_auto">Look for updates every day</string>
+  <string-array name="sound_names">
+    <item>Moving to a text</item>
+    <item>Moving to a button or a box</item>
+    <item>Press</item>
+    <item>Long press</item>
+    <item>Nothing more in this direction</item>
+    <item>The page moves</item>
+    <item>A new screen</item>
+    <item>The rotor turns</item>
+    <item>Done</item>
+    <item>Back</item>
+    <item>Turned on</item>
+    <item>Turned off</item>
+  </string-array>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -458,7 +482,7 @@
   </string-array>
   <string-array name="gestures">
     <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones, like on the iPhone</item>
-    <item>One finger right or left: next or previous item. Double tap: activate. Double tap and hold: long press</item>
+    <item>One finger right or left: next or previous item. Double tap: activate. Double tap and hold: long press. A button that you hold, such as the one for voice messages, feels your finger until you lift it (Android 13 and newer)</item>
     <item>One finger rests on an item and another one taps: activate it (Android 13 and newer)</item>
     <item>Turn two fingers like a dial (Android 13 and newer), or four fingers left or right: the setting of the rotor. One finger up or down: use it</item>
     <item>When an item has actions: one finger up or down chooses one, and a double tap does it. On a slider: up for more, down for less</item>

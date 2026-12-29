@@ -6,7 +6,6 @@ package com.talkaccess.reader;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.SoundPool;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -44,12 +43,10 @@ final class Speaker {
       new HandlerThread("voice", Process.THREAD_PRIORITY_URGENT_AUDIO);
   private final Handler hands;
   private final Bundle options = new Bundle();
-  private final SoundPool pool;
-  final int focusSound;
-  final int clickSound;
-  final int edgeSound;
-  final int scrollSound;
-  final int windowSound;
+  private final Sounds effects;
+
+  /** What the last text cost: when it was given to the voice. */
+  private volatile long given;
 
   private TextToSpeech voice;
   private String voiceName;
@@ -62,7 +59,7 @@ final class Speaker {
   private int number;
 
   /** The number of the last text while it is spoken, or null. */
-  private String speaking;
+  private volatile String speaking;
   private String last = "";
 
   /** Runs after the text that asked for it was spoken to its end. */
@@ -83,12 +80,7 @@ final class Speaker {
     audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
     thread.start();
     hands = new Handler(thread.getLooper());
-    pool = new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AUDIO).build();
-    focusSound = pool.load(context, R.raw.focus, 1);
-    clickSound = pool.load(context, R.raw.click, 1);
-    edgeSound = pool.load(context, R.raw.edge, 1);
-    scrollSound = pool.load(context, R.raw.scroll, 1);
-    windowSound = pool.load(context, R.raw.window, 1);
+    effects = new Sounds(context);
     connect();
   }
 
@@ -135,6 +127,12 @@ final class Speaker {
           @Override
           public void onStart(String id) {
             Stopwatch.voiceStarted();
+            measure("starts", id);
+          }
+
+          @Override
+          public void onBeginSynthesis(String id, int rate, int format, int channels) {
+            measure("answers", id);
           }
 
           @Override
@@ -155,6 +153,13 @@ final class Speaker {
       String text = waiting;
       waiting = null;
       speakNow(text, true, waitingId);
+    }
+  }
+
+  /** Only for tests: which part of the waiting is the voice itself. */
+  private void measure(String what, String id) {
+    if (id != null && id.equals(speaking) && Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      Log.i("TalkAccessSpeed", "tts " + what + " " + (SystemClock.uptimeMillis() - given));
     }
   }
 
@@ -181,6 +186,7 @@ final class Speaker {
     }
     int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
     String part = text.length() > longest ? text.substring(0, longest) : text;
+    given = SystemClock.uptimeMillis();
     int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
     if (settings.byScript ? !speakByScript(part, mode, id)
         : voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
@@ -388,7 +394,7 @@ final class Speaker {
 
   void play(int sound) {
     if (settings.sounds) {
-      pool.play(sound, 0.7f, 0.7f, 1, 0, 1);
+      effects.play(sound);
     }
     if (settings.vibrate) {
       hands.post(() -> shake(sound));
@@ -401,10 +407,10 @@ final class Speaker {
     if (vibrator == null) {
       return;
     }
-    if (sound == edgeSound) {
+    if (sound == Sounds.EDGE) {
       vibrator.vibrate(new long[] {0, 25, 60, 25}, -1);
     } else {
-      vibrator.vibrate(sound == clickSound ? 30 : sound == windowSound ? 40 : 12);
+      vibrator.vibrate(sound == Sounds.CLICK ? 30 : sound == Sounds.WINDOW ? 40 : sound == Sounds.HOLD ? 60 : 12);
     }
   }
 
@@ -428,6 +434,6 @@ final class Speaker {
     hands.post(() -> shut(voice));
     thread.quitSafely();
     // The last sound may still play.
-    pool.release();
+    effects.close();
   }
 }

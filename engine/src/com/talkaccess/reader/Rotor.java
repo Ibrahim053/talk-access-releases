@@ -201,7 +201,7 @@ final class Rotor {
 
   private void chooseAction(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       return;
     }
     List<Actions.Action> all = Actions.of(context, item);
@@ -223,10 +223,10 @@ final class Rotor {
     String answer = action < all.size() ? all.get(action).run(context, item) : null;
     action = 0;
     if (answer == null) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(context.getString(R.string.act_failed), true);
     } else {
-      speaker.play(speaker.clickSound);
+      speaker.play(Sounds.DONE);
       speaker.say(answer, true);
     }
     return true;
@@ -236,13 +236,13 @@ final class Rotor {
     boolean on = anchor < 0;
     head = Math.max(0, item.getTextSelectionEnd());
     anchor = on ? head : -1;
-    speaker.play(speaker.clickSound);
+    speaker.play(Sounds.CLICK);
     speaker.say(context.getString(on ? R.string.selecting : R.string.selecting_end), true);
   }
 
   private void moveInText(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       return;
     }
     boolean editable = item.isEditable() && !item.isPassword();
@@ -259,7 +259,7 @@ final class Rotor {
     from = Math.max(0, Math.min(from, text.length()));
     int to = next(text, from, forward);
     if (to == from) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       return;
     }
     if (editable) {
@@ -274,7 +274,7 @@ final class Rotor {
     }
     position = to;
     if (!fresh && !editable && !forward && to == 0 && from == 0) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       return;
     }
     String part = text.substring(Math.min(from, to), Math.max(from, to));

@@ -1,36 +1,74 @@
-"""Makes the short sounds of the reader, so that no sound file of somebody else is needed.
+"""Makes the short sounds of the reader. All of them are our own, so that no sound file of
+somebody else is needed.
 
 Usage: sounds.py folder
 """
 import math
 import os
+import random
 import struct
 import sys
 import wave
 
 RATE = 44100
-# name: loudness, then parts of first frequency, last frequency and milliseconds
+# Each sound is made of notes: start in ms, first and last frequency, length in ms, loudness and
+# how it is made. "wood" is a short knock, "glass" rings, "air" is a soft breath.
 SOUNDS = {
-    "focus": (0.2, (900, 900, 18)),
-    "click": (0.35, (700, 1200, 35)),
-    "edge": (0.35, (300, 220, 70)),
-    "scroll": (0.25, (500, 800, 60)),
-    "window": (0.25, (600, 600, 30), (900, 900, 45)),
+    "focus": [(0, 1150, 1050, 32, 0.30, "wood")],
+    "control": [(0, 1150, 1050, 28, 0.24, "wood"), (9, 2100, 2100, 45, 0.13, "glass")],
+    "click": [(0, 900, 900, 26, 0.38, "wood"), (24, 1500, 1500, 60, 0.30, "glass")],
+    "hold": [(0, 520, 780, 90, 0.34, "glass"), (60, 1040, 1040, 70, 0.22, "glass")],
+    "edge": [(0, 190, 130, 95, 0.75, "wood"), (0, 380, 250, 45, 0.20, "wood")],
+    "scroll": [(0, 900, 2600, 95, 0.30, "air"), (0, 620, 930, 85, 0.13, "glass")],
+    "window": [(0, 784, 784, 90, 0.24, "glass"), (55, 1175, 1175, 150, 0.24, "glass")],
+    "rotor": [(0, 2400, 2100, 12, 0.36, "wood"), (17, 1700, 1500, 14, 0.30, "wood")],
+    "done": [(0, 1047, 1047, 60, 0.22, "glass"), (48, 1568, 1568, 120, 0.24, "glass")],
+    "back": [(0, 1175, 1175, 70, 0.24, "glass"), (50, 784, 784, 110, 0.24, "glass")],
+    "on": [(0, 587, 587, 70, 0.24, "glass"), (55, 880, 880, 70, 0.24, "glass"),
+           (110, 1175, 1175, 140, 0.24, "glass")],
+    "off": [(0, 1175, 1175, 70, 0.24, "glass"), (55, 880, 880, 70, 0.24, "glass"),
+            (110, 587, 587, 150, 0.26, "glass")],
 }
+# How loud the overtones are.
+TONES = {"wood": (1, 0.35, 0.12), "glass": (1, 0.0, 0.18, 0.05)}
 
-folder = sys.argv[1]
-os.makedirs(folder, exist_ok=True)
-for name, (volume, *parts) in SOUNDS.items():
-    samples = []
-    for first, last, length in parts:
-        count, phase = RATE * length // 1000, 0.0
-        for i in range(count):
-            phase += 2 * math.pi * (first + (last - first) * i / count) / RATE
+
+def add(samples, note, dice):
+    start, first, last, length, loud, kind = note
+    offset, count = RATE * start // 1000, RATE * length // 1000
+    samples.extend([0.0] * (offset + count - len(samples)))
+    phase = low = band = 0.0
+    for i in range(count):
+        part = i / count
+        frequency = first + (last - first) * part
+        if kind == "air":
+            # Noise through a filter that moves up.
+            turn = 2 * math.sin(math.pi * frequency / RATE)
+            low += turn * band
+            band += turn * (dice.uniform(-1, 1) - low - 0.35 * band)
+            value, shape = band, math.sin(math.pi * part) ** 2
+        else:
+            phase += 2 * math.pi * frequency / RATE
+            value = sum(a * math.sin(phase * (n + 1)) for n, a in enumerate(TONES[kind]))
             # A soft start and end, without a crack.
-            shape = min(1, i / 60) * (1 - i / count)
-            samples.append(int(32767 * volume * shape * math.sin(phase)))
-    with wave.open(os.path.join(folder, name + ".wav"), "wb") as file:
-        file.setnchannels(1)
-        file.setsampwidth(2)
-        file.setframerate(RATE)
-        file.writeframes(struct.pack("<%dh" % len(samples), *samples))
+            shape = min(1, i / 45) * math.exp(-5 * part) * min(1, (count - i) / 90)
+        samples[offset + i] += loud * shape * value
+
+
+def main(folder):
+    os.makedirs(folder, exist_ok=True)
+    for name, notes in SOUNDS.items():
+        samples, dice = [], random.Random(7)
+        for note in notes:
+            add(samples, note, dice)
+        top = max(abs(s) for s in samples)
+        if top > 0.95:
+            samples = [s * 0.95 / top for s in samples]
+        with wave.open(os.path.join(folder, name + ".wav"), "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(2)
+            file.setframerate(RATE)
+            file.writeframes(struct.pack("<%dh" % len(samples), *(int(32767 * s) for s in samples)))
+
+
+main(sys.argv[1])

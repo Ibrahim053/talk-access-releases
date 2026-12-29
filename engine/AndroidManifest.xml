@@ -40,6 +40,8 @@
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
     <activity android:name=".ReadingActivity"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
+    <activity android:name=".SoundActivity"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
     <activity android:name=".PracticeActivity"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" android:exported="false" />
     <activity android:name=".RotorActivity"
