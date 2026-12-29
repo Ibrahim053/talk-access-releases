@@ -6,8 +6,6 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
-import android.app.Notification;
-import android.content.pm.PackageManager;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.media.AudioManager;
@@ -17,14 +15,12 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Process;
 import android.os.SystemClock;
-import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Queue;
@@ -75,13 +71,11 @@ final class Engine {
   private final AccessibilityNodeInfo[] own = new AccessibilityNodeInfo[8];
 
   private int recentCount;
-  private String lastNotification = "";
-  private long notifiedAt;
   private volatile String app = "";
 
   /** The app whose window came to the front last. A game may have no items at all. */
   private volatile String front = "";
-  private final SecondVoice second;
+  final Notices notices;
   private final Tables tables;
 
   /** The notifications that came. */
@@ -106,6 +100,8 @@ final class Engine {
   private int waits;
   private long movedAt;
   private volatile boolean looking;
+  private volatile boolean holdable;
+  private volatile boolean inText;
   private final Typing typing;
   private final Sleep sleep;
 
@@ -127,18 +123,19 @@ final class Engine {
   private final Runnable ahead = () -> guard(this::lookAhead);
   private final Runnable backToText = () -> guard(this::takeBack);
   private final Runnable tellLock = () -> guard(this::sayLock);
+  private final Runnable lookAtPicture = () -> guard(this::lookAtPicture);
   private final Runnable look = () -> guard(this::lookAfterCurrent);
   private final Runnable readKeys = () -> guard(this::readKeysNow);
   private final Runnable tellPlace = () -> guard(this::sayPlace);
   private final Runnable enterWindow = () -> guard(this::enterNewWindow);
 
   Engine(AccessibilityService service, Speaker speaker, SecondVoice second) {
-    this.second = second;
     tables = new Tables(service);
     this.service = service;
     this.speaker = speaker;
     rotor = new Rotor(service, this, speaker);
     sleep = new Sleep(service);
+    notices = new Notices(service, speaker, second, history, sleep);
     typing = new Typing(service, speaker, rotor);
     thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
     thread.start();
@@ -269,7 +266,7 @@ final class Engine {
   /** Where the item is in its list, and in which app. */
   void sayWhere() {
     AccessibilityNodeInfo item = here();
-    String app = item == null ? "" : appName(item.getPackageName());
+    String app = item == null ? "" : notices.appName(item.getPackageName());
     String row = item == null ? "" : Nodes.row(service, item);
     String text = row.isEmpty() ? app : row + ", " + app;
     speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
@@ -513,7 +510,7 @@ final class Engine {
         typing.onCursor(event, current);
         break;
       case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
-        onNotification(event);
+        notices.onEvent(event, join(event));
         break;
       case AccessibilityEvent.TYPE_ANNOUNCEMENT:
         String said = join(event);
@@ -867,57 +864,6 @@ final class Engine {
     return false;
   }
 
-  private void onNotification(AccessibilityEvent event) {
-    String text = join(event);
-    if (event.getParcelableData() instanceof Notification) {
-      if (text.isEmpty()) {
-        text = textOf((Notification) event.getParcelableData());
-      }
-      long now = SystemClock.uptimeMillis();
-      if (text.isEmpty() || text.equals(lastNotification) && now - notifiedAt < 3000) {
-        // Apps send a group and its message together.
-        return;
-      }
-      lastNotification = text;
-      notifiedAt = now;
-      String app = appName(event.getPackageName());
-      String time = DateFormat.getTimeFormat(service).format(new Date());
-      history.add(app + ": " + text + ", " + time);
-      if (!Settings.get(service).notifications) {
-        return;
-      }
-      if (sleep.isLocked()) {
-        text = service.getString(R.string.locked_notification, app);
-      } else {
-        text = app + ": " + text;
-      }
-      speaker.play(Sounds.ALERT);
-      second.say(SecondVoice.FOR_NOTIFICATIONS, text, false);
-      return;
-    }
-    speaker.say(text, false);
-  }
-
-  /** Newer apps give no text for the event, so it comes from the notification itself. */
-  private static String textOf(Notification notification) {
-    Bundle extras = notification.extras;
-    String title = extras == null ? "" : Nodes.clean(extras.getCharSequence(Notification.EXTRA_TITLE));
-    String text = extras == null ? "" : Nodes.clean(extras.getCharSequence(Notification.EXTRA_TEXT));
-    return title.isEmpty() || text.isEmpty() ? title + text : title + ", " + text;
-  }
-
-  private String appName(CharSequence name) {
-    if (name == null) {
-      return "";
-    }
-    PackageManager apps = service.getPackageManager();
-    try {
-      return String.valueOf(apps.getApplicationLabel(apps.getApplicationInfo(name.toString(), 0)));
-    } catch (PackageManager.NameNotFoundException e) {
-      return "";
-    }
-  }
-
   // ---------------------------------------------------------------- moving
 
   private AccessibilityNodeInfo root() {
@@ -956,7 +902,53 @@ final class Engine {
     return front;
   }
 
+  /** Whether the item of the reader can be held, and whether it is a text box. */
+  boolean isHoldable() {
+    return holdable;
+  }
+
+  boolean isInText() {
+    return inText;
+  }
+
+  /** Three fingers up or down: a page, or what the iPhone opens from the bar with the time. */
+  void page(boolean forward, Runnable fromBar) {
+    if (Apps.isStatusBar(here())) {
+      fromBar.run();
+    } else {
+      page(forward);
+    }
+  }
+
+  /** Reads the picture of an item without a name, after the user has stayed on it. */
+  private void lookAtPicture() {
+    AccessibilityNodeInfo item = current;
+    if (item == null || !Settings.get(service).pictures || !Nodes.name(item).isEmpty()
+        || item.isEditable() || item.getRangeInfo() != null) {
+      return;
+    }
+    ((ReaderService) service)
+        .readName(
+            new Rect(currentPlace),
+            text ->
+                post(
+                    () -> {
+                      Names.keep(item, text);
+                      if (item.equals(current)) {
+                        speaker.say(text, false);
+                      }
+                    }));
+  }
+
+  void select(boolean all) {
+    typing.select(here(), all);
+  }
+
   private void remember(AccessibilityNodeInfo item) {
+    holdable = item.isLongClickable();
+    handler.removeCallbacks(lookAtPicture);
+    handler.postDelayed(lookAtPicture, 700);
+    inText = item.isEditable();
     app = String.valueOf(item.getPackageName());
     current = item;
     currentChanges = changes;
