@@ -414,7 +414,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         way = []
         for _ in range(most):
             item = hear(swipe(1, R), 1)
-            if word in item or word.upper() in item and word in ("Delete", "Agree and translate", "Download it"):
+            if word in item or word.upper() in item and word in ("Delete", "Agree and translate", "Download it", "Save"):
                 if not way or way[-1]:
                     return item
                 # The swipe before was slow, so this one may still move the reader on.
@@ -810,6 +810,12 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         found = hear(slow + [(frame([(0.5, 0.6)], "up"), 0)], 2)
         print("الاستكشاف بالإصبع:", found)
         expect("الاستكشاف بالإصبع", "نعم" if found.count("|") >= 1 else found, "نعم")
+        # Two fingers move the screen, and afterwards one finger must work again.
+        both = [(0.4, 0.7), (0.6, 0.7)]
+        slow = [(frame(both, "down"), 0.4)]
+        slow += [(frame([(x, y - i * 0.02) for x, y in both], "move"), 0.05) for i in range(1, 16)]
+        hear(slow + [(frame([(x, y - 0.3) for x, y in both], "up"), 0)], 2)
+        expect("إصبع بعد التمرير بإصبعين", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), ",", "a", "e")
         settings()
         expect("تشغيل المؤقت", choose("Timer", "Tell me when", "1 minutes"), "The timer runs, 1 minutes")
         adb("logcat", "-c")
@@ -852,13 +858,15 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         option("Covering the top")
 
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
-        if version >= 31:
+        if version >= 33:
             settings()
             print("لوحات المفاتيح:", re.findall(r"Device \d+: .*", adb("shell", "dumpsys", "input"))[:12])
             words = []
             for keys in ("57 22", "57 22", "57 21", "57 59 22"):
                 adb("logcat", "-c")
-                adb("shell", "input keycombination " + keys)
+                answer = adb("shell", "input keycombination %s 2>&1" % keys)
+                if "nknown" in answer or "rror" in answer:
+                    print("الأداة ما تعرف ضغط زرين:", answer[:200])
                 time.sleep(2)
                 words.append(" | ".join(heard()))
             print("بلوحة المفاتيح:", words)
@@ -872,7 +880,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
 
         option("Lower music")
         print("حفظ:", main_screen("Keep the settings"))
-        print("زر الحفظ:", go_to("SAVE", 30) if version < 31 else go_to("Save", 30), hear(tap(1, 2), 5))
+        print("زر الحفظ:", go_to("Save", 30), hear(tap(1, 2), 5))
         expect("ملف الإعدادات", adb("shell", "ls /sdcard/Download /sdcard/Documents /sdcard"), "talk-access-settings")
         expect("تغيير بعد الحفظ", option("Lower music"), ": on")
         print("استرجاع:", main_screen("Take the settings"))
