@@ -65,7 +65,8 @@ final class Touches {
   private static final long SLOW_START_MS = 215;
   private static final long STALL_MS = 350;
   private static final long TAP_MS = 280;
-  private static final long BETWEEN_TAPS_MS = 260;
+  /** Slower fingers can have more time. */
+  private static final long[] BETWEEN_TAPS_MS = {260, 400, 600};
 
   /** Shorter, because opening an item waits for it. */
   private static final long THIRD_TAP_MS = 240;
@@ -178,6 +179,7 @@ final class Touches {
   private int buzzed;
 
   private int taps;
+  private int slow;
   private int tapFingers;
   private long tapped;
   private float tapX;
@@ -185,6 +187,11 @@ final class Touches {
 
   Touches(Listener listener) {
     this.listener = listener;
+  }
+
+  /** 0 is the usual time between two taps, and 2 the longest one. */
+  void setSlow(int slow) {
+    this.slow = slow;
   }
 
   void setScreen(float width, float height) {
@@ -630,7 +637,8 @@ final class Touches {
   }
 
   private long pause() {
-    return tapFingers == 1 && taps == 2 ? THIRD_TAP_MS : BETWEEN_TAPS_MS;
+    long usual = BETWEEN_TAPS_MS[slow];
+    return tapFingers == 1 && taps == 2 && slow == 0 ? THIRD_TAP_MS : usual;
   }
 
   private void endTaps() {

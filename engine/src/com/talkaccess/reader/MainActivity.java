@@ -185,12 +185,20 @@ public final class MainActivity extends Activity {
       addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     }
     addSwitch(Settings.GROUPED, R.string.grouped);
+    addSwitch(Settings.CAPTIONS, R.string.captions);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      addSwitch(Settings.BIG_FRAME, R.string.big_frame);
+    }
     addChoice(Settings.MOVEMENT, R.string.movement, MOVEMENTS, settings.movement);
     addButton(
         getString(R.string.gestures_change),
         () -> startActivity(new Intent(this, GestureActivity.class)));
     if (Build.VERSION.SDK_INT >= 33) {
       addSwitch(Settings.THIRD_TAP, R.string.third_tap);
+      addChoice(
+          Settings.TAP_PAUSE, R.string.tap_pause,
+          new int[] {R.string.tap_usual, R.string.tap_slow, R.string.tap_slowest},
+          settings.tapPause);
       Button touch = addButton("", null);
       touch.setText(settings.ownTouch ? R.string.touch_own : R.string.touch_android);
       touch.setOnClickListener(

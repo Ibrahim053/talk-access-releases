@@ -104,6 +104,9 @@ final class Menu {
     if (!app.isEmpty() && !app.equals(service.getPackageName())) {
       add(titles, tasks, R.string.gestures_here,
           () -> open(GestureActivity.forApp(service, app)));
+      Settings own = Settings.get(service);
+      add(titles, tasks, own.hasOwn(app) ? R.string.own_off : R.string.own_on,
+          () -> tell(service.getString(own.toggleOwn(app) ? R.string.own_is_on : R.string.own_is_off)));
     }
     if (Gesture.CURTAIN.isSupported()) {
       add(titles, tasks, R.string.curtain, () -> main.postDelayed(service::turnCurtain, CLOSE_MS));
