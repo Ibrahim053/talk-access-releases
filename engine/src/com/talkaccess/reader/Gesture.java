@@ -61,6 +61,8 @@ enum Gesture {
   PRACTICE,
   APP_BEFORE,
   APP_AFTER,
+  GROUP_IN,
+  GROUP_OUT,
   NOTHING;
 
   private static final boolean NEW = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
@@ -119,6 +121,10 @@ enum Gesture {
         return SILENT;
       case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP:
         return CURTAIN;
+      case AccessibilityService.GESTURE_2_FINGER_SWIPE_RIGHT:
+        return GROUP_IN;
+      case AccessibilityService.GESTURE_2_FINGER_SWIPE_LEFT:
+        return GROUP_OUT;
       case Touches.THREE_FINGERS_FOUR_TAPS:
         return COPY_SPOKEN;
       case Touches.ONE_FINGER_THREE_TAPS:

@@ -12,7 +12,7 @@ final class Groups {
   private Groups() {}
 
   /** The list, the bar or the page around an item. */
-  private static AccessibilityNodeInfo around(AccessibilityNodeInfo item) {
+  static AccessibilityNodeInfo around(AccessibilityNodeInfo item) {
     AccessibilityNodeInfo node = item;
     AccessibilityNodeInfo top = item;
     for (int depth = 0; node != null && depth < 60; depth++) {
@@ -26,12 +26,13 @@ final class Groups {
   }
 
   /** The first item of the next or the previous group on the screen, or null. */
-  static AccessibilityNodeInfo next(AccessibilityNodeInfo item, boolean forward) {
+  static AccessibilityNodeInfo next(
+      AccessibilityNodeInfo item, boolean forward, Nodes.Filter filter) {
     AccessibilityNodeInfo now = around(item);
     AccessibilityNodeInfo found = item;
     AccessibilityNodeInfo next = null;
     for (int i = 0; i < 300 && next == null; i++) {
-      found = Order.next(found, forward, Nodes::isStop);
+      found = Order.next(found, forward, filter);
       if (found == null) {
         break;
       }
@@ -43,7 +44,7 @@ final class Groups {
       // Backward comes to the end of the group, but the user wants its beginning.
       AccessibilityNodeInfo group = around(next);
       for (int i = 0; i < 300; i++) {
-        AccessibilityNodeInfo before = Order.next(next, false, Nodes::isStop);
+        AccessibilityNodeInfo before = Order.next(next, false, filter);
         if (before == null || !around(before).equals(group)) {
           break;
         }
@@ -51,6 +52,18 @@ final class Groups {
       }
     }
     return next;
+  }
+
+  /** How many items the group has from its first one on. */
+  static int count(AccessibilityNodeInfo first, Nodes.Filter filter, int most) {
+    AccessibilityNodeInfo group = around(first);
+    int count = 0;
+    AccessibilityNodeInfo item = first;
+    while (item != null && count < most && around(item).equals(group)) {
+      count++;
+      item = Order.next(item, true, filter);
+    }
+    return count;
   }
 
   /** The nearest item that lies straight above or below, or null. */
