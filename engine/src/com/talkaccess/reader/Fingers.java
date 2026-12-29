@@ -127,6 +127,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   @Override
   public void onStateChanged(int state) {
+    Log.i("TalkAccessTouch", TouchInteractionController.stateToString(state));
     if (state == TouchInteractionController.STATE_CLEAR && touches.isTouched()) {
       touches.reset();
     }
@@ -203,6 +204,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
    * for. Returns false when Android has finished the touch already.
    */
   boolean passTap() {
+    Log.i("TalkAccessTouch", "tap in " + TouchInteractionController.stateToString(controller.getState()));
     if (!started || touches.isTouched()
         || controller.getState() != TouchInteractionController.STATE_TOUCH_INTERACTING) {
       return false;

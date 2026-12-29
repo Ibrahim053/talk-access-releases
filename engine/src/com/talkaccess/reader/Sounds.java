@@ -9,22 +9,38 @@ import android.media.SoundPool;
 /** The short sounds. Their numbers are their places in {@link #FILES}. */
 final class Sounds {
 
-  static final int FOCUS = 0;
-  static final int CONTROL = 1;
-  static final int CLICK = 2;
-  static final int HOLD = 3;
-  static final int EDGE = 4;
-  static final int SCROLL = 5;
-  static final int WINDOW = 6;
-  static final int ROTOR = 7;
-  static final int DONE = 8;
-  static final int BACK = 9;
-  static final int ON = 10;
-  static final int OFF = 11;
+  static final int TEXT = 0;
+  static final int ROW = 1;
+  static final int BUTTON = 2;
+  static final int CHECKBOX = 3;
+  static final int TOGGLE = 4;
+  static final int RADIO = 5;
+  static final int EDIT = 6;
+  static final int SLIDER = 7;
+  static final int DROPDOWN = 8;
+  static final int TAB = 9;
+  static final int LINK = 10;
+  static final int IMAGE = 11;
+  static final int HEADING = 12;
+  static final int CLICK = 13;
+  static final int HOLD = 14;
+  static final int EDGE = 15;
+  static final int SCROLL = 16;
+  static final int WINDOW = 17;
+  static final int DIALOG = 18;
+  static final int POPUP = 19;
+  static final int ROTOR = 20;
+  static final int DONE = 21;
+  static final int BACK = 22;
+  static final int ON = 23;
+  static final int OFF = 24;
+  static final int CLOCK = 25;
 
   private static final int[] FILES = {
-    R.raw.focus, R.raw.control, R.raw.click, R.raw.hold, R.raw.edge, R.raw.scroll, R.raw.window,
-    R.raw.rotor, R.raw.done, R.raw.back, R.raw.on, R.raw.off
+    R.raw.text, R.raw.row, R.raw.button, R.raw.checkbox, R.raw.toggle, R.raw.radio, R.raw.edit,
+    R.raw.slider, R.raw.dropdown, R.raw.tab, R.raw.link, R.raw.image, R.raw.heading, R.raw.click,
+    R.raw.hold, R.raw.edge, R.raw.scroll, R.raw.window, R.raw.dialog, R.raw.popup, R.raw.rotor,
+    R.raw.done, R.raw.back, R.raw.on, R.raw.off, R.raw.clock
   };
 
   /** Medium, quiet and loud. */

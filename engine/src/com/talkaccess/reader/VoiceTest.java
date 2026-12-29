@@ -168,8 +168,9 @@ final class VoiceTest {
     int now = ++question;
     hands.removeCallbacks(tooLate);
     hands.postDelayed(tooLate, ROUND_MS);
+    // Another beginning each time, because a voice may keep the last texts ready.
     asked = SystemClock.uptimeMillis();
-    if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, quiet, String.valueOf(now))
+    if (voice.speak(now + " " + text, TextToSpeech.QUEUE_FLUSH, quiet, String.valueOf(now))
         != TextToSpeech.SUCCESS) {
       finish(-1);
     }

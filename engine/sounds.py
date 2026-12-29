@@ -1,28 +1,26 @@
-"""Makes the short sounds of the reader. All of them are our own, so that no sound file of
-somebody else is needed.
+"""Puts the short sounds of the reader into a folder. The main ones were chosen by the user and lie
+as texts in the folder "sounds". The few others are made here.
 
 Usage: sounds.py folder
 """
+import base64
+import glob
 import math
 import os
 import random
 import struct
 import sys
 import wave
+import zlib
 
 RATE = 44100
 # Each sound is made of notes: start in ms, first and last frequency, length in ms, loudness and
 # how it is made. "wood" is a short knock, "glass" rings, "air" is a soft breath.
 SOUNDS = {
-    "focus": [(0, 1150, 1050, 32, 0.30, "wood")],
-    "control": [(0, 1150, 1050, 28, 0.24, "wood"), (9, 2100, 2100, 45, 0.13, "glass")],
-    "click": [(0, 900, 900, 26, 0.38, "wood"), (24, 1500, 1500, 60, 0.30, "glass")],
     "hold": [(0, 520, 780, 90, 0.34, "glass"), (60, 1040, 1040, 70, 0.22, "glass")],
     "edge": [(0, 190, 130, 95, 0.75, "wood"), (0, 380, 250, 45, 0.20, "wood")],
     "scroll": [(0, 900, 2600, 95, 0.30, "air"), (0, 620, 930, 85, 0.13, "glass")],
-    "window": [(0, 784, 784, 90, 0.24, "glass"), (55, 1175, 1175, 150, 0.24, "glass")],
     "rotor": [(0, 2400, 2100, 12, 0.36, "wood"), (17, 1700, 1500, 14, 0.30, "wood")],
-    "done": [(0, 1047, 1047, 60, 0.22, "glass"), (48, 1568, 1568, 120, 0.24, "glass")],
     "back": [(0, 1175, 1175, 70, 0.24, "glass"), (50, 784, 784, 110, 0.24, "glass")],
     "on": [(0, 587, 587, 70, 0.24, "glass"), (55, 880, 880, 70, 0.24, "glass"),
            (110, 1175, 1175, 140, 0.24, "glass")],
@@ -57,6 +55,12 @@ def add(samples, note, dice):
 
 def main(folder):
     os.makedirs(folder, exist_ok=True)
+    for path in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds", "*.txt")):
+        with open(path) as lines:
+            for line in lines:
+                name, data = line.split()
+                with open(os.path.join(folder, name + ".wav"), "wb") as file:
+                    file.write(zlib.decompress(base64.b64decode(data)))
     for name, notes in SOUNDS.items():
         samples, dice = [], random.Random(7)
         for note in notes:

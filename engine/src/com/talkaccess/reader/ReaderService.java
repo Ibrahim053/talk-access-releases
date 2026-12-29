@@ -667,7 +667,7 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public void onOver(int minutes) {
       if (speaker != null) {
-        speaker.play(Sounds.WINDOW);
+        speaker.play(Sounds.CLOCK);
         speaker.say(getString(R.string.timer_over, minutes), true);
       }
     }
@@ -1067,6 +1067,9 @@ public final class ReaderService extends AccessibilityService {
   }
 
   void sayTime() {
+    if (speaker != null) {
+      speaker.play(Sounds.CLOCK);
+    }
     if (second != null) {
       second.say(SecondVoice.FOR_STATUS, time(), true);
     }
