@@ -42,9 +42,13 @@ final class Engine {
   private static final long SCROLL_END_MS = 120;
   private static final long REVEAL_MS = 250;
   private static final long STILL_MS = 50;
+
+  /** An app that moves the reader itself does it before this time. */
+  private static final long LOOK_MS = 600;
+
   private static final long PRESS_ANSWER_MS = 2000;
   private static final long NEW_WINDOW_MS = 250;
-  private static final long TYPING_MS = 200;
+  static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
   private static final long LETTER_MS = 900;
   private static final int MOST_ITEMS = 400;
@@ -102,9 +106,8 @@ final class Engine {
   private long windowTime;
   private int waits;
   private long movedAt;
-  private long typedAt;
-  private long cursorAt;
-  private int typingWindow = -1;
+  private volatile boolean looking;
+  private final Typing typing;
 
   /** For the lists that the user scrolls with two fingers. */
   private volatile long touchAt;
@@ -122,6 +125,8 @@ final class Engine {
   private String lastLive = "";
 
   private final Runnable ahead = () -> guard(this::lookAhead);
+  private final Runnable look = () -> guard(this::lookAfterCurrent);
+  private final Runnable readKeys = () -> guard(this::readKeysNow);
   private final Runnable tellPlace = () -> guard(this::sayPlace);
   private final Runnable enterWindow = () -> guard(this::enterNewWindow);
 
@@ -131,6 +136,7 @@ final class Engine {
     this.service = service;
     this.speaker = speaker;
     rotor = new Rotor(service, this, speaker);
+    typing = new Typing(service, speaker, rotor);
     thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
     thread.start();
     handler = new Handler(thread.getLooper());
@@ -145,14 +151,11 @@ final class Engine {
 
   // ---------------------------------------------------------------- for our own touch
 
-  /** Where the keyboard is. A tap there types at once. */
-  private volatile Rect typingArea = new Rect();
-
+  /** Whether the place is on the keyboard of the phone. */
   boolean isTyping(int x, int y) {
-    return typingWindow >= 0 && typingArea.contains(x, y);
+    return typing.isOn(x, y);
   }
 
-  /** One tap: goes to the item under the finger. On a keyboard it types the letter. */
   interface Consumer {
     void take(Rect place);
   }
@@ -184,6 +187,7 @@ final class Engine {
   private String currentName = "";
   private volatile long clickedAt;
 
+  /** One tap: goes to the item under the finger. On a keyboard it types the letter. */
   void focusAt(int x, int y) {
     onGesture(
         () -> {
@@ -195,7 +199,8 @@ final class Engine {
             if (item == null) {
               continue;
             }
-            if (window.getId() == typingWindow) {
+            if (window.getId() == typing.window()
+                && Settings.get(service).keys == Settings.KEYS_LIFT) {
               speaker.say(describe(item), true);
               item.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             } else if (item.equals(current) && isFocused(item)) {
@@ -379,6 +384,7 @@ final class Engine {
     switch (event.getEventType()) {
       case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
         changes++;
+        lookSoon();
         int types = event.getContentChangeTypes();
         // Most changes are only about the structure. They cost nothing here.
         if (types == AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED
@@ -478,16 +484,19 @@ final class Engine {
         onFocusMoved(event.getSource());
         break;
       case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED:
-        onTyped(event);
+        typing.onTyped(event);
         break;
       case AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED:
-        onCursor(event);
+        typing.onCursor(event, current);
         break;
       case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
         onNotification(event);
         break;
       case AccessibilityEvent.TYPE_ANNOUNCEMENT:
-        speaker.say(join(event), false);
+        String said = join(event);
+        if (!typing.isSpoken(said)) {
+          speaker.say(said, false);
+        }
         break;
       default:
         break;
@@ -507,9 +516,13 @@ final class Engine {
 
   private void onTouched(AccessibilityNodeInfo touched) {
     AccessibilityNodeInfo item = touched == null ? null : Nodes.stopFor(touched);
-    touchedKey = item != null && item.getWindowId() == typingWindow ? item : null;
+    boolean onKeys = item != null && item.getWindowId() == typing.window();
+    touchedKey = onKeys && Settings.get(service).keys == Settings.KEYS_LIFT ? item : null;
     if (item == null) {
       return;
+    }
+    if (!onKeys) {
+      typing.onItem(item);
     }
     // The finger moves over the parts of one item. It is spoken once for each touch.
     boolean again = touches == touchOfItem && item.equals(touchedItem);
@@ -538,6 +551,7 @@ final class Engine {
 
   /** On a keyboard, lifting the finger types the letter. */
   private void onLifted() {
+    typing.onLifted();
     AccessibilityNodeInfo key = touchedKey;
     touchedKey = null;
     if (key != null) {
@@ -561,7 +575,7 @@ final class Engine {
             android.provider.Settings.Secure.getString(
                 service.getContentResolver(),
                 android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
-    if (event.getWindowId() != typingWindow
+    if (event.getWindowId() != typing.window()
         && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
       // Our own menu lies over the app and does not count.
       front = name;
@@ -653,20 +667,83 @@ final class Engine {
   }
 
   private void onWindows() {
-    int keyboard = -1;
+    AccessibilityWindowInfo keyboard = null;
     for (AccessibilityWindowInfo window : service.getWindows()) {
       if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
-        keyboard = window.getId();
-        Rect area = new Rect();
-        window.getBoundsInScreen(area);
-        typingArea = area;
+        keyboard = window;
       }
     }
-    if ((keyboard < 0) != (typingWindow < 0)) {
+    if (typing.setWindow(keyboard)) {
       speaker.say(
-          service.getString(keyboard < 0 ? R.string.keyboard_off : R.string.keyboard_on), false);
+          service.getString(keyboard == null ? R.string.keyboard_off : R.string.keyboard_on),
+          false);
     }
-    typingWindow = keyboard;
+    readKeysSoon(60);
+  }
+
+  private void readKeysNow() {
+    typing.readKeys();
+  }
+
+  private void readKeysSoon(long delay) {
+    if (typing.window() >= 0) {
+      handler.removeCallbacks(readKeys);
+      handler.postDelayed(readKeys, delay);
+    }
+  }
+
+  // ---------------------------------------------------------------- the fingers on the keys
+
+  Typing typing() {
+    return typing;
+  }
+
+  /** Types the key that the finger has left. */
+  void press(Typing.Key key) {
+    onGesture(
+        () -> {
+          typing.press(key);
+          // Many keyboards show other letters after this one.
+          readKeysSoon(80);
+        });
+  }
+
+  /** Copies, cuts or pastes in the box where the user writes. */
+  void edit(int action) {
+    typing.edit(editor(), action);
+  }
+
+  // ---------------------------------------------------------------- an item that has gone
+
+  /** After a change on the screen. Many come at once, so only one look follows. */
+  private void lookSoon() {
+    if (!looking) {
+      looking = true;
+      handler.postDelayed(look, LOOK_MS);
+    }
+  }
+
+  /**
+   * The app took the item of the reader away, for example with a new page in the same window. Like
+   * on the iPhone, the reader goes to what is there now and does not wait for the next swipe.
+   */
+  private void lookAfterCurrent() {
+    looking = false;
+    typing.checkApp();
+    readKeysSoon(0);
+    long now = SystemClock.uptimeMillis();
+    if (current == null || reading || typing.isBusy() || now - gestureAt < LOOK_MS
+        || now - touchAt < LOOK_MS || current.refresh() && Nodes.isVisible(current)) {
+      return;
+    }
+    if (service.findFocus(FOCUS) != null) {
+      return;
+    }
+    AccessibilityNodeInfo item = nearest();
+    if (item != null) {
+      Log.i("TalkAccessWindow", "the item has gone");
+      focus(item, false);
+    }
   }
 
   private void sayNewState() {
@@ -738,78 +815,6 @@ final class Engine {
       }
     }
     return false;
-  }
-
-  private void onTyped(AccessibilityEvent event) {
-    typedAt = SystemClock.uptimeMillis();
-    CharSequence before = event.getBeforeText();
-    CharSequence after = event.getText().isEmpty() ? "" : event.getText().get(0);
-    int from = event.getFromIndex();
-    int added = event.getAddedCount();
-    int removed = event.getRemovedCount();
-    if (added > removed && from >= 0 && from + added <= after.length()) {
-      if (event.isPassword()) {
-        speaker.say(service.getString(R.string.hidden_char), true);
-        return;
-      }
-      // Keyboards replace the whole word at each letter. Only the end of it is new.
-      int same = 0;
-      while (before != null && same < removed && from + same < before.length()
-          && before.charAt(from + same) == after.charAt(from + same)) {
-        same++;
-      }
-      int echo = Settings.get(service).echo;
-      String letters = after.subSequence(from + same, from + added).toString();
-      String word = echo == Settings.ECHO_LETTERS || letters.length() != 1
-          ? "" : wordBefore(after, from + added);
-      if (echo == Settings.ECHO_NOTHING) {
-        return;
-      }
-      if (echo != Settings.ECHO_WORDS || letters.length() > 1) {
-        speaker.say(rotor.spell(letters), true);
-      }
-      speaker.say(word, echo == Settings.ECHO_WORDS);
-    } else if (removed > added && before != null && from >= 0
-        && from + removed <= before.length()) {
-      String gone =
-          event.isPassword()
-              ? service.getString(R.string.hidden_char)
-              : rotor.spell(before.subSequence(from + added, from + removed).toString());
-      speaker.play(Sounds.DELETE);
-      speaker.say(service.getString(R.string.deleted, gone), true);
-    }
-  }
-
-  /** The word that a space or a mark at the end has just finished, or an empty text. */
-  private static String wordBefore(CharSequence text, int end) {
-    int last = end - 1;
-    if (last < 1 || Character.isLetterOrDigit(text.charAt(last))
-        || Character.getType(text.charAt(last)) == Character.NON_SPACING_MARK) {
-      return "";
-    }
-    int first = last;
-    while (first > 0 && !Character.isWhitespace(text.charAt(first - 1))) {
-      first--;
-    }
-    return text.subSequence(first, last).toString();
-  }
-
-  /** The reader moves the cursor itself and has said the letter already. */
-  void expectCursor() {
-    cursorAt = SystemClock.uptimeMillis();
-  }
-
-  private void onCursor(AccessibilityEvent event) {
-    long now = SystemClock.uptimeMillis();
-    if (now - typedAt < TYPING_MS || now - cursorAt < 2 * TYPING_MS || event.isPassword()) {
-      return;
-    }
-    int place = event.getFromIndex();
-    CharSequence text = event.getText().isEmpty() ? "" : event.getText().get(0);
-    if (place == event.getToIndex() && place >= 0 && place < text.length() && current != null
-        && current.equals(event.getSource())) {
-      speaker.say(rotor.spell(String.valueOf(text.charAt(place))), true);
-    }
   }
 
   private void onNotification(AccessibilityEvent event) {
@@ -1636,7 +1641,7 @@ final class Engine {
               AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
               old == null || old.length() == 0 || isHint ? text : old + " " + text);
           boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments);
-          typedAt = SystemClock.uptimeMillis();
+          typing.expectText();
           speaker.play(done ? Sounds.DONE : Sounds.ERROR);
           speaker.say(done ? text : service.getString(R.string.act_failed), true);
         });
@@ -1714,6 +1719,11 @@ final class Engine {
   }
 
   void copy(boolean append) {
+    AccessibilityNodeInfo box = editor();
+    if (!append && Typing.isSelected(box)) {
+      edit(AccessibilityNodeInfo.ACTION_COPY);
+      return;
+    }
     String text = itemText();
     Clips clips = Clips.get(service);
     boolean done = append ? clips.append(text) : clips.copy(text);
