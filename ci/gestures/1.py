@@ -397,7 +397,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp", "finger"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -570,9 +570,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("قراءة عنصر", text, place.split(",")[0].split(" ")[0])
         adb("shell", "settings", "delete", "global", "talk_access_test_update")
         sys.exit(1 if bad else 0)
-    if {"web", "form"} & set(sys.argv):
+    if {"web", "form", "finger"} & set(sys.argv):
         def rotor(name):
-            for _ in range(20):
+            for _ in range(30):
                 said = hear(swipe(4, L) if "several" in sys.argv else swipe(1, R, D))
                 if name in said:
                     return said
@@ -583,6 +583,28 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 "--es path /data/data/com.talkaccess.reader/files/extensions/tools/%s/main.lua" % name)
             time.sleep(8)
 
+    if "finger" in sys.argv:
+        # Only to find out what an app feels, with the times.
+        def felt(name, steps):
+            adb("logcat", "-c")
+            draw(steps)
+            time.sleep(3)
+            log = adb("logcat", "-d", "-v", "time", "-s", "TalkAccessSpeech", "TalkAccessTouch", "TalkAccessGesture")
+            for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
+                print(name, *line)
+
+        def down_up(x, y, length):
+            place = [(x, y)]
+            return [(frame(place, "down"), length), (frame(place, "up"), 0.09)]
+
+        tool("finger")
+        for name, x, y in (("على العنصر", 0.5, 0.3), ("برا العنصر", 0.5, 0.7)):
+            go_to("feel me", 6)
+            felt("تثبيت " + name, down_up(x, y, 0.05) + down_up(x, y, 1.5))
+        for length in (0.04, 0.08, 0.25, 0.6):
+            hear(swipe(1, L), 2)
+            felt("نقرة %s" % length, down_up(0.5, 0.7, length))
+        sys.exit(0)
     if "form" in sys.argv:
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
         if version >= 33:
@@ -619,6 +641,13 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("الاسم الجديد", go_to("zzz", 8), "zzz, button")
         if "several" not in sys.argv:
             sys.exit(1 if bad else 0)
+        # Sentences are not in the rotor before the user wants them, like on the iPhone.
+        group(3)
+        go_to("What is in the rotor")
+        hear(tap(1, 2), 3)
+        go_to("Sentences")
+        expect("إضافة للدوّار", hear(tap(1, 2), 3), "Sentences, number")
+        tool("form")
         go_to("Ali came", 8)
         rotor("Sentences")
         expect("الجملة", hear(swipe(1, D), 2) + " | " + hear(swipe(1, D), 2), "sat down")
