@@ -147,7 +147,20 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names
+  cat > ext/tools/names/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local button = ImageButton(activity)
+button.setMinimumHeight(300)
+button.setTooltipText("tip name")
+button.onClick = function(view) view.announceForAccessibility("pressed") end
+button.onLongClick = function(view) view.announceForAccessibility("held") return true end
+rows.addView(button)
+activity.setTitle("names")
+activity.setContentView(rows)
+L
   cat > ext/tools/pages/main.lua <<'L'
 import "android.widget.*"
 local function page(names, press)

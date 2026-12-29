@@ -316,11 +316,13 @@ if "engine" in sys.argv:
         TESTS += [
             ("إصبعين نقرة", tap(2), "PAUSE"), ("3 أصابع لفوق", swipe(3, U), "PAGE_NEXT"),
             ("3 أصابع لتحت", swipe(3, D), "PAGE_PREVIOUS"),
-            ("4 أصابع لليسار", swipe(4, L), "ROTOR_SETTING"),
             ("إصبعين 3 نقرات", tap(2, 3), "ITEMS"),
         ]
-        if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 33:
+        if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) < 33:
+            TESTS += [("4 أصابع لليسار", swipe(4, L), "ROTOR_SETTING")]
+        else:
             TESTS += [
+                ("3 أصابع 4 نقرات", tap(3, 4), "COPY_SPOKEN"),
                 ("لف إصبعين لليمين", turn(50), "ROTOR_SETTING"),
                 ("لف إصبعين لليسار", turn(-50), "ROTOR_SETTING_BACK"),
                 ("إصبعين لتحت", swipe(2, D), "READ"),
@@ -576,7 +578,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
     if {"web", "form", "finger", "typing"} & set(sys.argv):
         def rotor(name):
             for _ in range(30):
-                said = hear(swipe(4, L) if "several" in sys.argv else swipe(1, R, D))
+                said = hear(swipe(1, R, D))
                 if name in said:
                     return said
             return ""
