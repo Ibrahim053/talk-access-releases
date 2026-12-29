@@ -28,6 +28,8 @@ final class Touches {
   static final int FOUR_FINGERS_TAP_TOP = 9109;
   static final int FOUR_FINGERS_TAP_BOTTOM = 9110;
 
+  static final int THREE_FINGERS_FOUR_TAPS = 9111;
+
   interface Listener {
     void onGesture(int gesture, float startX);
 
@@ -124,7 +126,7 @@ final class Touches {
     },
     {
       AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP, AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP,
-      AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP
+      AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP, THREE_FINGERS_FOUR_TAPS
     },
     {
       AccessibilityService.GESTURE_4_FINGER_SINGLE_TAP, AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP,
@@ -296,6 +298,12 @@ final class Touches {
       default:
         break;
     }
+  }
+
+  /** One finger is on the screen and has not moved yet. */
+  boolean isResting() {
+    return fingers.size() == 1 && most == 1 && mode == Mode.WAITING && taps == 0
+        && distance() < REST;
   }
 
   boolean isTouched() {
