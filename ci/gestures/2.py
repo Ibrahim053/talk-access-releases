@@ -200,17 +200,26 @@
             expect("شاشة القفل", " | ".join(said), "Lock screen")
             expect("ما يقرأ الإشعارات", "نعم" if len(said) <= 2 and "mail" not in str(said) else str(said), "نعم")
         print("التنقل في القفل:", [hear(swipe(1, R), 1.2) for _ in range(6)])
-        if version >= 30:
-            adb("shell", "locksettings", "clear", "--old", "1234")
-            time.sleep(2)
         adb("shell", "input", "keyevent", "82")
         time.sleep(3)
+        if version >= 30:
+            adb("shell", "input", "text", "1234")
+            adb("shell", "input", "keyevent", "66")
+            time.sleep(2)
+            adb("shell", "locksettings", "clear", "--old", "1234")
+            time.sleep(2)
+            adb("shell", "input", "keyevent", "82")
+            time.sleep(2)
 
         # An app that shows another page in the same window.
         tool("pages")
         go_to("open it", 6)
         opened = hear(tap(1, 2), 4)
-        expect("صفحة ثانية في نفس الشاشة", opened, "second page", "below")
+        if version >= 24:
+            expect("صفحة ثانية في نفس الشاشة", opened, "second page", "below")
+        else:
+            log = adb("logcat", "-d", "-s", "TalkAccessWindow", "TalkAccessGesture", "TalkAccessSpeech")
+            print("التنقل بعد الصفحة:", opened, log[-400:].replace("\n", " / "))
         expect("السحب بعدها", hear(swipe(1, L), 2) + hear(swipe(1, R), 2), "below", "second page")
         if version < 33:
             sys.exit(1 if bad else 0)

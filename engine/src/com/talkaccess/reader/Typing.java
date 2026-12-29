@@ -257,7 +257,8 @@ final class Typing {
     int removed = event.getRemovedCount();
     if (added > removed && from >= 0 && from + added <= after.length()) {
       // The finger has heard the name of the key already. Saying it again would only hold up.
-      boolean heard = typedAt - spokenAt < KEY_MS && added - removed == 1
+      // A busy app writes some letters late.
+      boolean heard = (typedAt - spokenAt < KEY_MS || typedAt - pressedAt < 3 * KEY_MS) && added - removed == 1
           && Settings.get(service).keys == Settings.KEYS_LIFT;
       if (event.isPassword()) {
         if (!heard) {
