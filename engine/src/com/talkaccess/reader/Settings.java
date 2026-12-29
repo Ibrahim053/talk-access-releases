@@ -28,6 +28,10 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String HINTS = "say_hints";
   static final String CAPITALS = "say_capitals";
   static final String PHONETIC = "say_phonetic";
+  static final String KEYS = "key_mode";
+  static final int KEYS_LIFT = 0;
+  static final int KEYS_DOUBLE = 1;
+  static final String UPRIGHT = "keep_upright";
   static final String SOUND_LEVEL = "sound_level";
   static final String VIBRATE = "vibrate";
   static final String STATUS = "say_status";
@@ -81,6 +85,11 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   volatile int layout;
   volatile boolean vibrate;
+
+  /** Whether a key types when the finger is lifted, or with a double tap. */
+  volatile int keys;
+
+  volatile boolean upright;
 
   /** 0: medium, 1: quiet, 2: loud. */
   volatile int soundLevel;
@@ -138,6 +147,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     rotor = text(ROTOR);
     layout = choice(LAYOUT, 2);
     vibrate = isOn(VIBRATE);
+    keys = choice(KEYS, 2);
+    upright = isOn(UPRIGHT);
     soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);
     byScript = isOn(BY_SCRIPT);

@@ -147,7 +147,59 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys
+  cat > ext/tools/pages/main.lua <<'L'
+import "android.widget.*"
+local function page(names, press)
+  local rows = LinearLayout(activity)
+  rows.setOrientation(1)
+  for i, name in ipairs(names) do
+    local item = press and Button(activity) or TextView(activity)
+    item.setText(name)
+    item.setHeight(300)
+    if press then
+      item.onClick = press
+    end
+    rows.addView(item)
+  end
+  activity.setContentView(rows)
+end
+activity.setTitle("pages")
+page({"first button", "open it"}, function()
+  page({"second page", "below"})
+end)
+L
+  cat > ext/tools/keys/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local box = EditText(activity)
+box.setText("typed ")
+box.setShowSoftInputOnFocus(false)
+rows.addView(box)
+local screen = activity.getResources().getDisplayMetrics()
+local keys = GridLayout(activity)
+keys.setColumnCount(10)
+for letter in ("qwertyuiopasdfghjklzxcvbnm"):gmatch(".") do
+  local key = Button(activity)
+  key.setText(letter)
+  key.setAllCaps(false)
+  key.setMinWidth(0)
+  key.setMinimumWidth(0)
+  key.setWidth(math.floor(screen.widthPixels / 10))
+  key.setHeight(math.floor(screen.heightPixels * 0.28))
+  key.onHover = function(view, event)
+    if event.getAction() == 10 then
+      box.append(letter)
+    end
+    return false
+  end
+  keys.addView(key)
+end
+rows.addView(keys)
+activity.setTitle("keys")
+activity.setContentView(rows)
+L
   cat > ext/tools/finger/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -295,6 +347,8 @@ test_on() {
     put_extensions
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" ext $several || BAD=1
     check "أندرويد $api: الإضافات"
+    timeout 900 python3 -I ci/gestures.py "أندرويد $api" typing $several || BAD=1
+    check "أندرويد $api: الكتابة والتدوير"
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" form $several || BAD=1
     check "أندرويد $api: التسمية والتحديد"
     if [ "$api" -ge 30 ]; then
