@@ -305,6 +305,21 @@
 
             expect("توسيع بين إصبعين", hear(pinch(True), 2), "The whole text is selected")
             expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
+        # On an Arabic phone the next item lies on the left.
+        def way(gesture):
+            adb("logcat", "-c")
+            draw(gesture)
+            time.sleep(2)
+            return re.findall(r"TalkAccessGesture: (\S+)", adb("logcat", "-d", "-s", "TalkAccessGesture"))[-1:]
+
+        settings()
+        adb("shell", "cmd", "locale", "set-app-locales", "com.talkaccess.reader", "--locales", "ar")
+        time.sleep(4)
+        expect("بالعربي لليسار التالي", str(way(swipe(1, L))), "'NEXT'")
+        expect("بالعربي لليمين السابق", str(way(swipe(1, R))), "'PREVIOUS'")
+        adb("shell", "cmd", "locale", "set-app-locales", "com.talkaccess.reader", "--locales", "en-US")
+        time.sleep(4)
+        expect("بالإنجليزي لليمين التالي", str(way(swipe(1, R))), "'NEXT'")
         # The gestures of the iPhone.
         tool("names")
         found = go_to("tip name", 6)
