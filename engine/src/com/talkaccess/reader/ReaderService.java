@@ -39,6 +39,7 @@ import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import com.talkaccess.ext.ExtensionManager;
 import java.util.ArrayList;
@@ -68,6 +69,9 @@ public final class ReaderService extends AccessibilityService {
   private TextReader textReader;
   private Curtain curtain;
   private Upright upright;
+  private Captions captions;
+  private int frameWidth;
+  private boolean bigFrame;
   private Apps apps;
   private String spoken = "";
   private Timers timers;
@@ -166,6 +170,8 @@ public final class ReaderService extends AccessibilityService {
     settings.reload();
     useOwnTouch(settings.ownTouch && !left);
     keepUpright();
+    captions.set(settings.captions);
+    drawFrame();
     if (usedTime != settings.sayTime) {
       usedTime = settings.sayTime;
       timers.planClock();
@@ -228,6 +234,8 @@ public final class ReaderService extends AccessibilityService {
     Labels.load(this);
     curtain = new Curtain(this);
     upright = new Upright(this);
+    captions = new Captions(this);
+    speaker.captions = captions;
     apps = new Apps(this);
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
@@ -298,6 +306,7 @@ public final class ReaderService extends AccessibilityService {
     menu.close();
     curtain.close();
     upright.set(false);
+    captions.set(false);
     assistant.close();
     extensions.shutdown();
     textReader.close();
@@ -537,12 +546,36 @@ public final class ReaderService extends AccessibilityService {
     speaker.say(copied ? done : getString(R.string.no_text), true);
   }
 
+  /** The frame around the item, for somebody who sees a little. */
+  private void drawFrame() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || settings.bigFrame == bigFrame) {
+      return;
+    }
+    AccessibilityManager usual = getSystemService(AccessibilityManager.class);
+    if (frameWidth == 0) {
+      frameWidth = Math.max(1, usual.getAccessibilityFocusStrokeWidth());
+    }
+    bigFrame = settings.bigFrame;
+    setAccessibilityFocusAppearance(
+        bigFrame ? 4 * frameWidth : frameWidth, usual.getAccessibilityFocusColor());
+  }
+
+  /** Three fingers down on the home screen search the phone, like on the iPhone. */
+  private boolean openSearch() {
+    if (settings.layout != Settings.LIKE_IPHONE || !apps.isHome(engine.front())) {
+      return false;
+    }
+    Intent finder = getPackageManager().getLaunchIntentForPackage("com.samsung.android.app.galaxyfinder");
+    return finder != null && open(finder) || open(new Intent(Intent.ACTION_ALL_APPS));
+  }
+
   /** Games that get the fingers themselves may turn the screen. */
   private void keepUpright() {
     if (engine == null) {
       return;
     }
     apps.onFront(engine.front());
+    settings.setApp(engine.front());
     upright.set(
         settings.upright && !settings.isDirect(engine.front()));
   }
@@ -822,6 +855,7 @@ public final class ReaderService extends AccessibilityService {
     if (curtain != null) {
       curtain.close();
       upright.set(false);
+      captions.set(false);
     }
     if (second != null) {
       second.close();
@@ -1057,6 +1091,9 @@ public final class ReaderService extends AccessibilityService {
         used.onGesture(() -> used.page(true, () -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)));
         break;
       case PAGE_PREVIOUS:
+        if (openSearch()) {
+          break;
+        }
         used.onGesture(() -> used.page(false, () -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)));
         break;
       case ITEMS:

@@ -52,6 +52,7 @@ final class Rotor {
     ARTICLES(R.string.rotor_articles),
     EDIT(R.string.rotor_edit),
     SELECTION(R.string.rotor_select),
+    MISSPELLED(R.string.rotor_spelling),
     ACTIONS(R.string.rotor_actions),
     SCROLL(R.string.rotor_scroll),
     KEYS(R.string.rotor_keys),
@@ -91,6 +92,7 @@ final class Rotor {
         case BRAILLE:
         case EDIT:
           return item != null && item.isEditable();
+        case MISSPELLED:
         case SELECTION:
           return item != null && item.isEditable() && !item.isPassword();
         case DIRECT:
@@ -170,7 +172,7 @@ final class Rotor {
   private static final List<Setting> USUAL =
       Arrays.asList(
           Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.EDIT, Setting.SELECTION,
-          Setting.RATE, Setting.VOLUME,
+          Setting.MISSPELLED, Setting.RATE, Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
           Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.BRAILLE);
@@ -273,6 +275,9 @@ final class Rotor {
       case SELECTION:
         chooseUnit(item, forward);
         break;
+      case MISSPELLED:
+        nextWrong(item, forward);
+        break;
       case GROUPED:
         turnOver(Settings.GROUPED, now);
         break;
@@ -313,7 +318,7 @@ final class Rotor {
         break;
       case PUNCTUATION:
         int marks = (Settings.get(context).marks + (forward ? 1 : MARKS.length - 1)) % MARKS.length;
-        Settings.get(context).stored.edit().putInt(Settings.MARKS, marks).apply();
+        Settings.get(context).stored.edit().putInt(Settings.get(context).write(Settings.MARKS), marks).apply();
         speaker.say(context.getString(MARKS[marks]), true);
         break;
       case VOICES:
@@ -352,7 +357,7 @@ final class Rotor {
   private void turnOver(String key, Setting now) {
     Settings settings = Settings.get(context);
     boolean on = !settings.isOn(key);
-    settings.stored.edit().putBoolean(key, on).apply();
+    settings.stored.edit().putBoolean(settings.write(key), on).apply();
     speaker.say(
         context.getString(now.title) + ": " + context.getString(on ? R.string.on : R.string.off),
         true);
@@ -447,6 +452,45 @@ final class Rotor {
     anchor = 0;
     head = text == null ? 0 : text.length();
     engine.typing().select(item, true);
+  }
+
+  /** Goes to the next word that looks wrong and selects it, so that typing writes over it. */
+  private void nextWrong(AccessibilityNodeInfo item, boolean forward) {
+    CharSequence given = item.getText();
+    String text = given == null || item.isShowingHintText() ? "" : given.toString();
+    List<Spelling.Wrong> all = text.isEmpty() ? new ArrayList<>() : Spelling.find(context, text);
+    if (all == null) {
+      speaker.play(Sounds.ERROR);
+      speaker.say(context.getString(R.string.spelling_missing), true);
+      return;
+    }
+    int from = forward ? item.getTextSelectionEnd() : item.getTextSelectionStart();
+    if (from >= text.length() && forward) {
+      // The cursor is at the end after typing, so the search starts at the beginning.
+      from = -1;
+    }
+    Spelling.Wrong found = null;
+    for (Spelling.Wrong word : all) {
+      if (word.end <= text.length()
+          && (forward ? found == null && word.start >= from : word.end <= from)) {
+        found = word;
+      }
+    }
+    if (found == null) {
+      speaker.play(Sounds.EDGE);
+      speaker.say(context.getString(R.string.spelling_none), true);
+      return;
+    }
+    Bundle place = new Bundle();
+    place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, found.start);
+    place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, found.end);
+    engine.typing().expectCursor();
+    item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
+    String word = text.substring(found.start, found.end);
+    speaker.say(
+        found.better.isEmpty()
+            ? word : word + ", " + context.getString(R.string.spelling_better, found.better),
+        true);
   }
 
   /** Whether swipes to the side select now. The user has turned the rotor to it in this box. */
