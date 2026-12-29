@@ -138,7 +138,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   void reload() {
     rate = Math.max(30, Math.min(600, number(RATE, 100)));
-    movement = choice(MOVEMENT, 3);
+    // Arabic goes from the right to the left, so the next item lies on the left.
+    boolean arabic = java.util.Locale.getDefault().getLanguage().equals("ar");
+    movement = arabic && !stored.contains(MOVEMENT) ? LEFT_IS_NEXT : choice(MOVEMENT, 3);
     echo = choice(ECHO, 4);
     marks = choice(MARKS, 3);
     sayTime = choice(SAY_TIME, 5);

@@ -196,6 +196,10 @@ public final class ReaderService extends AccessibilityService {
       speaker.say(getString(wide ? R.string.screen_wide : R.string.screen_high), false);
     }
     orientation = now.orientation;
+    if (settings != null) {
+      // The language of the phone can be another one now.
+      settings.reload();
+    }
   }
 
   private void lookForUpdate() {
