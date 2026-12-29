@@ -423,7 +423,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         good = any(word in text for word in words)
         # After "am start" with these flags Android 5.0 thinks that our window is hidden, and then its
         # double tap does nothing. The reader itself goes on.
-        known = not good and "own" in sys.argv and label.endswith(" 21")
+        known = not good and {"own", "update"} & set(sys.argv) and label.endswith(" 21")
         bad += not good and not known
         print("%s: %s: %s: %s" % (
             "سليم" if good else "معلومة" if known else "error", label, name, text[:150]))
