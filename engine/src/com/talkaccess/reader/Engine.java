@@ -546,6 +546,10 @@ final class Engine {
     }
     if (!onKeys) {
       typing.onItem(item);
+    } else if (typing.isPressing()) {
+      // No finger is there. The keyboard answers like this when the reader types a key.
+      touchedKey = null;
+      return;
     }
     // The finger moves over the parts of one item. It is spoken once for each touch.
     boolean again = touches == touchOfItem && item.equals(touchedItem);
@@ -768,7 +772,8 @@ final class Engine {
       lookSoon();
       return;
     }
-    if (service.findFocus(FOCUS) != null) {
+    AccessibilityNodeInfo other = service.findFocus(FOCUS);
+    if (other != null && !other.equals(current) && other.refresh() && Nodes.isVisible(other)) {
       return;
     }
     AccessibilityNodeInfo item = nearest();
