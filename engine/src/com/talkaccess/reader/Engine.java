@@ -6,7 +6,6 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
-import android.app.KeyguardManager;
 import android.app.Notification;
 import android.content.pm.PackageManager;
 import android.graphics.Path;
@@ -108,6 +107,7 @@ final class Engine {
   private long movedAt;
   private volatile boolean looking;
   private final Typing typing;
+  private final Sleep sleep;
 
   /** For the lists that the user scrolls with two fingers. */
   private volatile long touchAt;
@@ -125,6 +125,8 @@ final class Engine {
   private String lastLive = "";
 
   private final Runnable ahead = () -> guard(this::lookAhead);
+  private final Runnable backToText = () -> guard(this::takeBack);
+  private final Runnable tellLock = () -> guard(this::sayLock);
   private final Runnable look = () -> guard(this::lookAfterCurrent);
   private final Runnable readKeys = () -> guard(this::readKeysNow);
   private final Runnable tellPlace = () -> guard(this::sayPlace);
@@ -136,6 +138,7 @@ final class Engine {
     this.service = service;
     this.speaker = speaker;
     rotor = new Rotor(service, this, speaker);
+    sleep = new Sleep(service);
     typing = new Typing(service, speaker, rotor);
     thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
     thread.start();
@@ -453,7 +456,27 @@ final class Engine {
 
   // ---------------------------------------------------------------- events, on the engine
 
+  /** The user has locked the phone, or has woken it up. */
+  void onScreen(boolean on) {
+    handler.removeCallbacks(enterWindow);
+    handler.removeCallbacks(tellPlace);
+    if (on) {
+      waits = 0;
+      handler.postDelayed(tellLock, 400);
+      handler.postDelayed(enterWindow, 500);
+    }
+  }
+
+  private void sayLock() {
+    if (sleep.isWaking() && sleep.tellLock()) {
+      speaker.say(service.getString(R.string.lock_screen), false);
+    }
+  }
+
   private void handle(AccessibilityEvent event) {
+    if (sleep.isUseless(event)) {
+      return;
+    }
     switch (event.getEventType()) {
       case AccessibilityEvent.TYPE_VIEW_HOVER_ENTER:
         // A swipe that came after this touch has moved the reader already.
@@ -551,7 +574,6 @@ final class Engine {
 
   /** On a keyboard, lifting the finger types the letter. */
   private void onLifted() {
-    typing.onLifted();
     AccessibilityNodeInfo key = touchedKey;
     touchedKey = null;
     if (key != null) {
@@ -583,7 +605,9 @@ final class Engine {
     if (!own && !keyboard.startsWith(name + "/")) {
       Words.get(service).pause(false);
     }
-    String title = isPictureOfApp(event) ? "" : join(event);
+    // The lock screen calls itself the notifications. Its name is said by sayLock.
+    boolean lock = Sleep.isSystem(event) && sleep.isWaking();
+    String title = lock || isPictureOfApp(event) ? "" : join(event);
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
@@ -626,6 +650,9 @@ final class Engine {
 
   /** Puts the reader on the first item, or on the text box where the user can write. */
   private void enterNewWindow() {
+    if (sleep.isAsleep()) {
+      return;
+    }
     AccessibilityNodeInfo focused = service.findFocus(FOCUS);
     AccessibilityNodeInfo root = root();
     if (root == null || focused != null && focused.getWindowId() == root.getWindowId()) {
@@ -654,7 +681,7 @@ final class Engine {
     if (item == null) {
       return;
     }
-    if (Nodes.name(item).equals(windowTitle)) {
+    if (Nodes.name(item).equals(windowTitle) || sleep.isWaking()) {
       // The title was spoken just now.
       show(item);
     } else {
@@ -673,7 +700,7 @@ final class Engine {
         keyboard = window;
       }
     }
-    if (typing.setWindow(keyboard)) {
+    if (typing.setWindow(keyboard) && !sleep.isAsleep()) {
       speaker.say(
           service.getString(keyboard == null ? R.string.keyboard_off : R.string.keyboard_on),
           false);
@@ -731,9 +758,14 @@ final class Engine {
     looking = false;
     typing.checkApp();
     readKeysSoon(0);
+    if (current == null || reading || sleep.isAsleep() || sleep.isWaking()
+        || current.refresh() && Nodes.isVisible(current)) {
+      return;
+    }
     long now = SystemClock.uptimeMillis();
-    if (current == null || reading || typing.isBusy() || now - gestureAt < LOOK_MS
-        || now - touchAt < LOOK_MS || current.refresh() && Nodes.isVisible(current)) {
+    if (typing.isBusy() || now - gestureAt < LOOK_MS || now - touchAt < LOOK_MS) {
+      // The user is busy. The item is still gone a moment later.
+      lookSoon();
       return;
     }
     if (service.findFocus(FOCUS) != null) {
@@ -793,8 +825,21 @@ final class Engine {
   }
 
   /** Something else moved the reader, for example the app itself. */
+  private void takeBack() {
+    if (current != null && current.refresh() && current.getWindowId() != typing.window()) {
+      movedAt = SystemClock.uptimeMillis();
+      current.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+    }
+  }
+
   private void onFocusMoved(AccessibilityNodeInfo source) {
     if (source == null || source.equals(current)) {
+      return;
+    }
+    if (source.getWindowId() == typing.window() && typing.isPressing()) {
+      // Some keyboards take the reader to the key that was typed. The user is in the text.
+      handler.removeCallbacks(backToText);
+      handler.postDelayed(backToText, 400);
       return;
     }
     // During fast swipes the event of an older item comes after the reader has moved on. An item
@@ -836,9 +881,7 @@ final class Engine {
       if (!Settings.get(service).notifications) {
         return;
       }
-      KeyguardManager lock =
-          (KeyguardManager) service.getSystemService(AccessibilityService.KEYGUARD_SERVICE);
-      if (lock != null && lock.isKeyguardLocked()) {
+      if (sleep.isLocked()) {
         text = service.getString(R.string.locked_notification, app);
       } else {
         text = app + ": " + text;
@@ -1750,6 +1793,7 @@ final class Engine {
     int action =
         isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
     for (int depth = 0; node != null && depth < 20; depth++) {
+      typing.expectClick();
       if (offers(node, isLong) && node.performAction(action)) {
         clickedAt = SystemClock.uptimeMillis();
         if (isLong) {
