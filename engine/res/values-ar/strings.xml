@@ -409,7 +409,7 @@
   <string name="own_is_on">من الحين أي تغيير للسرعة أو علامات الترقيم أو التلميحات وأنت في هذا التطبيق يبقى له بس</string>
   <string name="own_is_off">رجع التطبيق لنفس إعدادات الباقي</string>
   <string name="rotor_spelling">الكلمات الغلط</string>
-  <string name="spelling_missing">المدقق الإملائي مو مشغل في هذا الجوال</string>
+  <string name="spelling_missing">المدقق الإملائي في الجوال مو مشغل أو ما يرد</string>
   <string name="spelling_none">ما فيه كلمات غلط ثانية</string>
   <string name="spelling_better">يمكن %1$s</string>
   <string-array name="sound_names">
