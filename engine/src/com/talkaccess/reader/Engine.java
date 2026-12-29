@@ -349,7 +349,7 @@ final class Engine {
     handler.postAtFrontOfQueue(() -> guard(null));
   }
 
-  private void post(Runnable task) {
+  void post(Runnable task) {
     handler.post(() -> guard(task));
   }
 
