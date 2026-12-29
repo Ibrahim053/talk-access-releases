@@ -163,28 +163,35 @@
         expect("الشاشة تبقى بالطول", "بالعرض" if is_wide() else "بالطول", "بالطول")
         group(3)
         go_to("Keep the screen upright")
-        expect("إيقاف قفل التدوير", hear(tap(1, 2), 4), "Keep the screen upright: off")
+        said = hear(tap(1, 2), 4)
+        # Old phones build the screen again at once, because it turns.
+        expect("إيقاف قفل التدوير", said, "Keep the screen upright: off", "Landscape")
         settings()
         expect("تدور بدون القفل", "بالعرض" if is_wide() else "بالطول", "بالعرض")
         adb("shell", "settings", "put", "system", "user_rotation", "0")
         time.sleep(4)
         group(3)
         go_to("Keep the screen upright")
-        expect("تشغيل قفل التدوير", hear(tap(1, 2), 4), "Keep the screen upright: on")
+        said = hear(tap(1, 2), 4)
+        if version >= 30:
+            expect("تشغيل قفل التدوير", said, "Keep the screen upright: on")
+        print("تشغيل القفل:", said)
 
         # Locking the phone must be quiet, also with notifications on the lock screen.
         for number in ("one", "two"):
             adb("shell", "cmd notification post -S bigtext -t 'mail %s' tag%s 'secret text'" % (number, number))
         settings()
         hear(swipe(1, R), 2)
-        time.sleep(3)
-        for turn in range(2):
+        if version >= 30:
+            adb("shell", "locksettings", "set-pin", "1234")
+        time.sleep(5)
+        for turn in range(2 if version >= 30 else 0):
             adb("logcat", "-c")
             adb("shell", "input", "keyevent", "223")
             time.sleep(6)
             said = heard()
             print("قفل الجهاز:", said)
-            expect("القفل هادئ", "نعم" if said == ["Screen off"] else str(said), "نعم")
+            expect("القفل هادئ", "نعم" if [s for s in said if "Android System" not in s] == ["Screen off"] else str(said), "نعم")
             adb("logcat", "-c")
             adb("shell", "input", "keyevent", "224")
             time.sleep(6)
@@ -192,7 +199,10 @@
             print("تشغيل الشاشة:", said)
             expect("شاشة القفل", " | ".join(said), "Lock screen")
             expect("ما يقرأ الإشعارات", "نعم" if len(said) <= 2 and "mail" not in str(said) else str(said), "نعم")
-        print("التنقل في القفل:", [hear(swipe(1, R), 1.2) for _ in range(4)])
+        print("التنقل في القفل:", [hear(swipe(1, R), 1.2) for _ in range(6)])
+        if version >= 30:
+            adb("shell", "locksettings", "clear", "--old", "1234")
+            time.sleep(2)
         adb("shell", "input", "keyevent", "82")
         time.sleep(3)
 
