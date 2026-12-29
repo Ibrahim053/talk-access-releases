@@ -305,6 +305,17 @@
 
             expect("توسيع بين إصبعين", hear(pinch(True), 2), "The whole text is selected")
             expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
+        # A keyboard may take several steps for one letter. Only the letter is new.
+        tool("burst")
+        go_to("again", 6)
+        for word, wanted in (("again", "x"), ("correct", "words"), ("remove", "deleted")):
+            if word != "again":
+                go_to(word, 4)
+            told = hear(tap(1, 2), 3)
+            print("نص بخطوات:", word, "|", told)
+            parts = [part.strip() for part in told.split("|")]
+            expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and "wordx" not in told and len(parts) <= 2 else told, "نعم")
+
         # On an Arabic phone the next item lies on the left.
         def way(gesture):
             adb("logcat", "-c")
