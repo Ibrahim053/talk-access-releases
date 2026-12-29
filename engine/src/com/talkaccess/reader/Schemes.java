@@ -139,6 +139,16 @@ final class Schemes {
     return java.util.Arrays.copyOf(IDS, count);
   }
 
+  /** The place of the gesture among the names, or -1. */
+  static int place(int gesture, int edge) {
+    for (int i = 0; i < IDS.length; i++) {
+      if (IDS[i] == (edge == 0 ? gesture : edge)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   void listen(Runnable listener) {
     this.listener = listener;
   }

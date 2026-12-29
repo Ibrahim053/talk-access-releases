@@ -13,9 +13,11 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
+import java.util.Locale;
 
 /** The voice and the short sounds. */
 final class Speaker {
@@ -146,6 +148,7 @@ final class Speaker {
           }
         });
     usedRate = 0;
+    usedScript = 0;
     ready = true;
     if (waiting != null) {
       String text = waiting;
@@ -176,12 +179,55 @@ final class Speaker {
     int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
     String part = text.length() > longest ? text.substring(0, longest) : text;
     int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
-    if (voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
+    if (settings.byScript ? !speakByScript(part, mode, id)
+        : voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
       // The voice was updated or closed by Android.
       waiting = part;
       waitingId = id;
       connectNow();
     }
+  }
+
+  /** Arabic and Latin letters each get their language, if the voice has it. */
+  private boolean speakByScript(String text, int mode, String id) {
+    int start = 0;
+    int now = 0;
+    int first = mode;
+    for (int i = 0; i <= text.length(); i++) {
+      int script = i == text.length() ? 0 : script(text.charAt(i));
+      if (i < text.length() && (script == 0 || script == now || now == 0)) {
+        now = script == 0 ? now : script;
+        continue;
+      }
+      boolean last = i == text.length();
+      // A space or a mark before the other script belongs to the part that ends.
+      if (now != 0 && now != usedScript) {
+        usedScript = now;
+        voice.setLanguage(new Locale(now == ARABIC ? "ar" : "en"));
+      }
+      if (voice.speak(text.substring(start, i), first, options, last ? id : null)
+          != TextToSpeech.SUCCESS) {
+        return false;
+      }
+      first = TextToSpeech.QUEUE_ADD;
+      start = i;
+      now = script;
+    }
+    return true;
+  }
+
+  private static final int ARABIC = 1;
+  private static final int LATIN = 2;
+
+  private int usedScript;
+
+  /** 0 for what is in all languages, like digits. */
+  private static int script(char c) {
+    if (c >= '\u0600' && c <= '\u06FF' || c >= '\u0750' && c <= '\u077F'
+        || c >= '\uFB50' && c <= '\uFEFC') {
+      return ARABIC;
+    }
+    return Character.isLetter(c) && c < '\u0250' ? LATIN : 0;
   }
 
   private void stopNow() {
@@ -340,6 +386,22 @@ final class Speaker {
   void play(int sound) {
     if (settings.sounds) {
       pool.play(sound, 0.7f, 0.7f, 1, 0, 1);
+    }
+    if (settings.vibrate) {
+      hands.post(() -> shake(sound));
+    }
+  }
+
+  @SuppressWarnings("deprecation")
+  private void shake(int sound) {
+    Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+    if (vibrator == null) {
+      return;
+    }
+    if (sound == edgeSound) {
+      vibrator.vibrate(new long[] {0, 25, 60, 25}, -1);
+    } else {
+      vibrator.vibrate(sound == clickSound ? 30 : sound == windowSound ? 40 : 12);
     }
   }
 

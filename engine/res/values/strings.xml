@@ -331,6 +331,24 @@
   <string name="voice_fastest">The fastest voice speaks now, %1$s, %2$d ms</string>
   <string name="voice_auto">the fastest, %1$s</string>
   <string name="voice_fast">The fastest one, by itself</string>
+  <string name="vibrate">Vibrate with each movement</string>
+  <string name="say_status">Say when the screen turns and the charger is connected</string>
+  <string name="by_script">Arabic and English texts each in their language</string>
+  <string name="power_on">Charging, %1$d percent</string>
+  <string name="power_off">Not charging any more, %1$d percent</string>
+  <string name="power_low">The battery is low, %1$d percent</string>
+  <string name="screen_wide">Landscape</string>
+  <string name="screen_high">Portrait</string>
+  <string name="direct_on">Direct touch for this app, for example a game</string>
+  <string name="direct_off">End direct touch for this app</string>
+  <string name="direct_end_all">End direct touch in all apps</string>
+  <string name="direct_is_on">The app gets your fingers now. The upper and the lower edge of the screen still belong to the reader</string>
+  <string name="direct_is_off">Direct touch has ended</string>
+  <string name="pass">Pass the next touch to the app</string>
+  <string name="pass_now">The next touch goes to the app</string>
+  <string name="pass_old">This needs Android 13 and the touch of Talk Access</string>
+  <string name="practice">Practice the gestures</string>
+  <string name="practice_text">Do any gesture here. The reader only says its name and what it does. The gesture for back leaves this screen.</string>
   <string-array name="action_names">
     <item>Next item</item>
     <item>Previous item</item>
@@ -378,6 +396,7 @@
     <item>Where the item is</item>
     <item>Next page to the side</item>
     <item>Previous page to the side</item>
+    <item>Pass the next touch to the app</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -440,6 +459,7 @@
   <string-array name="gestures">
     <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones, like on the iPhone</item>
     <item>One finger right or left: next or previous item. Double tap: activate. Double tap and hold: long press</item>
+    <item>One finger rests on an item and another one taps: activate it (Android 13 and newer)</item>
     <item>Turn two fingers like a dial (Android 13 and newer), or four fingers left or right: the setting of the rotor. One finger up or down: use it</item>
     <item>When an item has actions: one finger up or down chooses one, and a double tap does it. On a slider: up for more, down for less</item>
     <item>Two fingers one tap: pause the speech, and again to go on</item>

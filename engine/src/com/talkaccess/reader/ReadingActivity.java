@@ -22,11 +22,13 @@ public final class ReadingActivity extends ListActivity {
 
   private static final String[] KEYS = {
     Settings.KINDS, Settings.ROWS, Settings.HINTS, Settings.CAPITALS, Settings.PHONETIC,
-    Settings.LOWER, Settings.COVER, Settings.SHAKE
+    Settings.LOWER, Settings.COVER, Settings.SHAKE, Settings.VIBRATE, Settings.STATUS,
+    Settings.BY_SCRIPT
   };
   private static final int[] TITLES = {
     R.string.say_kinds, R.string.say_rows, R.string.say_hints, R.string.say_capitals,
-    R.string.say_phonetic, R.string.lower_others, R.string.cover_stops, R.string.shake_stops
+    R.string.say_phonetic, R.string.lower_others, R.string.cover_stops, R.string.shake_stops,
+    R.string.vibrate, R.string.say_status, R.string.by_script
   };
 
   private Settings settings;
