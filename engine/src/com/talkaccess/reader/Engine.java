@@ -105,6 +105,7 @@ final class Engine {
   private volatile boolean holdable;
   private volatile boolean inText;
   private final Typing typing;
+  final GroupWalk groups;
   private final Sleep sleep;
 
   /** For the lists that the user scrolls with two fingers. */
@@ -139,6 +140,7 @@ final class Engine {
     rotor = new Rotor(service, this, speaker);
     sleep = new Sleep(service);
     notices = new Notices(service, speaker, second, history, sleep);
+    groups = new GroupWalk(service, this, speaker);
     typing = new Typing(service, speaker, rotor);
     thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
     thread.start();
@@ -896,7 +898,7 @@ final class Engine {
   }
 
   /** The item of the reader as it is now, or null. */
-  private AccessibilityNodeInfo here() {
+  AccessibilityNodeInfo here() {
     if (current != null && (currentChanges == changes || current.refresh())) {
       currentChanges = changes;
       if (Nodes.isVisible(current)) {
@@ -945,7 +947,7 @@ final class Engine {
   }
 
   /** An item for the swipes. What has no name at all is left out, unless the user wants it. */
-  private boolean isItem(AccessibilityNodeInfo node) {
+  boolean isItem(AccessibilityNodeInfo node) {
     return Nodes.isStop(node) && !(Settings.get(service).skipNameless && Names.isNameless(node));
   }
 
@@ -1082,10 +1084,10 @@ final class Engine {
       first(true);
       return;
     }
-    goOrStop(byGroups ? Groups.next(item, forward) : Groups.straight(root, item, forward));
+    goOrStop(byGroups ? Groups.next(item, forward, this::isItem) : Groups.straight(root, item, forward));
   }
 
-  private void goOrStop(AccessibilityNodeInfo item) {
+  void goOrStop(AccessibilityNodeInfo item) {
     if (item == null) {
       speaker.play(Sounds.EDGE);
       speaker.say(service.getString(R.string.not_found), true);
@@ -1096,6 +1098,13 @@ final class Engine {
   }
 
   void move(boolean forward) {
+    if (inText && rotor.isSelecting()) {
+      rotor.extend(here(), forward);
+      return;
+    }
+    if (groups.move(forward)) {
+      return;
+    }
     moveTo(this::isItem, forward);
   }
 
