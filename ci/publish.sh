@@ -34,6 +34,11 @@ if [ "$BUILT" = success ] && [ "$GOOD" = yes ] && [ "$ALL" = yes ] && [ "$SIGNED
   [ "$TESTED" != success ] || exit "$DONE"
 fi
 
+# نسخ جربناها ووافق صاحب المشروع تنزل للمستخدمين: تصير إصدار رسمي
+for READY in $(cat ci/official.txt 2> /dev/null); do
+  gh release edit "build-$READY" --draft=false --prerelease=false --latest --title "توك اكسس السريع 1.0 (بناء $READY)" || true
+done
+
 TITLE="فشل البناء $BUILD"
 [ "$TESTED" = success ] && TITLE="نجح الفحص $BUILD، ولم تنشر النسخة"
 [ "${DONE:-1}" = 0 ] && TITLE="انتشرت النسخة $BUILD، وفيها أخطاء"

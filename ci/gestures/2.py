@@ -193,15 +193,17 @@
         time.sleep(5)
         for turn in range(2 if version >= 30 else 0):
             adb("logcat", "-c")
+            old = len(heard())
             adb("shell", "input", "keyevent", "223")
             time.sleep(6)
-            said = heard()
+            said = heard()[old:]
             print("قفل الجهاز:", said)
             expect("القفل هادئ", "نعم" if [s for s in said if "Android System" not in s] == ["Screen off"] else str(said), "نعم")
             adb("logcat", "-c")
+            old = len(heard())
             adb("shell", "input", "keyevent", "224")
             time.sleep(6)
-            said = heard()
+            said = heard()[old:]
             print("تشغيل الشاشة:", said)
             expect("شاشة القفل", " | ".join(said), "Lock screen")
             expect("ما يقرأ الإشعارات", "نعم" if len(said) <= 2 and "mail" not in str(said) else str(said), "نعم")

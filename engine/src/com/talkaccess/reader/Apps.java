@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Rect;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
@@ -78,6 +79,7 @@ final class Apps {
       return null;
     }
     place = next;
+    Log.i("TalkAccessWindow", "apps " + used + " " + next);
     walkedAt = SystemClock.uptimeMillis();
     return used.get(next);
   }
