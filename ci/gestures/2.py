@@ -160,19 +160,25 @@
         adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
         adb("shell", "settings", "put", "system", "user_rotation", "1")
         time.sleep(4)
-        expect("الشاشة تبقى بالطول", "بالعرض" if is_wide() else "بالطول", "بالطول")
-        group(3)
-        go_to("Keep the screen upright")
-        said = hear(tap(1, 2), 4)
+        if version >= 22:
+            expect("الشاشة تبقى بالطول", "بالعرض" if is_wide() else "بالطول", "بالطول")
+        said = ""
+        if version >= 22:
+            # Android 5.0 has no such windows, so the switch is not there.
+            group(3)
+            go_to("Keep the screen upright")
+            said = hear(tap(1, 2), 4)
         # Old phones build the screen again at once, because it turns.
-        expect("إيقاف قفل التدوير", said, "Keep the screen upright: off", "Landscape")
+        if version >= 22:
+            expect("إيقاف قفل التدوير", said, "Keep the screen upright: off", "Landscape")
         settings()
         expect("تدور بدون القفل", "بالعرض" if is_wide() else "بالطول", "بالعرض")
         adb("shell", "settings", "put", "system", "user_rotation", "0")
         time.sleep(4)
-        group(3)
-        go_to("Keep the screen upright")
-        said = hear(tap(1, 2), 4)
+        if version >= 22:
+            group(3)
+            go_to("Keep the screen upright")
+            said = hear(tap(1, 2), 4)
         if version >= 30:
             expect("تشغيل قفل التدوير", said, "Keep the screen upright: on")
         print("تشغيل القفل:", said)
@@ -282,7 +288,7 @@
             print("المربع:", back)
             expect("النص المكتوب", back.lower(), "hellok")
             for _ in range(30):
-                if "Edit" in hear(swipe(1, R, D), 1.5):
+                if "Edit" in hear(swipe(1, R, D), 1.5).split(" | "):
                     break
             edited = [hear(swipe(1, D), 1.5) for _ in range(5)]
             print("التحرير:", edited)

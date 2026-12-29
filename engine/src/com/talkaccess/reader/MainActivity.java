@@ -181,7 +181,9 @@ public final class MainActivity extends Activity {
         getString(R.string.rotor_choose),
         () -> startActivity(new Intent(this, RotorActivity.class)));
     addChoice(Settings.LAYOUT, R.string.layout, LAYOUTS, settings.layout);
-    addSwitch(Settings.UPRIGHT, R.string.keep_upright);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+      addSwitch(Settings.UPRIGHT, R.string.keep_upright);
+    }
     addChoice(Settings.MOVEMENT, R.string.movement, MOVEMENTS, settings.movement);
     addButton(
         getString(R.string.gestures_change),
