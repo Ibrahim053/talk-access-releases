@@ -57,7 +57,8 @@ final class Typing {
 
   private volatile long spokenAt;
   private volatile String spoken = "";
-  private volatile long liftedAt;
+  private volatile long pressedAt;
+  private volatile long clickedAt;
   private long typedAt;
   private long cursorAt;
 
@@ -155,6 +156,7 @@ final class Typing {
 
   /** Types the key. Runs on the thread of the engine. */
   void press(Key key) {
+    pressedAt = SystemClock.uptimeMillis();
     spokenAt = SystemClock.uptimeMillis();
     Key now = key;
     if (!key.node.refresh() || !Nodes.name(key.node).equals(key.name)) {
@@ -206,8 +208,14 @@ final class Typing {
     spokenBy(Nodes.name(item));
   }
 
-  void onLifted() {
-    liftedAt = SystemClock.uptimeMillis();
+  /** The user presses the item with a double tap, so lifting the finger did not type. */
+  void expectClick() {
+    clickedAt = SystemClock.uptimeMillis();
+  }
+
+  /** The reader has just typed a key of the keyboard. */
+  boolean isPressing() {
+    return SystemClock.uptimeMillis() - pressedAt < 2 * KEY_MS;
   }
 
   /** Whether there is a keyboard of an app that must be looked at after a change. */
@@ -239,8 +247,8 @@ final class Typing {
 
   void onTyped(AccessibilityEvent event) {
     typedAt = SystemClock.uptimeMillis();
-    if (inApp != null && typedAt - liftedAt < KEY_MS) {
-      liftTypes = true;
+    if (inApp != null && typedAt - spokenAt < KEY_MS) {
+      liftTypes = typedAt - clickedAt > KEY_MS;
     }
     CharSequence before = event.getBeforeText();
     CharSequence after = event.getText().isEmpty() ? "" : event.getText().get(0);

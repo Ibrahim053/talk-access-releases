@@ -114,6 +114,9 @@ public final class ReaderService extends AccessibilityService {
                 SecondVoice.FOR_STATUS,
                 DateFormat.getTimeFormat(context).format(new Date()),
                 false);
+            if (engine != null) {
+              engine.onScreen(true);
+            }
           } else if (action.equals(Intent.ACTION_POWER_CONNECTED)) {
             sayStatus(R.string.power_on);
           } else if (action.equals(Intent.ACTION_POWER_DISCONNECTED)) {
@@ -122,6 +125,9 @@ public final class ReaderService extends AccessibilityService {
             sayStatus(R.string.power_low);
           } else {
             motion.end();
+            if (engine != null) {
+              engine.onScreen(false);
+            }
             speaker.play(Sounds.LOCK);
             speaker.say(getString(R.string.screen_off), true);
           }
