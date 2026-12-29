@@ -1013,6 +1013,12 @@ public final class ReaderService extends AccessibilityService {
           openApp(app);
         }
         return true;
+      case GROUP_IN:
+        used.onGesture(() -> used.groups.enter(true));
+        break;
+      case GROUP_OUT:
+        used.onGesture(() -> used.groups.enter(false));
+        break;
       case CUT:
         used.onGesture(() -> used.edit(AccessibilityNodeInfo.ACTION_CUT));
         break;

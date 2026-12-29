@@ -51,9 +51,11 @@ final class Rotor {
     LISTS(R.string.rotor_lists),
     ARTICLES(R.string.rotor_articles),
     EDIT(R.string.rotor_edit),
+    SELECTION(R.string.rotor_select),
     ACTIONS(R.string.rotor_actions),
     SCROLL(R.string.rotor_scroll),
     KEYS(R.string.rotor_keys),
+    GROUPED(R.string.grouped),
     HINTS(R.string.say_hints),
     PUNCTUATION(R.string.rotor_marks),
     SOUNDS(R.string.sounds),
@@ -89,6 +91,8 @@ final class Rotor {
         case BRAILLE:
         case EDIT:
           return item != null && item.isEditable();
+        case SELECTION:
+          return item != null && item.isEditable() && !item.isPassword();
         case DIRECT:
           return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
         default:
@@ -165,8 +169,8 @@ final class Rotor {
   /** What is in the rotor before the user changes it. The order is the one of the iPhone. */
   private static final List<Setting> USUAL =
       Arrays.asList(
-          Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.EDIT, Setting.RATE,
-          Setting.VOLUME,
+          Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.EDIT, Setting.SELECTION,
+          Setting.RATE, Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
           Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.BRAILLE);
@@ -265,6 +269,12 @@ final class Rotor {
         break;
       case EDIT:
         chooseAction(item, forward);
+        break;
+      case SELECTION:
+        chooseUnit(item, forward);
+        break;
+      case GROUPED:
+        turnOver(Settings.GROUPED, now);
         break;
       case KEYS:
         Settings typing = Settings.get(context);
@@ -419,6 +429,49 @@ final class Rotor {
     speaker.say(context.getString(on ? R.string.selecting : R.string.selecting_end), true);
   }
 
+  /** How much a swipe selects, like in the text selection of the iPhone. The last one is all. */
+  private static final Setting[] UNITS = {Setting.CHARACTERS, Setting.WORDS, Setting.LINES, null};
+
+  private int chosenUnit;
+
+  /** The unit while a swipe selects, or null. */
+  private Setting unit;
+
+  private void chooseUnit(AccessibilityNodeInfo item, boolean forward) {
+    chosenUnit = (chosenUnit + (forward ? 1 : UNITS.length - 1)) % UNITS.length;
+    if (UNITS[chosenUnit] != null) {
+      speaker.say(context.getString(UNITS[chosenUnit].title), true);
+      return;
+    }
+    CharSequence text = item.getText();
+    anchor = 0;
+    head = text == null ? 0 : text.length();
+    engine.typing().select(item, true);
+  }
+
+  /** Whether swipes to the side select now. The user has turned the rotor to it in this box. */
+  boolean isSelecting() {
+    return turned && setting == Setting.SELECTION;
+  }
+
+  /** Selects more or less of the text. */
+  void extend(AccessibilityNodeInfo item, boolean forward) {
+    if (item == null) {
+      speaker.play(Sounds.EDGE);
+      return;
+    }
+    if (anchor < 0) {
+      anchor = Math.max(0, item.getTextSelectionStart());
+      head = Math.max(0, item.getTextSelectionEnd());
+    }
+    unit = UNITS[chosenUnit] == null ? Setting.CHARACTERS : UNITS[chosenUnit];
+    try {
+      moveInText(item, forward);
+    } finally {
+      unit = null;
+    }
+  }
+
   private void moveInText(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
       speaker.play(Sounds.EDGE);
@@ -477,7 +530,7 @@ final class Rotor {
   }
 
   private int next(String text, int from, boolean forward) {
-    switch (setting) {
+    switch (unit == null ? setting : unit) {
       case WORDS:
         return word(text, from, forward);
       case LINES:
