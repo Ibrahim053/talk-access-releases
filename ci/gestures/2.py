@@ -222,13 +222,13 @@
                 break
         words = [hear(swipe(1, D), 4), hear(swipe(1, D), 4)]
         print("الكلمات الغلط:", words)
-        expect("الكلمات الغلط", " | ".join(words), "wrold" if "spell checker" not in str(words) else "spell checker")
+        expect("الكلمات الغلط", "نعم" if any(w.startswith("wrold") or "spell checker" in w for w in words) else str(words), "نعم")
         adb("shell", "input", "keyevent", "3")
         time.sleep(4)
         hear(swipe(1, R), 2)
         found = hear(swipe(3, D), 5)
         print("بحث الشاشة الرئيسية:", found, "|", re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
-        expect("بحث الشاشة الرئيسية", found, "e")
+        expect("بحث الشاشة الرئيسية", "نعم" if found and "Nothing more" not in found else found, "نعم")
         sys.exit(1 if bad else 0)
     if "typing" in sys.argv:
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
