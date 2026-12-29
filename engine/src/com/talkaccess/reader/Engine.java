@@ -40,6 +40,7 @@ final class Engine {
 
   /** An app that moves the reader itself does it before this time. */
   private static final long LOOK_MS = 600;
+  private static final long QUIET_LOOK_MS = 5000;
 
   private static final long PRESS_ANSWER_MS = 2000;
   private static final long NEW_WINDOW_MS = 250;
@@ -100,6 +101,7 @@ final class Engine {
   private int waits;
   private long movedAt;
   private volatile boolean looking;
+  private long lookedAt;
   private volatile boolean holdable;
   private volatile boolean inText;
   private final Typing typing;
@@ -122,9 +124,9 @@ final class Engine {
 
   private final Runnable ahead = () -> guard(this::lookAhead);
   private final Runnable backToText = () -> guard(this::takeBack);
+  private final Runnable sayTyped = () -> guard(this::sayTyped);
   private final Runnable tellLock = () -> guard(this::sayLock);
   private final Runnable lookForHold = () -> guard(this::lookForHold);
-  private final Runnable lookAtPicture = () -> guard(this::lookAtPicture);
   private final Runnable look = () -> guard(this::lookAfterCurrent);
   private final Runnable readKeys = () -> guard(this::readKeysNow);
   private final Runnable tellPlace = () -> guard(this::sayPlace);
@@ -200,7 +202,7 @@ final class Engine {
             if (item == null) {
               continue;
             }
-            if (window.getId() == typing.window()
+            if (typing.isKeyboard(window.getId())
                 && Settings.get(service).keys == Settings.KEYS_LIFT) {
               speaker.say(describe(item), true);
               item.performAction(AccessibilityNodeInfo.ACTION_CLICK);
@@ -506,6 +508,8 @@ final class Engine {
         break;
       case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED:
         typing.onTyped(event);
+        handler.removeCallbacks(sayTyped);
+        handler.postDelayed(sayTyped, 35);
         break;
       case AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED:
         typing.onCursor(event, current);
@@ -515,7 +519,7 @@ final class Engine {
         break;
       case AccessibilityEvent.TYPE_ANNOUNCEMENT:
         String said = join(event);
-        if (!typing.isSpoken(said)) {
+        if (!typing.isSpoken(event.getPackageName(), said)) {
           speaker.say(said, false);
         }
         break;
@@ -537,7 +541,7 @@ final class Engine {
 
   private void onTouched(AccessibilityNodeInfo touched) {
     AccessibilityNodeInfo item = touched == null ? null : Nodes.stopFor(touched);
-    boolean onKeys = item != null && item.getWindowId() == typing.window();
+    boolean onKeys = item != null && typing.isKeyboard(item.getWindowId());
     touchedKey = onKeys && Settings.get(service).keys == Settings.KEYS_LIFT ? item : null;
     if (item == null) {
       return;
@@ -599,7 +603,7 @@ final class Engine {
             android.provider.Settings.Secure.getString(
                 service.getContentResolver(),
                 android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
-    if (event.getWindowId() != typing.window()
+    if (!typing.isKeyboard(event.getWindowId())
         && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
       // Our own menu lies over the app and does not count.
       front = name;
@@ -669,6 +673,9 @@ final class Engine {
       item = last;
     }
     if (item == null) {
+      item = Order.edge(root, true, this::isItem);
+    }
+    if (item == null) {
       item = Order.edge(root, true, Nodes::isStop);
     }
     if (item == null && waits == 2) {
@@ -696,18 +703,16 @@ final class Engine {
   }
 
   private void onWindows() {
-    AccessibilityWindowInfo keyboard = null;
-    for (AccessibilityWindowInfo window : service.getWindows()) {
-      if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
-        keyboard = window;
-      }
-    }
-    if (typing.setWindow(keyboard) && !sleep.isAsleep()) {
+    if (typing.lookForKeyboard() && !sleep.isAsleep()) {
       speaker.say(
-          service.getString(keyboard == null ? R.string.keyboard_off : R.string.keyboard_on),
+          service.getString(typing.window() < 0 ? R.string.keyboard_off : R.string.keyboard_on),
           false);
     }
     readKeysSoon(60);
+  }
+
+  private void sayTyped() {
+    typing.sayTyped();
   }
 
   private void readKeysNow() {
@@ -770,12 +775,19 @@ final class Engine {
       lookSoon();
       return;
     }
+    if (lookedAt > Math.max(gestureAt, touchAt) && now - lookedAt < QUIET_LOOK_MS) {
+      // A screen that changes all the time, such as the comments of a live video, must not talk
+      // without an end.
+      lookSoon();
+      return;
+    }
     AccessibilityNodeInfo other = service.findFocus(FOCUS);
     if (other != null && !other.equals(current) && other.refresh() && Nodes.isVisible(other)) {
       return;
     }
     AccessibilityNodeInfo item = nearest();
     if (item != null) {
+      lookedAt = now;
       Log.i("TalkAccessWindow", "the item has gone");
       focus(item, false);
     }
@@ -829,7 +841,7 @@ final class Engine {
 
   /** Something else moved the reader, for example the app itself. */
   private void takeBack() {
-    if (current != null && current.refresh() && current.getWindowId() != typing.window()) {
+    if (current != null && current.refresh() && !typing.isKeyboard(current.getWindowId())) {
       movedAt = SystemClock.uptimeMillis();
       current.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
     }
@@ -839,7 +851,7 @@ final class Engine {
     if (source == null || source.equals(current)) {
       return;
     }
-    if (source.getWindowId() == typing.window() && typing.isPressing()) {
+    if (typing.isKeyboard(source.getWindowId()) && typing.isPressing()) {
       // Some keyboards take the reader to the key that was typed. The user is in the text.
       handler.removeCallbacks(backToText);
       handler.postDelayed(backToText, 400);
@@ -930,24 +942,9 @@ final class Engine {
     }
   }
 
-  /** Reads the picture of an item without a name, after the user has stayed on it. */
-  private void lookAtPicture() {
-    AccessibilityNodeInfo item = current;
-    if (item == null || !Settings.get(service).pictures || !Nodes.name(item).isEmpty()
-        || item.isEditable() || item.getRangeInfo() != null) {
-      return;
-    }
-    ((ReaderService) service)
-        .readName(
-            new Rect(currentPlace),
-            text ->
-                post(
-                    () -> {
-                      Names.keep(item, text);
-                      if (item.equals(current)) {
-                        speaker.say(text, false);
-                      }
-                    }));
+  /** An item for the swipes. What has no name at all is left out, unless the user wants it. */
+  private boolean isItem(AccessibilityNodeInfo node) {
+    return Nodes.isStop(node) && !(Settings.get(service).skipNameless && Names.isNameless(node));
   }
 
   void select(boolean all) {
@@ -960,8 +957,6 @@ final class Engine {
     if (!holdable) {
       handler.postDelayed(lookForHold, 80);
     }
-    handler.removeCallbacks(lookAtPicture);
-    handler.postDelayed(lookAtPicture, 700);
     inText = item.isEditable();
     app = String.valueOf(item.getPackageName());
     current = item;
@@ -1099,7 +1094,7 @@ final class Engine {
   }
 
   void move(boolean forward) {
-    moveTo(Nodes::isStop, forward);
+    moveTo(this::isItem, forward);
   }
 
   void moveTo(Nodes.Filter kind, boolean forward) {
@@ -1512,12 +1507,15 @@ final class Engine {
 
   void first(boolean first) {
     AccessibilityNodeInfo root = root();
-    AccessibilityNodeInfo item = root == null ? null : Order.edge(root, first, Nodes::isStop);
+    AccessibilityNodeInfo item = root == null ? null : Order.edge(root, first, this::isItem);
     if (item == null) {
       // Android 5 may remember the screen as it was before the app has filled it.
       forgetScreenSlowly();
       root = root();
-      item = root == null ? null : Order.edge(root, first, Nodes::isStop);
+      item = root == null ? null : Order.edge(root, first, this::isItem);
+    }
+    if (item == null && root != null) {
+      item = Order.edge(root, first, Nodes::isStop);
     }
     if (item == null) {
       Log.i("TalkAccessWindow", "nothing here: " + (root == null ? "no window"
@@ -1635,12 +1633,12 @@ final class Engine {
           List<String> texts = new ArrayList<>();
           AccessibilityNodeInfo root = root();
           AccessibilityNodeInfo item =
-              root == null ? null : Order.edge(root, true, Nodes::isStop);
+              root == null ? null : Order.edge(root, true, this::isItem);
           while (item != null && nodes.size() < MOST_ITEMS && gestures.isEmpty()) {
             busySince = SystemClock.uptimeMillis();
             nodes.add(item);
             texts.add(describe(item));
-            item = Order.next(item, true, Nodes::isStop);
+            item = Order.next(item, true, this::isItem);
           }
           answer.onItems(nodes, texts);
         });
@@ -1873,10 +1871,10 @@ final class Engine {
       reading = false;
       return;
     }
-    AccessibilityNodeInfo found = Order.next(from, true, Nodes::isStop);
+    AccessibilityNodeInfo found = Order.next(from, true, this::isItem);
     AccessibilityNodeInfo list = Nodes.scrollable(from, true);
     if (list != null && (found == null || !Order.isInside(found, list))) {
-      AccessibilityNodeInfo inList = scroll(list, from, true, Nodes::isStop);
+      AccessibilityNodeInfo inList = scroll(list, from, true, this::isItem);
       found = inList == null ? found : inList;
     }
     if (found == null) {
