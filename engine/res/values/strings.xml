@@ -82,6 +82,7 @@
   <string name="act_long">Long press</string>
   <string name="act_copy_text">Copy the text</string>
   <string name="place">%1$d to %2$d of %3$d</string>
+  <string name="lock_screen">Lock screen</string>
   <string name="screen_off">Screen off</string>
   <string name="echo">Typing: %1$s</string>
   <string name="echo_letters">letters</string>
