@@ -189,6 +189,28 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     passNext = true;
   }
 
+  /** The finger is still on the screen after a double tap. From now on the app feels it. */
+  void passHold() {
+    if (started && touches.isTouched()
+        && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
+      touches.reset();
+      controller.performLongClickAndStartDrag();
+    }
+  }
+
+  /**
+   * Lets the app feel a short tap as a finger that looks around, which keyboards inside an app wait
+   * for. Returns false when Android has finished the touch already.
+   */
+  boolean passTap() {
+    if (!started || touches.isTouched()
+        || controller.getState() != TouchInteractionController.STATE_TOUCH_INTERACTING) {
+      return false;
+    }
+    controller.requestTouchExploration();
+    return true;
+  }
+
   /** While a finger looks around, Android tells only when another one lands and when both move. */
   private void watchSplitTap(MotionEvent event) {
     if (controller.getState() != TouchInteractionController.STATE_TOUCH_EXPLORING) {

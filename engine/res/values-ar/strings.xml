@@ -15,8 +15,6 @@
   <string name="move_right">لليمين العنصر التالي</string>
   <string name="move_left">لليسار العنصر التالي</string>
   <string name="move_down">لتحت العنصر التالي</string>
-  <string name="sounds_on">الأصوات شغالة</string>
-  <string name="sounds_off">الأصوات طافية</string>
   <string name="speed">قياس السرعة</string>
   <string name="speed_none">تنقل بالقارئ شوي، ثم افتح هذا مرة ثانية</string>
   <string name="speed_result">من السحبة لين يجهز النص: %1$d ملي ثانية. ولين يبدأ الصوت: %2$d ملي ثانية. عدد مرات القياس: %3$d.</string>
@@ -90,8 +88,6 @@
   <string name="echo_words">الكلمات</string>
   <string name="echo_both">الحروف والكلمات</string>
   <string name="echo_nothing">بدون نطق</string>
-  <string name="notifications_on">نطق الإشعارات شغال</string>
-  <string name="notifications_off">نطق الإشعارات طافي</string>
   <string name="voices_compare">مقارنة سرعة محركات النطق</string>
   <string name="voices_wait">أقيس المحركات، انتظر شوي</string>
   <string name="voices_title">الأسرع أول. اضغط على محرك لاختياره</string>
@@ -128,8 +124,6 @@
   <string name="update_confirm">اضغط لتأكيد التثبيت</string>
   <string name="update_failed">ما نجح التحديث: %1$s. اضغط للمحاولة مرة ثانية</string>
   <string name="update_page">جوالك قديم وما يقدر يتصل بموقع التحديث مباشرة. اضغط لفتح صفحة التنزيل في المتصفح</string>
-  <string name="update_auto_on">البحث عن تحديث كل يوم شغال</string>
-  <string name="update_auto_off">البحث عن تحديث كل يوم طافي</string>
   <string name="items">عناصر الشاشة والبحث فيها</string>
   <string name="items_search">اكتب للبحث</string>
   <string name="items_count">%1$d عناصر</string>
@@ -252,7 +246,7 @@
   <string name="table_row">صف %1$d</string>
   <string name="table_column">عمود %1$d</string>
   <string name="table_size">جدول من %1$d صفوف و%2$d أعمدة</string>
-  <string name="details">خيارات النطق والتنبيه</string>
+  <string name="details">وش ينطق القارئ</string>
   <string name="marks">علامات الترقيم: %1$s</string>
   <string name="marks_voice">حسب محرك النطق</string>
   <string name="marks_some">النادرة بأسمائها</string>
@@ -349,6 +343,36 @@
   <string name="pass_old">تحتاج أندرويد 13 ونظام اللمس حق توك اكسس</string>
   <string name="practice">التدريب على الإيماءات</string>
   <string name="practice_text">جرب أي إيماءة هنا. القارئ يقول اسمها ووش تسوي بس، بدون ما ينفذها. وإيماءة الرجوع تطلعك من هذي الشاشة.</string>
+  <string name="group_voice">الصوت والسرعة</string>
+  <string name="group_sounds">المؤثرات الصوتية والاهتزاز</string>
+  <string name="group_gestures">الإيماءات واللمس والدوّار</string>
+  <string name="group_typing">الكتابة وبرايل</string>
+  <string name="group_notices">الإشعارات والوقت والشاحن</string>
+  <string name="group_tools">الإضافات والأذونات</string>
+  <string name="group_updates">التحديثات والنسخة الاحتياطية</string>
+  <string name="group_help">المساعدة وقياس السرعة</string>
+  <string name="sounds">المؤثرات الصوتية وقت التنقل</string>
+  <string name="sound_level">علو المؤثرات: %1$s</string>
+  <string name="level_medium">متوسط</string>
+  <string name="level_quiet">هادي</string>
+  <string name="level_loud">عالي</string>
+  <string name="sounds_hear">اسمع المؤثرات ومعناها</string>
+  <string name="notices">نطق الإشعارات</string>
+  <string name="update_auto">البحث عن تحديث كل يوم</string>
+  <string-array name="sound_names">
+    <item>الانتقال لنص</item>
+    <item>الانتقال لزر أو مربع</item>
+    <item>ضغط</item>
+    <item>ضغط مطول</item>
+    <item>ما فيه شيء ثاني في هالاتجاه</item>
+    <item>تحريك الصفحة</item>
+    <item>شاشة جديدة</item>
+    <item>لف الدوّار</item>
+    <item>تم</item>
+    <item>رجوع</item>
+    <item>تشغيل</item>
+    <item>إيقاف</item>
+  </string-array>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -458,7 +482,7 @@
   </string-array>
   <string-array name="gestures">
     <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل، مثل الآيفون</item>
-    <item>إصبع لليمين أو لليسار: العنصر التالي أو السابق. نقرتين: تفعيل. نقرتين مع تثبيت: ضغطة طويلة</item>
+    <item>إصبع لليمين أو لليسار: العنصر التالي أو السابق. نقرتين: تفعيل. نقرتين مع تثبيت: ضغطة طويلة. والزر اللي ينضغط مع التثبيت، مثل زر الرسالة الصوتية، يحس بإصبعك لين ترفعها (أندرويد 13 وأحدث)</item>
     <item>إصبع ثابتة على العنصر وإصبع ثانية تنقر: تفعيله (أندرويد 13 وأحدث)</item>
     <item>لف إصبعين كأنهم على قرص (أندرويد 13 وأحدث)، أو أربع أصابع لليسار أو لليمين: إعداد الدوّار. وإصبع لفوق أو لتحت تستعمله</item>
     <item>إذا كان للعنصر إجراءات: إصبع لفوق أو لتحت تختار الإجراء، ونقرتين تنفذه. وعلى شريط التمرير: لفوق يزيد، ولتحت ينقص</item>

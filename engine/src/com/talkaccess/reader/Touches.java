@@ -58,6 +58,9 @@ final class Touches {
   private static final long TAP_MS = 280;
   private static final long BETWEEN_TAPS_MS = 260;
   private static final long HOLD_MS = 600;
+
+  /** After a tap of one finger, a finger that stays holds the item. */
+  private static final long HOLD_ONE_MS = 400;
   private static final long FAST_MS = 300;
   private static final long LONGEST_SWIPE_MS = 600;
 
@@ -206,6 +209,7 @@ final class Touches {
         mode = Mode.EDGE;
       }
       listener.later(EXPLORE_MS);
+      listener.later(HOLD_ONE_MS);
       listener.later(HOLD_MS);
     } else if (mode == Mode.STROKE || mode == Mode.EDGE) {
       // The fingers of one hand do not land together.
@@ -335,7 +339,7 @@ final class Touches {
     if (taps == 1 && tapFingers == 1) {
       if (way > START) {
         explore();
-      } else if (held >= HOLD_MS) {
+      } else if (held >= HOLD_ONE_MS) {
         taps = 0;
         mode = Mode.OVER;
         gesture(AccessibilityService.GESTURE_DOUBLE_TAP_AND_HOLD);
