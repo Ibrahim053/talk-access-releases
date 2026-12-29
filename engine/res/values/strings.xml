@@ -359,6 +359,24 @@
   <string name="sounds_hear">Hear the sounds and what they mean</string>
   <string name="notices">Notifications are spoken</string>
   <string name="update_auto">Look for updates every day</string>
+  <string name="rotor_voices">Voices</string>
+  <string name="rotor_containers">Containers</string>
+  <string name="rotor_h1">Headings of level 1</string>
+  <string name="rotor_h2">Headings of level 2</string>
+  <string name="rotor_h3">Headings of level 3</string>
+  <string name="rotor_h4">Headings of level 4</string>
+  <string name="rotor_h5">Headings of level 5</string>
+  <string name="rotor_h6">Headings of level 6</string>
+  <string name="rotor_same">Same kind of item</string>
+  <string name="rotor_vertical">Straight up and down</string>
+  <string name="rotor_texts">Plain text</string>
+  <string name="rotor_visited">Visited links</string>
+  <string name="rotor_unvisited">Links that are not visited</string>
+  <string name="rotor_buttons">Buttons</string>
+  <string name="rotor_switches">Switches and checkboxes</string>
+  <string name="rotor_articles">Articles</string>
+  <string name="rotor_marks">Punctuation</string>
+  <string name="rotor_direct">Direct touch</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -386,6 +404,14 @@
     <item>Turned on</item>
     <item>Turned off</item>
     <item>The time and the timer</item>
+    <item>A password box</item>
+    <item>Something is loading</item>
+    <item>A notification</item>
+    <item>Copied</item>
+    <item>A letter is deleted</item>
+    <item>It did not work</item>
+    <item>The screen goes off</item>
+    <item>The screen comes on</item>
   </string-array>
   <string-array name="action_names">
     <item>Next item</item>

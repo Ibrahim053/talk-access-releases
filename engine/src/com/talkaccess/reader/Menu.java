@@ -691,6 +691,7 @@ final class Menu {
       created.show();
     } catch (RuntimeException e) {
       Errors.save(service, e, "skipped");
+      speaker.play(Sounds.ERROR);
       speaker.say(service.getString(R.string.act_failed), true);
       return null;
     }
