@@ -160,7 +160,11 @@ box.requestFocus()
 local function add(name, press)
   local button = Button(activity)
   button.setText(name)
-  button.onClick = press
+  button.onClick = function()
+    -- Android tells about the text only while the box has the focus.
+    box.requestFocus()
+    press()
+  end
   rows.addView(button)
 end
 -- Some keyboards take the whole word away for each letter and write it again.
