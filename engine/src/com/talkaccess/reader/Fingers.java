@@ -36,6 +36,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
     /** A finger lands on an empty screen. */
     void onFirstFinger();
+
+    /** Whether the app in front gets the fingers as they are, like a game. */
+    boolean isDirect();
+
+    /** One finger rests on an item, and another one taps. */
+    void onSplitTap();
   }
 
   private static final long ASK_AGAIN_MS = 4000;
@@ -47,6 +53,14 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Runnable check = () -> guard(() -> touches.check(SystemClock.uptimeMillis()));
   private float perCm = 160;
+  private float height;
+  private static final long SPLIT_TAP_MS = 200;
+
+  /** Fingers at the upper and the lower edge always belong to the reader, to get out of a game. */
+  private static final float EDGE_CM = 0.7f;
+
+  private final Runnable splitTap = () -> guard(this::endSplitTap);
+  private boolean passNext;
   private boolean started;
   private boolean heard;
 
@@ -128,6 +142,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   private void handle(MotionEvent event) {
     heard = true;
     if (!isOurs()) {
+      watchSplitTap(event);
       return;
     }
     long time = event.getEventTime();
@@ -137,6 +152,11 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         measure();
         owner.onFirstFinger();
         touches.reset();
+        if (passNext || owner.isDirect() && !isAtEdge(event.getY())) {
+          passNext = false;
+          controller.requestDelegating();
+          break;
+        }
         down(event, index, time);
         break;
       case MotionEvent.ACTION_POINTER_DOWN:
@@ -160,6 +180,32 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     }
   }
 
+  private boolean isAtEdge(float y) {
+    return y < EDGE_CM * perCm || y > height - EDGE_CM * perCm;
+  }
+
+  /** The next touch goes to the app as it is. */
+  void passNext() {
+    passNext = true;
+  }
+
+  /** While a finger looks around, Android tells only when another one lands and when both move. */
+  private void watchSplitTap(MotionEvent event) {
+    if (controller.getState() != TouchInteractionController.STATE_TOUCH_EXPLORING) {
+      return;
+    }
+    if (event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN
+        && event.getPointerCount() == 2) {
+      main.postDelayed(splitTap, SPLIT_TAP_MS);
+    } else {
+      main.removeCallbacks(splitTap);
+    }
+  }
+
+  private void endSplitTap() {
+    owner.onSplitTap();
+  }
+
   private void down(MotionEvent event, int index, long time) {
     touches.down(
         event.getPointerId(index), event.getX(index) / perCm, event.getY(index) / perCm, time);
@@ -172,6 +218,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     perCm = (right ? screen.xdpi : screen.densityDpi) / 2.54f;
     Rect all =
         service.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
+    height = all.height();
     touches.setScreen(all.width() / perCm, all.height() / perCm);
   }
 

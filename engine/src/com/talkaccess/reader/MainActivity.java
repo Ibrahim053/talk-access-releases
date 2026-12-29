@@ -190,6 +190,9 @@ public final class MainActivity extends Activity {
     addButton(getString(R.string.backup_read), this::askWhatToRead);
     addButton(getString(R.string.speed), this::showSpeed);
     addButton(getString(R.string.guide), this::showGuide);
+    addButton(
+        getString(R.string.practice),
+        () -> startActivity(new Intent(this, PracticeActivity.class)));
     if (Errors.read(this) != null) {
       addButton(getString(R.string.error_copy), this::copyError);
     }

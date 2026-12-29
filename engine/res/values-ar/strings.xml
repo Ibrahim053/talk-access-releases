@@ -331,6 +331,24 @@
   <string name="voice_fastest">اشتغل أسرع محرك نطق، %1$s، %2$d ملي ثانية</string>
   <string name="voice_auto">الأسرع، %1$s</string>
   <string name="voice_fast">الأسرع، يختاره لحاله</string>
+  <string name="vibrate">الاهتزاز مع كل حركة</string>
+  <string name="say_status">ينطق إذا دارت الشاشة أو توصل الشاحن</string>
+  <string name="by_script">النص العربي والإنجليزي كل واحد بلغته</string>
+  <string name="power_on">يشحن، %1$d بالمية</string>
+  <string name="power_off">انفصل الشاحن، %1$d بالمية</string>
+  <string name="power_low">البطارية قربت تخلص، %1$d بالمية</string>
+  <string name="screen_wide">الشاشة بالعرض</string>
+  <string name="screen_high">الشاشة بالطول</string>
+  <string name="direct_on">اللمس المباشر في هذا التطبيق، للألعاب مثلاً</string>
+  <string name="direct_off">إيقاف اللمس المباشر في هذا التطبيق</string>
+  <string name="direct_end_all">إيقاف اللمس المباشر في كل التطبيقات</string>
+  <string name="direct_is_on">لمسك يروح للتطبيق مباشرة. وحافة الشاشة فوق وتحت تبقى للقارئ</string>
+  <string name="direct_is_off">وقف اللمس المباشر</string>
+  <string name="pass">تمرير اللمسة الجاية للتطبيق</string>
+  <string name="pass_now">اللمسة الجاية تروح للتطبيق</string>
+  <string name="pass_old">تحتاج أندرويد 13 ونظام اللمس حق توك اكسس</string>
+  <string name="practice">التدريب على الإيماءات</string>
+  <string name="practice_text">جرب أي إيماءة هنا. القارئ يقول اسمها ووش تسوي بس، بدون ما ينفذها. وإيماءة الرجوع تطلعك من هذي الشاشة.</string>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
@@ -378,6 +396,7 @@
     <item>مكان العنصر</item>
     <item>الصفحة التالية على الجنب</item>
     <item>الصفحة السابقة على الجنب</item>
+    <item>تمرير اللمسة الجاية للتطبيق</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
@@ -440,6 +459,7 @@
   <string-array name="gestures">
     <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل، مثل الآيفون</item>
     <item>إصبع لليمين أو لليسار: العنصر التالي أو السابق. نقرتين: تفعيل. نقرتين مع تثبيت: ضغطة طويلة</item>
+    <item>إصبع ثابتة على العنصر وإصبع ثانية تنقر: تفعيله (أندرويد 13 وأحدث)</item>
     <item>لف إصبعين كأنهم على قرص (أندرويد 13 وأحدث)، أو أربع أصابع لليسار أو لليمين: إعداد الدوّار. وإصبع لفوق أو لتحت تستعمله</item>
     <item>إذا كان للعنصر إجراءات: إصبع لفوق أو لتحت تختار الإجراء، ونقرتين تنفذه. وعلى شريط التمرير: لفوق يزيد، ولتحت ينقص</item>
     <item>إصبعين نقرة: توقف الكلام، ومرة ثانية تكمله</item>

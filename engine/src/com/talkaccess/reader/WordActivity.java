@@ -41,6 +41,14 @@ public final class WordActivity extends ListActivity {
   }
 
   @Override
+  public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (focused) {
+      words.pause(true);
+    }
+  }
+
+  @Override
   protected void onPause() {
     words.pause(false);
     super.onPause();
