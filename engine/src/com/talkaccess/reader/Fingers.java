@@ -49,6 +49,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     /** Whether the app in front gets the fingers as they are, like a game. */
     boolean isDirect();
 
+    boolean wantsThird();
+
+    boolean onPinch(boolean apart);
+
     /** One finger rests on an item, and another one taps. */
     void onSplitTap();
   }
@@ -324,6 +328,16 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   @Override
   public void onTap(float x, float y) {
     owner.onTap(Math.round(x * perCm), Math.round(y * perCm));
+  }
+
+  @Override
+  public boolean wantsThird() {
+    return owner.wantsThird();
+  }
+
+  @Override
+  public boolean onPinch(boolean apart) {
+    return owner.onPinch(apart);
   }
 
   @Override

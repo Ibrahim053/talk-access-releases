@@ -61,6 +61,11 @@ final class Labels {
 
   /** Returns the name of the user for the item, or else the text that its app gives. */
   static String find(AccessibilityNodeInfo node, String text) {
+    String label = chosen(node, text);
+    return !label.isEmpty() || node.isEditable() ? label : Names.find(node);
+  }
+
+  private static String chosen(AccessibilityNodeInfo node, String text) {
     if (apps.isEmpty() || node.isEditable()
         || !apps.contains(String.valueOf(node.getPackageName()))) {
       return text;

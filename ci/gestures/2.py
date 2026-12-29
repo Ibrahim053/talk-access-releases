@@ -48,7 +48,7 @@
 
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
         screen_of("PracticeActivity")
-        expect("التدريب", hear(tap(3, 3), 2.5), "Three fingers triple tap: Copy")
+        expect("التدريب", hear(tap(3, 3), 2.5), "Three fingers triple tap: Screen curtain")
         expect("التدريب ما ينفذ", hear(swipe(1, D, R), 2.5), "Down then right: Talk Access menu")
         expect("الخروج من التدريب", hear(swipe(1, R, L), 3), "Right then left: Back")
         group(0)
@@ -278,7 +278,7 @@
             slid = hear(steps + [(frame(place, "up"), 0)], 2)
             print("السحب على المفاتيح:", slid)
             expect("السحب على المفاتيح", slid.lower(), "g", "j", "k")
-            expect("نسخ من المربع", hear(tap(3, 3), 3), "Copied")
+            expect("نسخ آخر كلام", hear(tap(3, 4), 3), "Copied")
             expect("قص", hear(tap(3, 2, True), 3), "Cut")
             pasted = hear(tap(3, 1, True), 3)
             print("اللصق:", pasted)
@@ -293,6 +293,42 @@
             edited = [hear(swipe(1, D), 1.5) for _ in range(5)]
             print("التحرير:", edited)
             expect("التحرير في الدوّار", " | ".join(edited), "Paste", "Select all")
+
+            def pinch(apart):
+                ways = [0.06 + 0.02 * i for i in range(12)]
+                ways = ways if apart else ways[::-1]
+                steps = [(frame([(0.5 - ways[0], 0.35), (0.5 + ways[0], 0.35)], "down"), 0.03)]
+                steps += [(frame([(0.5 - w, 0.35), (0.5 + w, 0.35)], "move"), 0.02) for w in ways]
+                return steps + [(frame([(0.5 - ways[-1], 0.35), (0.5 + ways[-1], 0.35)], "up"), 0)]
+
+            expect("توسيع بين إصبعين", hear(pinch(True), 2), "The whole text is selected")
+            expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
+        # The gestures of the iPhone.
+        tool("names")
+        found = go_to("tip name", 6)
+        expect("اسم من التلميح", found, "tip name")
+        expect("ثلاث نقرات", hear(tap(1, 3), 3), "held")
+        expect("نقرتين على نفس العنصر", hear(tap(1, 2), 3), "pressed")
+        settings()
+        hear(swipe(1, R), 1.5)
+        tool("names")
+        hear(swipe(1, R), 1.5)
+        expect("التطبيق السابق", hear(swipe(4, R), 5), "Settings", "Search")
+        expect("التطبيق التالي", hear(swipe(4, L), 5), "names", "tip name", "held")
+        hear(tap(4, 2), 4)
+        expect("التدريب بأربع أصابع", hear(swipe(4, D), 3), "Voice assistant")
+        hear(rub(), 3)
+        # A timer rings like an alarm.
+        settings()
+        adb("shell", "am", "start", "-a", "android.intent.action.SET_TIMER", "--ei", "android.intent.extra.alarm.LENGTH", "4",
+            "--ez", "android.intent.extra.alarm.SKIP_UI", "true")
+        time.sleep(9)
+        ringing = "USAGE_ALARM" in "".join(l for l in adb("shell", "dumpsys", "audio").split("\n") if "state:started" in l)
+        said = hear(tap(2, 2), 4)
+        print("المنبه:", ringing, "|", said, "|", adb("logcat", "-d", "-s", "TalkAccessGesture")[-200:])
+        if ringing:
+            expect("إيقاف المنبه", said, "The alarm is off")
+        adb("shell", "input", "keyevent", "3")
         # A keyboard that an app draws itself, like the one of WhatsApp Access.
         tool("keys")
         go_to("q", 6)
@@ -325,7 +361,9 @@
         adb("shell", "ime", "enable", "com.talkaccess.reader/.BrailleKeyboard")
         adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
         time.sleep(5)
-        opened = hear(tap(4, 2), 5)
+        open_menu()
+        go_to("Braille keyboard")
+        opened = hear(tap(1, 2), 6)
         print("اللوحة:", keyboard(), "|", opened)
         if "six fingers" not in opened:
             go_to("edit box", 6)
@@ -488,11 +526,7 @@
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
         time.sleep(4)
         def turn_curtain():
-            if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 33:
-                return hear(tap(3, 4), 2.5)
-            open_menu()
-            go_to("Screen curtain")
-            return hear(tap(1, 2), 3)
+            return hear(tap(3, 3), 2.5)
 
         expect("ستارة الشاشة", turn_curtain(), "The screen is black")
         expect("الشاشة سوداء", "نعم" if black() else "لا", "نعم")
@@ -685,7 +719,8 @@
         expect("استعماله", hear(tap(1, 2), 2.5), "Copied")
         # Android 11 does not know a tap that is held with several fingers.
         if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 31:
-            expect("نسخ العنصر", hear(tap(3, 3), 2.5), "Copied")
+            if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 33:
+                expect("نسخ آخر كلام", hear(tap(3, 4), 2.5), "Copied")
             adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
             time.sleep(5)
             opened = hear(tap(3, 3, True), 3)
@@ -727,7 +762,7 @@
     print("العنصر:", item)
     # The gestures before this test have turned the rotor already.
     for _ in range(12):
-        setting = hear(swipe(4, L))
+        setting = hear(swipe(1, R, D))
         if "Actions" in setting:
             break
     expect("الدوّار", setting, "Actions")
