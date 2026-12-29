@@ -373,6 +373,25 @@ final class Typing {
     answer(done, !done ? R.string.act_failed : cut ? R.string.cut_done : R.string.copied);
   }
 
+  /** Selects the whole text, or nothing any more. */
+  void select(AccessibilityNodeInfo box, boolean all) {
+    CharSequence text = box == null || !box.isEditable() ? null : box.getText();
+    if (text == null || text.length() == 0 || box.isShowingHintText()) {
+      answer(false, R.string.no_text);
+      return;
+    }
+    Bundle place = new Bundle();
+    place.putInt(
+        AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, all ? 0 : text.length());
+    place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length());
+    expectCursor();
+    boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
+    speaker.say(
+        service.getString(
+            !done ? R.string.act_failed : all ? R.string.all_selected : R.string.none_selected),
+        true);
+  }
+
   static boolean isSelected(AccessibilityNodeInfo box) {
     return box != null && box.getTextSelectionStart() >= 0
         && box.getTextSelectionStart() != box.getTextSelectionEnd();

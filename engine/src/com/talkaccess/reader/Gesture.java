@@ -57,7 +57,13 @@ enum Gesture {
   PASS,
   CUT,
   PASTE,
+  COPY_SPOKEN,
+  PRACTICE,
+  APP_BEFORE,
+  APP_AFTER,
   NOTHING;
+
+  private static final boolean NEW = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
 
   final int global;
 
@@ -112,7 +118,11 @@ enum Gesture {
       case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP:
         return SILENT;
       case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP:
-        return COPY;
+        return CURTAIN;
+      case Touches.THREE_FINGERS_FOUR_TAPS:
+        return COPY_SPOKEN;
+      case Touches.ONE_FINGER_THREE_TAPS:
+        return LONG_CLICK;
       case AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP_AND_HOLD:
         return PASTE;
       case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP_AND_HOLD:
@@ -128,12 +138,21 @@ enum Gesture {
       case AccessibilityService.GESTURE_4_FINGER_SINGLE_TAP:
         return FIRST;
       case AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP:
-        return BRAILLE;
+        return PRACTICE;
       case AccessibilityService.GESTURE_4_FINGER_TRIPLE_TAP:
-        return TIME;
-      case AccessibilityService.GESTURE_4_FINGER_SWIPE_UP:
-        return HOME;
+        return OCR_SCREEN;
       case AccessibilityService.GESTURE_4_FINGER_SWIPE_DOWN:
+        return ASSISTANT;
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_UP:
+        // Older phones do not know the swipe from the lower edge and the turning fingers.
+        return NEW ? NOTHING : HOME;
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_RIGHT:
+        return NEW ? APP_BEFORE : null;
+      case AccessibilityService.GESTURE_4_FINGER_SWIPE_LEFT:
+        return NEW ? APP_AFTER : null;
+      case Touches.FROM_TOP:
+        return QUICK_SETTINGS;
+      case Touches.FROM_TOP_LONG:
         return NOTIFICATIONS;
       default:
         return null;

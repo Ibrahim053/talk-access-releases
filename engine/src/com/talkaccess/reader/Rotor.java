@@ -86,6 +86,7 @@ final class Rotor {
         case ROWS:
         case COLUMNS:
           return item != null && Tables.tableOf(item) != null;
+        case BRAILLE:
         case EDIT:
           return item != null && item.isEditable();
         case DIRECT:
@@ -168,7 +169,7 @@ final class Rotor {
           Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
-          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS);
+          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.BRAILLE);
 
   private final Context context;
   private final Engine engine;

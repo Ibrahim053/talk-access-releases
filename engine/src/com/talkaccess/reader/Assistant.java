@@ -46,6 +46,7 @@ final class Assistant {
   private final Engine engine;
   private final Handler main = new Handler(Looper.getMainLooper());
   private SpeechRecognizer recognizer;
+  private boolean dictating;
 
   Assistant(ReaderService service, Speaker speaker, SecondVoice second, Engine engine) {
     this.service = service;
@@ -54,7 +55,23 @@ final class Assistant {
     this.engine = engine;
   }
 
+  /** Writes what the user says into the text box, like the iPhone while a text is edited. */
+  void dictate() {
+    if (recognizer != null) {
+      // The second time ends the sentence.
+      recognizer.stopListening();
+      return;
+    }
+    dictating = true;
+    listenSoon();
+  }
+
   void start() {
+    dictating = false;
+    listenSoon();
+  }
+
+  private void listenSoon() {
     if (recognizer != null) {
       close();
       return;
@@ -159,6 +176,10 @@ final class Assistant {
 
   /** The phone gives several sentences, the most likely one first. */
   private void obey(List<String> sentences) {
+    if (dictating) {
+      engine.type(sentences.get(0));
+      return;
+    }
     ExtensionManager extensions = ExtensionManager.get();
     // Commands of the user for whole sentences get only what was most likely said.
     if (extensions != null && extensions.runVoice(sentences.get(0), extensions.host().focus())) {
