@@ -68,7 +68,7 @@ final class Touches {
   private static final long BETWEEN_TAPS_MS = 260;
 
   /** Shorter, because opening an item waits for it. */
-  private static final long THIRD_TAP_MS = 190;
+  private static final long THIRD_TAP_MS = 240;
   private static final long HOLD_MS = 600;
 
   /** After a tap of one finger, a finger that stays holds the item. */

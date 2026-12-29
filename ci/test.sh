@@ -158,6 +158,14 @@ button.setTooltipText("tip name")
 button.onClick = function(view) view.announceForAccessibility("pressed") end
 button.onLongClick = function(view) view.announceForAccessibility("held") return true end
 rows.addView(button)
+local row = LinearLayout(activity)
+row.onLongClick = function(view) view.announceForAccessibility("row is held") return true end
+local inside = Button(activity)
+inside.setText("inside")
+inside.setHeight(300)
+inside.onClick = function(view) view.announceForAccessibility("inside pressed") end
+row.addView(inside)
+rows.addView(row)
 activity.setTitle("names")
 activity.setContentView(rows)
 L
