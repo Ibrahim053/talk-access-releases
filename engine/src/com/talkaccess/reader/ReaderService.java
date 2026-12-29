@@ -9,6 +9,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
 import android.app.KeyguardManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.graphics.Path;
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -109,6 +110,12 @@ public final class ReaderService extends AccessibilityService {
                 SecondVoice.FOR_STATUS,
                 DateFormat.getTimeFormat(context).format(new Date()),
                 false);
+          } else if (action.equals(Intent.ACTION_POWER_CONNECTED)) {
+            sayStatus(R.string.power_on);
+          } else if (action.equals(Intent.ACTION_POWER_DISCONNECTED)) {
+            sayStatus(R.string.power_off);
+          } else if (action.equals(Intent.ACTION_BATTERY_LOW)) {
+            sayStatus(R.string.power_low);
           } else {
             motion.end();
             speaker.say(getString(R.string.screen_off), true);
@@ -156,6 +163,26 @@ public final class ReaderService extends AccessibilityService {
 
   private final Runnable lookForUpdate = this::lookForUpdate;
 
+  private void sayStatus(int text) {
+    if (settings.status) {
+      BatteryManager battery = (BatteryManager) getSystemService(BATTERY_SERVICE);
+      int level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+      second.say(SecondVoice.FOR_STATUS, getString(text, level), false);
+    }
+  }
+
+  private int orientation;
+
+  @Override
+  public void onConfigurationChanged(Configuration now) {
+    super.onConfigurationChanged(now);
+    if (speaker != null && settings.status && orientation != 0 && orientation != now.orientation) {
+      boolean wide = now.orientation == Configuration.ORIENTATION_LANDSCAPE;
+      speaker.say(getString(wide ? R.string.screen_wide : R.string.screen_high), false);
+    }
+    orientation = now.orientation;
+  }
+
   private void lookForUpdate() {
     main.removeCallbacks(lookForUpdate);
     main.postDelayed(lookForUpdate, UPDATE_EVERY_MS);
@@ -202,6 +229,7 @@ public final class ReaderService extends AccessibilityService {
     input.unregisterInputDeviceListener(keyboards);
     input.registerInputDeviceListener(keyboards, main);
     askForKeys();
+    orientation = getResources().getConfiguration().orientation;
     useOwnTouch(settings.ownTouch);
     main.removeCallbacks(lookForVoice);
     main.postDelayed(lookForVoice, VOICE_TEST_MS);
@@ -213,6 +241,9 @@ public final class ReaderService extends AccessibilityService {
     if (!running) {
       IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
       filter.addAction(Intent.ACTION_SCREEN_OFF);
+      filter.addAction(Intent.ACTION_POWER_CONNECTED);
+      filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+      filter.addAction(Intent.ACTION_BATTERY_LOW);
       filter.addAction(Intent.ACTION_TIME_CHANGED);
       filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
       registerReceiver(screen, filter);
@@ -449,7 +480,23 @@ public final class ReaderService extends AccessibilityService {
     }
   }
 
+  /** Whether an app can get the fingers as they are. */
+  boolean canPass() {
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && fingers != null;
+  }
+
   private final class FingerOwner implements Fingers.Owner {
+    @Override
+    public boolean isDirect() {
+      return engine != null && settings.isDirect(engine.front()) && !menu.isShowing();
+    }
+
+    @Override
+    public void onSplitTap() {
+      Log.i("TalkAccessGesture", "split tap");
+      perform(Gesture.CLICK);
+    }
+
     @Override
     public void onGesture(int gesture, float startX) {
       int edge = 0;
@@ -710,6 +757,9 @@ public final class ReaderService extends AccessibilityService {
       return false;
     }
     String changed = schemes.find(engine.app(), gesture, edge);
+    if (PracticeActivity.open) {
+      return practise(gesture, edge, changed);
+    }
     if (changed != null && changed.startsWith(Schemes.APP)) {
       Log.i("TalkAccessGesture", changed);
       openApp(changed.substring(Schemes.APP.length()));
@@ -726,6 +776,24 @@ public final class ReaderService extends AccessibilityService {
             : Gesture.named(changed);
     Log.i("TalkAccessGesture", String.valueOf(action));
     return action != null && perform(action);
+  }
+
+  /** Only says what the gesture does. Going back leaves the practice. */
+  private boolean practise(int gesture, int edge, String changed) {
+    Gesture action =
+        changed == null
+            ? Gesture.of(gesture, settings.movement, settings.layout)
+            : Gesture.named(changed);
+    int place = Schemes.place(gesture, edge);
+    String name = place < 0 ? "" : getResources().getStringArray(R.array.gesture_names)[place] + ": ";
+    String[] actions = getResources().getStringArray(R.array.action_names);
+    Log.i("TalkAccessGesture", "practice " + action);
+    speaker.say(
+        name + actions[(action == null ? Gesture.NOTHING : action).ordinal()], true);
+    if (action == Gesture.BACK) {
+      performGlobalAction(GLOBAL_ACTION_BACK);
+    }
+    return true;
   }
 
   /** Does what a gesture, the menu or a spoken sentence asks for. */
@@ -844,6 +912,14 @@ public final class ReaderService extends AccessibilityService {
       case CALL_OR_MEDIA:
         speaker.stop();
         answerOrPlay();
+        return true;
+      case PASS:
+        if (canPass()) {
+          ((Fingers) fingers).passNext();
+          speaker.say(getString(R.string.pass_now), true);
+        } else {
+          speaker.say(getString(R.string.pass_old), true);
+        }
         return true;
       case PAUSE:
         used.onGesture(used::pause);

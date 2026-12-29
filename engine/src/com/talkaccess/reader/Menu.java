@@ -59,6 +59,10 @@ final class Menu {
     clips = Clips.get(service);
   }
 
+  boolean isShowing() {
+    return dialog != null && dialog.isShowing();
+  }
+
   void close() {
     main.removeCallbacksAndMessages(null);
     if (translator != null) {
@@ -80,6 +84,7 @@ final class Menu {
     add(titles, tasks, R.string.assistant,
         () -> main.postDelayed(() -> service.perform(Gesture.ASSISTANT), CLOSE_MS));
     add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
+    add(titles, tasks, R.string.time_battery, () -> main.postDelayed(service::sayTime, CLOSE_MS));
     if (textReader.isSupported()) {
       add(titles, tasks, R.string.ocr, this::showOcr);
     }
@@ -107,7 +112,29 @@ final class Menu {
         () -> main.postDelayed(() -> service.perform(Gesture.BRAILLE), CLOSE_MS));
     add(titles, tasks, R.string.history, this::showHistory);
     add(titles, tasks, R.string.timer, this::showTimers);
-    add(titles, tasks, R.string.time_battery, () -> main.postDelayed(service::sayTime, CLOSE_MS));
+    if (service.canPass()) {
+      String front = engine.front();
+      Settings settings = Settings.get(service);
+      titles.add(
+          service.getString(
+              settings.isDirect(front) ? R.string.direct_off : R.string.direct_on));
+      tasks.add(
+          () ->
+              tell(
+                  service.getString(
+                      settings.toggleDirect(front)
+                          ? R.string.direct_is_on : R.string.direct_is_off)));
+      if (settings.hasDirect()) {
+        // In the app itself the menu is out of reach, so this is offered everywhere.
+        add(titles, tasks, R.string.direct_end_all,
+            () -> {
+              settings.endDirect();
+              tell(service.getString(R.string.direct_is_off));
+            });
+      }
+      add(titles, tasks, R.string.pass,
+          () -> main.postDelayed(() -> service.perform(Gesture.PASS), CLOSE_MS));
+    }
     add(titles, tasks, R.string.settings, this::openSettings);
     show(
         builder(R.string.menu)

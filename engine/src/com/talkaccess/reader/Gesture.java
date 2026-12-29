@@ -54,6 +54,7 @@ enum Gesture {
   PLACE,
   PAGE_RIGHT,
   PAGE_LEFT,
+  PASS,
   NOTHING;
 
   final int global;
@@ -72,6 +73,9 @@ enum Gesture {
     }
     if (this == CURTAIN) {
       return Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1;
+    }
+    if (this == PASS) {
+      return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
     }
     return this != LOCK && this != SCREENSHOT || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
   }
