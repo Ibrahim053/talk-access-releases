@@ -315,6 +315,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     Rect all =
         service.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
     height = all.height();
+    touches.setSlow(Settings.get(service).tapPause);
     touches.setScreen(all.width() / perCm, all.height() / perCm);
   }
 

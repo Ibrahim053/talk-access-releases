@@ -60,6 +60,10 @@ final class Speaker {
 
   /** The number of the last text while it is spoken, or null. */
   private volatile String speaking;
+
+  /** Shows what is spoken, or null. */
+  volatile Captions captions;
+
   private String last = "";
 
   /** Runs after the text that asked for it was spoken to its end. */
@@ -322,6 +326,10 @@ final class Speaker {
     // Only for tests: what the user hears does not belong in the log of the phone.
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessSpeech", text);
+    }
+    Captions shown = captions;
+    if (shown != null) {
+      shown.show(text);
     }
     if (text.isEmpty()) {
       // The dictionary makes this word silent. Reading on must not end here.

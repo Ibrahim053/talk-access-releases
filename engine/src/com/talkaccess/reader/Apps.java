@@ -63,7 +63,7 @@ final class Apps {
     }
   }
 
-  private boolean isHome(String name) {
+  boolean isHome(String name) {
     ResolveInfo home =
         context.getPackageManager()
             .resolveActivity(

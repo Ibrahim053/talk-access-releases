@@ -33,6 +33,17 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final int KEYS_DOUBLE = 1;
   static final String SKIP_NAMELESS = "skip_nameless";
   static final String GROUPED = "grouped";
+  static final String CAPTIONS = "captions";
+  static final String BIG_FRAME = "big_frame";
+
+  /** How long a second tap can wait. */
+  static final String TAP_PAUSE = "tap_pause";
+
+  /** The apps that have some settings of their own, and which settings these can be. */
+  private static final String OWN_APPS = "own_apps";
+
+  private static final Set<String> PER_APP =
+      new HashSet<>(Arrays.asList("rate", "marks", "say_hints", "say_kinds", "echo", "say_rows"));
   static final String THIRD_TAP = "third_tap";
   static final String UPRIGHT = "keep_upright";
   static final String SOUND_LEVEL = "sound_level";
@@ -95,6 +106,11 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean upright;
   volatile boolean thirdTap;
   volatile boolean grouped;
+  volatile boolean captions;
+  volatile boolean bigFrame;
+  volatile int tapPause;
+  private volatile Set<String> ownApps = new HashSet<>();
+  private volatile String here = "";
   volatile boolean skipNameless;
 
   /** 0: medium, 1: quiet, 2: loud. */
@@ -139,6 +155,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   }
 
   void reload() {
+    ownApps = new HashSet<>(Arrays.asList(text(OWN_APPS).split("\n")));
+    ownApps.remove("");
     rate = Math.max(30, Math.min(600, number(RATE, 100)));
     // Arabic goes from the right to the left, so the next item lies on the left.
     boolean arabic = java.util.Locale.getDefault().getLanguage().equals("ar");
@@ -159,6 +177,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     upright = isOn(UPRIGHT);
     thirdTap = isOn(THIRD_TAP);
     grouped = isOn(GROUPED);
+    captions = isOn(CAPTIONS);
+    bigFrame = isOn(BIG_FRAME);
+    tapPause = choice(TAP_PAUSE, 3);
     skipNameless = isOn(SKIP_NAMELESS);
     soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);
@@ -175,10 +196,52 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     voice = chosen.isEmpty() && voiceAuto ? text(VOICE_FAST) : chosen;
   }
 
+  /** The app in front. It can have some settings of its own. */
+  void setApp(String app) {
+    if (!app.equals(here)) {
+      here = app;
+      if (!ownApps.isEmpty()) {
+        reload();
+      }
+    }
+  }
+
+  boolean hasOwn(String app) {
+    return ownApps.contains(app);
+  }
+
+  /** Returns whether the app has settings of its own now. */
+  boolean toggleOwn(String app) {
+    Set<String> apps = new HashSet<>(ownApps);
+    SharedPreferences.Editor edit = stored.edit();
+    boolean on = !apps.remove(app);
+    if (on) {
+      apps.add(app);
+    } else {
+      for (String key : PER_APP) {
+        edit.remove(key + "@" + app);
+      }
+    }
+    edit.putString(OWN_APPS, String.join("\n", apps)).apply();
+    here = app;
+    reload();
+    return on;
+  }
+
+  /** Where a changed setting is kept now. */
+  String write(String key) {
+    return PER_APP.contains(key) && ownApps.contains(here) ? key + "@" + here : key;
+  }
+
+  private String read(String key) {
+    String own = write(key);
+    return stored.contains(own) ? own : key;
+  }
+
   /** A backup can come from anywhere, so a wrong number must not break the reader. */
   private int number(String key, int usual) {
     try {
-      return stored.getInt(key, usual);
+      return stored.getInt(read(key), usual);
     } catch (ClassCastException e) {
       return usual;
     }
@@ -236,9 +299,10 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   boolean isOn(String key) {
     boolean usual =
         !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE)
-            && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT);
+            && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT) && !key.equals(GROUPED)
+            && !key.equals(CAPTIONS) && !key.equals(BIG_FRAME);
     try {
-      return stored.getBoolean(key, usual);
+      return stored.getBoolean(read(key), usual);
     } catch (ClassCastException e) {
       return usual;
     }
@@ -246,6 +310,6 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   void setRate(int percent) {
     rate = Math.max(30, Math.min(600, percent));
-    stored.edit().putInt(RATE, rate).apply();
+    stored.edit().putInt(write(RATE), rate).apply();
   }
 }
