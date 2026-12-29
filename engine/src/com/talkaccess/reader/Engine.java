@@ -123,6 +123,7 @@ final class Engine {
   private final Runnable ahead = () -> guard(this::lookAhead);
   private final Runnable backToText = () -> guard(this::takeBack);
   private final Runnable tellLock = () -> guard(this::sayLock);
+  private final Runnable lookForHold = () -> guard(this::lookForHold);
   private final Runnable lookAtPicture = () -> guard(this::lookAtPicture);
   private final Runnable look = () -> guard(this::lookAfterCurrent);
   private final Runnable readKeys = () -> guard(this::readKeysNow);
@@ -920,6 +921,15 @@ final class Engine {
     }
   }
 
+  /** Often the row around the item is what can be held. */
+  private void lookForHold() {
+    AccessibilityNodeInfo node = current;
+    for (int depth = 0; node != null && depth < 8 && !holdable; depth++) {
+      holdable = offers(node, true);
+      node = node.getParent();
+    }
+  }
+
   /** Reads the picture of an item without a name, after the user has stayed on it. */
   private void lookAtPicture() {
     AccessibilityNodeInfo item = current;
@@ -946,6 +956,10 @@ final class Engine {
 
   private void remember(AccessibilityNodeInfo item) {
     holdable = item.isLongClickable();
+    handler.removeCallbacks(lookForHold);
+    if (!holdable) {
+      handler.postDelayed(lookForHold, 80);
+    }
     handler.removeCallbacks(lookAtPicture);
     handler.postDelayed(lookAtPicture, 700);
     inText = item.isEditable();
