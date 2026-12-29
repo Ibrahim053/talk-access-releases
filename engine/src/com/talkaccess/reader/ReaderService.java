@@ -566,7 +566,10 @@ public final class ReaderService extends AccessibilityService {
       return false;
     }
     Intent finder = getPackageManager().getLaunchIntentForPackage("com.samsung.android.app.galaxyfinder");
-    return finder != null && open(finder) || open(new Intent(Intent.ACTION_ALL_APPS));
+    return finder != null && open(finder)
+        || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            && performGlobalAction(GLOBAL_ACTION_ACCESSIBILITY_ALL_APPS)
+        || open(new Intent(Intent.ACTION_ALL_APPS));
   }
 
   /** Games that get the fingers themselves may turn the screen. */

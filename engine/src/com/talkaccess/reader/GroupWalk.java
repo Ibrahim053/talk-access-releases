@@ -41,6 +41,10 @@ final class GroupWalk {
       return true;
     }
     AccessibilityNodeInfo next = Groups.next(item, forward, engine::isItem);
+    if (next == null && Groups.next(item, !forward, engine::isItem) == null) {
+      // The whole screen is one group, so there is nothing to jump over.
+      return false;
+    }
     engine.goOrStop(next);
     if (next != null) {
       int count = Groups.count(next, engine::isItem, MOST);
