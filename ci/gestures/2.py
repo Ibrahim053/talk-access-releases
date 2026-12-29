@@ -559,9 +559,9 @@
     expect("الدوّار", setting, "Actions")
     expect("آخر إجراء", hear(swipe(1, U)), "Copy the text")
     expect("تنفيذه بنقرتين", hear(tap(1, 2)), "Copied")
-    expect("الدوّار", hear(swipe(4, L)), "Scrolling")
-    first = hear(swipe(1, D), 2.5)
-    second = hear(swipe(1, U), 2.5)
+    # Like on the iPhone, pages move with three fingers and not with the rotor.
+    first = hear(swipe(3, U), 2.5)
+    second = hear(swipe(3, D), 2.5)
     print("التمرير:", first, "ثم", second)
     expect("التمرير صفحة", "نعم" if first and second and first != second else "", "نعم")
     # After an action the double tap must open items again.
