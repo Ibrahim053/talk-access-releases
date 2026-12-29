@@ -1555,6 +1555,15 @@ final class Engine {
         true);
   }
 
+  /** Some apps only name the action and forget to say that the item can be pressed. */
+  private static boolean offers(AccessibilityNodeInfo node, boolean isLong) {
+    return (isLong ? node.isLongClickable() : node.isClickable())
+        || node.getActionList().contains(
+            isLong
+                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK
+                : AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+  }
+
   void click(boolean isLong) {
     AccessibilityNodeInfo node = here();
     if (rotor.act(node)) {
@@ -1563,7 +1572,7 @@ final class Engine {
     int action =
         isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
     for (int depth = 0; node != null && depth < 20; depth++) {
-      if ((isLong ? node.isLongClickable() : node.isClickable()) && node.performAction(action)) {
+      if (offers(node, isLong) && node.performAction(action)) {
         return;
       }
       node = node.getParent();

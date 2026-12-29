@@ -145,7 +145,12 @@ final class Timers {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         AlarmManager.OnAlarmListener created = this::ring;
         ringer = created;
-        alarms.setExact(type, end, name, created, main);
+        try {
+          alarms.setExact(type, end, name, created, main);
+        } catch (SecurityException e) {
+          // Without the permission it can come some minutes late.
+          alarms.set(type, end, name, created, main);
+        }
         return;
       }
       String action = context.getPackageName() + ".TIMER_" + name;
