@@ -109,6 +109,7 @@ final class Speaker {
       shut(voice);
     }
     ready = false;
+    usedScript = 0;
     voiceName = settings.voice;
     TextToSpeech[] created = new TextToSpeech[1];
     TextToSpeech.OnInitListener listener =
@@ -166,7 +167,9 @@ final class Speaker {
       waitingId = id;
       return;
     }
-    if (!voiceName.equals(settings.voice)) {
+    // Without the choice of languages, the voice gets its own language back.
+    boolean ownLanguage = usedScript != 0 && !settings.byScript;
+    if (ownLanguage || !voiceName.equals(settings.voice)) {
       waiting = text;
       waitingId = id;
       connectNow();
