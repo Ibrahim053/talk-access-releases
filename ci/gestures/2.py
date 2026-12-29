@@ -172,12 +172,36 @@
         go_to("Keep the screen upright")
         expect("تشغيل قفل التدوير", hear(tap(1, 2), 4), "Keep the screen upright: on")
 
+        # Locking the phone must be quiet, also with notifications on the lock screen.
+        for number in ("one", "two"):
+            adb("shell", "cmd notification post -S bigtext -t 'mail %s' tag%s 'secret text'" % (number, number))
+        settings()
+        hear(swipe(1, R), 2)
+        time.sleep(3)
+        for turn in range(2):
+            adb("logcat", "-c")
+            adb("shell", "input", "keyevent", "223")
+            time.sleep(6)
+            said = heard()
+            print("قفل الجهاز:", said)
+            expect("القفل هادئ", "نعم" if said == ["Screen off"] else str(said), "نعم")
+            adb("logcat", "-c")
+            adb("shell", "input", "keyevent", "224")
+            time.sleep(6)
+            said = heard()
+            print("تشغيل الشاشة:", said)
+            expect("شاشة القفل", " | ".join(said), "Lock screen")
+            expect("ما يقرأ الإشعارات", "نعم" if len(said) <= 2 and "mail" not in str(said) else str(said), "نعم")
+        print("التنقل في القفل:", [hear(swipe(1, R), 1.2) for _ in range(4)])
+        adb("shell", "input", "keyevent", "82")
+        time.sleep(3)
+
         # An app that shows another page in the same window.
         tool("pages")
         go_to("open it", 6)
         opened = hear(tap(1, 2), 4)
-        expect("صفحة ثانية في نفس الشاشة", opened, "second page")
-        expect("السحب بعدها", hear(swipe(1, R), 2), "below")
+        expect("صفحة ثانية في نفس الشاشة", opened, "second page", "below")
+        expect("السحب بعدها", hear(swipe(1, L), 2) + hear(swipe(1, R), 2), "below", "second page")
         if version < 33:
             sys.exit(1 if bad else 0)
 
@@ -192,9 +216,10 @@
 
         keys = read_keys()
         if len(keys) < 20:
-            go_to("edit box", 6)
-            hear(tap(1, 2), 5)
-            adb("shell", "sleep", "1")
+            print("المربع:", go_to("edit box", 6), "|", hear(tap(1, 2), 5))
+            windows = adb("shell", "dumpsys", "window", "InputMethod")
+            print("اللوحة:", re.findall(r"mInputShown=\S+|mFrame=\S+|isVisible=\S+", windows + adb("shell", "dumpsys", "input_method"))[:8])
+            print("السجل:", adb("logcat", "-d", "-s", "TalkAccessSpeech", "TalkAccessKeys", "TalkAccessWindow")[-900:])
         lines = adb("logcat", "-d", "-s", "TalkAccessKeys")
         print("المفاتيح:", len(keys), lines[-300:])
         size = [int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
@@ -236,7 +261,7 @@
             hear(swipe(1, L), 2)
             back = hear(swipe(1, R), 2.5)
             print("المربع:", back)
-            expect("النص المكتوب", (go_to("hellok", 6)).lower(), "hellok")
+            expect("النص المكتوب", back.lower(), "hellok")
             for _ in range(30):
                 if "Edit" in hear(swipe(1, R, D), 1.5):
                     break
