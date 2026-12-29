@@ -267,10 +267,10 @@ final class Rotor {
         moveInText(item, forward);
         break;
       case CONTAINERS:
-        engine.moveToContainer(item, forward);
+        engine.moveOver(item, true, forward);
         break;
       case VERTICAL:
-        engine.moveStraight(item, forward);
+        engine.moveOver(item, false, forward);
         break;
       case SAME:
         int kind = item == null ? Sounds.TEXT : Sounds.of(item);

@@ -464,6 +464,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         """Opens one group of our settings. 0 is the screen with all groups."""
         # Android 5.0 hides a window from the reader when its old task was cleared.
         flags = "0x18000000" if label.endswith(" 21") else "0x10008000"
+        if label.endswith(" 21"):
+            adb("shell", "input", "keyevent", "3")
+            time.sleep(3)
         adb("shell", "am start -W -f %s -n com.talkaccess.reader/.MainActivity --ei section %d" % (flags, number))
         time.sleep(4)
 
