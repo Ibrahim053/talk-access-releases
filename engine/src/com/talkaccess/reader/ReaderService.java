@@ -72,7 +72,7 @@ public final class ReaderService extends AccessibilityService {
   private String spoken = "";
   private Timers timers;
 
-  private static final long TAP_ANSWER_MS = 120;
+  private static final long TAP_ANSWER_MS = 220;
 
   /** A Fingers, or null before Android 13 and while Android itself looks at the fingers. */
   private Object fingers;
@@ -504,29 +504,25 @@ public final class ReaderService extends AccessibilityService {
 
   private final Runnable keepUpright = this::keepUpright;
 
+  /** Whether the alarm ends now. It takes the clock a moment. */
+  private boolean isQuietSoon() {
+    for (int i = 0; i < 10 && Alarm.isRinging(this); i++) {
+      SystemClock.sleep(50);
+    }
+    return !Alarm.isRinging(this);
+  }
+
   private void stopAlarm(Engine used) {
     used.onGesture(
         () -> {
           boolean pressed = Alarm.stop(this, used.notices.alarm());
-          SystemClock.sleep(600);
-          if (pressed && Alarm.isRinging(this)) {
+          boolean stopped = pressed && isQuietSoon();
+          if (pressed && !stopped) {
             // The notification was from an older alarm.
-            pressed = Alarm.stop(this, null);
-            SystemClock.sleep(600);
+            stopped = Alarm.stop(this, null) && isQuietSoon();
           }
-          boolean stopped = pressed && !Alarm.isRinging(this);
           speaker.say(
               getString(stopped ? R.string.alarm_stopped : R.string.alarm_rings), true);
-        });
-  }
-
-  /** Reads the text in the picture of an item, for the engine. */
-  void readName(Rect place, java.util.function.Consumer<String> answer) {
-    main.post(
-        () -> {
-          if (menu != null && !curtain.isOn() && !menu.isShowing()) {
-            menu.readName(place, answer);
-          }
         });
   }
 
