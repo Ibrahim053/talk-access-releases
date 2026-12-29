@@ -297,6 +297,15 @@
             print("التحرير:", edited)
             expect("التحرير في الدوّار", " | ".join(edited), "Paste", "Select all")
 
+            for _ in range(30):
+                if "Text selection" in hear(swipe(1, R, D), 1.5).split(" | "):
+                    break
+            units = [hear(swipe(1, D), 1.5)]
+            picked = [hear(swipe(1, L), 1.5), hear(swipe(1, R), 1.5)]
+            units += [hear(swipe(1, D), 1.5), hear(swipe(1, D), 1.5)]
+            print("نص محدد:", units, picked)
+            expect("تحديد النص", " | ".join(units + picked), "Words", "selected", "unselected", "The whole text is selected")
+
             def pinch(apart):
                 ways = [0.06 + 0.02 * i for i in range(12)]
                 ways = ways if apart else ways[::-1]
@@ -315,9 +324,25 @@
             told = hear(tap(1, 2), 3)
             print("نص بخطوات:", word, "|", told, "|", re.sub(r"\s+", " ", adb("logcat", "-d", "-s", "TalkAccessGesture", "TalkAccessExt", "TalkAccess", "AndroidRuntime")[-500:]))
             parts = [part.strip() for part in told.split("|")]
-            expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and "wordx" not in told and len(parts) <= 2 else told, "نعم")
+            expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and len([part for part in parts if part and "edit box" not in part]) == 1 else told, "نعم")
 
         print("نص بخطوات: المربع", go_to("edit box", 5), "|", [line[-160:] for line in adb("logcat", "-d").split("\n") if "lua" in line.lower()][-6:])
+
+        # The grouped navigation of the iPhone.
+        settings()
+        off = hear(swipe(2, R), 2)
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+        time.sleep(4)
+        go_to("Group navigation", 30)
+        on = hear(tap(1, 2), 3)
+        settings()
+        steps = [hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, R), 2), hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, L), 2), hear(swipe(1, L), 2)]
+        print("التنقل بالمجموعات:", off, "|", on, "|", steps)
+        expect("المجموعات", " | ".join([off, on] + steps), "Group navigation is off", "Group navigation: on", "group,", "Inside the group", "Outside the group")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+        time.sleep(4)
+        go_to("Group navigation", 30)
+        expect("إيقاف المجموعات", hear(tap(1, 2), 3), "Group navigation: off")
 
         # On an Arabic phone the next item lies on the left.
         def way(gesture):
