@@ -633,7 +633,11 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             expect("واسم المفتاح", typed, "lift key")
             expect("السحب بعد اللمس", hear(swipe(1, L), 2) + hear(swipe(1, R), 2), "e")
         tool("form")
-        expect("زر بدون اسم", go_to("no name", 8), "no name")
+        passed = [hear(swipe(1, R), 1.2) for _ in range(5)]
+        print("بدون اسم:", passed)
+        expect("السحب يتجاوز اللي بدون اسم", "نعم" if not any("item" in i for i in passed) else str(passed), "نعم")
+        found = hear([(frame([(0.5, 0.45)], "down"), 0.6), (frame([(0.5, 0.45)], "up"), 0)], 2)
+        expect("واللمس يلقاه", found, "button")
         open_menu()
         go_to("Give the item a name", 18)
         print("مربع الاسم:", hear(tap(1, 2), 4))
@@ -725,7 +729,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         items = [hear(swipe(1, R), 1.5) for _ in range(14)]
         print("واتساب اكسس:", items)
         expect("التنقل في واتساب اكسس", "نعم" if len(set(filter(None, items))) >= 5 else "", "نعم")
-        expect("كل عنصر له اسم", "نعم" if not any("no name" in i for i in items) else "", "نعم")
+        expect("كل عنصر له اسم", "نعم" if not any(i.startswith("item") for i in items) else "", "نعم")
         if any("edit box" in i for i in items):
             go_to("edit box", 20)
             print("المربع:", hear(tap(1, 2), 4))

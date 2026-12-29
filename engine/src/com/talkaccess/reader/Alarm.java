@@ -38,7 +38,7 @@ final class Alarm {
   static boolean stop(AccessibilityService service, Notification notice) {
     if (notice != null && notice.actions != null) {
       for (Notification.Action action : notice.actions) {
-        if (isStop(String.valueOf(action.title))) {
+        if (action.actionIntent != null && isStop(String.valueOf(action.title))) {
           try {
             action.actionIntent.send();
             Log.i("TalkAccessGesture", "alarm: notification");
