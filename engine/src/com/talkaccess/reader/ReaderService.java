@@ -68,6 +68,8 @@ public final class ReaderService extends AccessibilityService {
   private Curtain curtain;
   private Timers timers;
 
+  private static final long TAP_ANSWER_MS = 120;
+
   /** A Fingers, or null before Android 13 and while Android itself looks at the fingers. */
   private Object fingers;
 
@@ -505,14 +507,40 @@ public final class ReaderService extends AccessibilityService {
       } else if (gesture == GESTURE_SWIPE_LEFT && startX > 1 - EDGE) {
         edge = Schemes.EDGE_RIGHT;
       }
+      if (gesture == GESTURE_DOUBLE_TAP_AND_HOLD && engine != null && !PracticeActivity.open
+          && schemes.find(engine.app(), gesture, 0) == null) {
+        Log.i("TalkAccessGesture", String.valueOf(Gesture.LONG_CLICK));
+        engine.hold(
+            () ->
+                main.post(
+                    () -> {
+                      if (canPass()) {
+                        Log.i("TalkAccessGesture", "the app feels the finger");
+                        ((Fingers) fingers).passHold();
+                      }
+                    }));
+        return;
+      }
       onGestureId(gesture, edge);
     }
 
     @Override
     public void onTap(int x, int y) {
-      if (engine != null) {
-        engine.focusAt(x, y);
+      if (engine == null) {
+        return;
       }
+      int before = engine.hovers();
+      if (engine.isTyping(x, y) || !canPass() || !((Fingers) fingers).passTap()) {
+        engine.focusAt(x, y);
+        return;
+      }
+      main.postDelayed(
+          () -> {
+            if (engine != null && engine.hovers() == before) {
+              engine.focusAt(x, y);
+            }
+          },
+          TAP_ANSWER_MS);
     }
 
     @Override
@@ -639,7 +667,7 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public void onOver(int minutes) {
       if (speaker != null) {
-        speaker.play(speaker.windowSound);
+        speaker.play(Sounds.WINDOW);
         speaker.say(getString(R.string.timer_over, minutes), true);
       }
     }
@@ -803,6 +831,9 @@ public final class ReaderService extends AccessibilityService {
     }
     if (action.global == 0) {
       Stopwatch.gesture();
+    }
+    if (action == Gesture.BACK) {
+      speaker.play(Sounds.BACK);
     }
     second.stop();
     Engine used = engine;
@@ -969,6 +1000,7 @@ public final class ReaderService extends AccessibilityService {
         return true;
       case SILENT:
         boolean on = speaker.toggleSilent();
+        speaker.play(on ? Sounds.ON : Sounds.OFF);
         speaker.stop();
         speaker.sayAlways(getString(on ? R.string.resumed : R.string.paused));
         return true;
@@ -992,7 +1024,9 @@ public final class ReaderService extends AccessibilityService {
       speaker.say(getString(R.string.curtain_old), true);
       return;
     }
-    speaker.say(getString(curtain.toggle() ? R.string.curtain_on : R.string.curtain_off), true);
+    boolean on = curtain.toggle();
+    speaker.play(on ? Sounds.ON : Sounds.OFF);
+    speaker.say(getString(on ? R.string.curtain_on : R.string.curtain_off), true);
   }
 
   /** Takes a call that rings, ends one, or else plays and pauses, like the button of a headset. */

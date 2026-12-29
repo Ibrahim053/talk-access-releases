@@ -28,6 +28,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String HINTS = "say_hints";
   static final String CAPITALS = "say_capitals";
   static final String PHONETIC = "say_phonetic";
+  static final String SOUND_LEVEL = "sound_level";
   static final String VIBRATE = "vibrate";
   static final String STATUS = "say_status";
   static final String BY_SCRIPT = "language_by_script";
@@ -80,6 +81,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   volatile int layout;
   volatile boolean vibrate;
+
+  /** 0: medium, 1: quiet, 2: loud. */
+  volatile int soundLevel;
 
   /** Says when the screen turns, and what the charger does. */
   volatile boolean status;
@@ -134,6 +138,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     rotor = text(ROTOR);
     layout = choice(LAYOUT, 2);
     vibrate = isOn(VIBRATE);
+    soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);
     byScript = isOn(BY_SCRIPT);
     direct = new HashSet<>(Arrays.asList(text(DIRECT).split("\n")));

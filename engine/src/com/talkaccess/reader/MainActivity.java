@@ -29,7 +29,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Turns the reader on, and holds its settings. */
+/** Turns the reader on, and holds its settings in groups. */
 public final class MainActivity extends Activity {
 
   private static final int[] MOVEMENTS = {
@@ -42,10 +42,28 @@ public final class MainActivity extends Activity {
     R.string.echo_letters, R.string.echo_words, R.string.echo_both, R.string.echo_nothing
   };
 
+  private static final int[] TIMES = {
+    R.string.time_never, R.string.time_hour, R.string.time_half, R.string.time_hour_always,
+    R.string.time_half_always
+  };
+
+  private static final int[] LEVELS = {
+    R.string.level_medium, R.string.level_quiet, R.string.level_loud
+  };
+
+  /** Which group of settings the screen shows. Without it, the screen shows the groups. */
+  static final String SECTION = "section";
+
+  private static final int[] TITLES = {
+    R.string.group_voice, R.string.group_sounds, R.string.group_gestures, R.string.group_typing,
+    R.string.group_notices, R.string.group_tools, R.string.group_updates, R.string.group_help
+  };
+
   private static final int WRITE = 2;
   private static final int READ = 3;
   private static final int LONGEST_BACKUP = 2_000_000;
 
+  private int section;
   private VoiceTest test;
   private Updater.Listener updates;
   private Settings settings;
@@ -68,29 +86,105 @@ public final class MainActivity extends Activity {
     scroll.addView(content);
     setContentView(scroll);
 
+    section = getIntent().getIntExtra(SECTION, 0);
+    if (section > 0 && section <= TITLES.length) {
+      setTitle(TITLES[section - 1]);
+    }
+    switch (section) {
+      case 1:
+        addVoice();
+        break;
+      case 2:
+        addSounds();
+        break;
+      case 3:
+        addGestures();
+        break;
+      case 4:
+        addTyping();
+        break;
+      case 5:
+        addNotices();
+        break;
+      case 6:
+        addTools();
+        break;
+      case 7:
+        addUpdates();
+        break;
+      case 8:
+        addHelp();
+        break;
+      default:
+        addGroups();
+        break;
+    }
+  }
+
+  /** The first screen: the reader itself, then the groups in the order of their use. */
+  private void addGroups() {
     status = addButton("", this::openAccessibility);
     restricted = addButton(getString(R.string.restricted), this::openDetails);
+    if (Errors.read(this) != null) {
+      addButton(getString(R.string.error_copy), this::copyError);
+    }
+    addGroup(1);
+    addButton(
+        getString(R.string.details), () -> startActivity(new Intent(this, ReadingActivity.class)));
+    for (int i = 2; i <= TITLES.length; i++) {
+      addGroup(i);
+    }
+  }
 
-    Button movement = addButton("", null);
-    movement.setText(getString(R.string.movement, getString(MOVEMENTS[settings.movement])));
-    movement.setOnClickListener(
-        view -> {
-          int next = (settings.movement + 1) % MOVEMENTS.length;
-          settings.stored.edit().putInt(Settings.MOVEMENT, next).apply();
-          movement.setText(getString(R.string.movement, getString(MOVEMENTS[next])));
-        });
+  private void addGroup(int number) {
+    addButton(
+        getString(TITLES[number - 1]),
+        () -> startActivity(new Intent(this, MainActivity.class).putExtra(SECTION, number)));
+  }
 
-    Button layout = addButton("", null);
-    layout.setText(getString(R.string.layout, getString(LAYOUTS[settings.layout])));
-    layout.setOnClickListener(
-        view -> {
-          int next = (settings.layout + 1) % LAYOUTS.length;
-          settings.stored.edit().putInt(Settings.LAYOUT, next).apply();
-          layout.setText(getString(R.string.layout, getString(LAYOUTS[next])));
-        });
+  private void addVoice() {
+    TextView rate = addText(getString(R.string.rate_now, settings.rate));
+    addButton(getString(R.string.rate_up), () -> changeRate(rate, 10));
+    addButton(getString(R.string.rate_down), () -> changeRate(rate, -10));
+    Button voice = addButton("", null);
+    voice.setText(getString(R.string.voice, voiceName()));
+    voice.setOnClickListener(view -> chooseVoice(voice));
+    addButton(getString(R.string.voices_compare), () -> compareVoices(voice));
+    addButton(
+        getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
+    addButton(
+        getString(R.string.words), () -> startActivity(new Intent(this, WordActivity.class)));
+    addSwitch(Settings.BY_SCRIPT, R.string.by_script);
+    addSwitch(Settings.LOWER, R.string.lower_others);
+    addSwitch(Settings.COVER, R.string.cover_stops);
+    addSwitch(Settings.SHAKE, R.string.shake_stops);
+    addButton(
+        getString(R.string.voice_settings),
+        () -> open(new Intent("com.android.settings.TTS_SETTINGS")));
+  }
+
+  private void addSounds() {
+    addSwitch(Settings.SOUNDS, R.string.sounds);
+    addChoice(Settings.SOUND_LEVEL, R.string.sound_level, LEVELS, settings.soundLevel);
+    addSwitch(Settings.VIBRATE, R.string.vibrate);
+    addButton(
+        getString(R.string.sounds_hear),
+        () -> startActivity(new Intent(this, SoundActivity.class)));
+  }
+
+  private void addGestures() {
+    addButton(getString(R.string.guide), this::showGuide);
+    addButton(
+        getString(R.string.practice),
+        () -> startActivity(new Intent(this, PracticeActivity.class)));
     addButton(
         getString(R.string.rotor_choose),
         () -> startActivity(new Intent(this, RotorActivity.class)));
+    addChoice(Settings.LAYOUT, R.string.layout, LAYOUTS, settings.layout);
+    addChoice(Settings.MOVEMENT, R.string.movement, MOVEMENTS, settings.movement);
+    addButton(
+        getString(R.string.gestures_change),
+        () -> startActivity(new Intent(this, GestureActivity.class)));
     if (Build.VERSION.SDK_INT >= 33) {
       Button touch = addButton("", null);
       touch.setText(settings.ownTouch ? R.string.touch_own : R.string.touch_android);
@@ -101,19 +195,25 @@ public final class MainActivity extends Activity {
             touch.setText(own ? R.string.touch_own : R.string.touch_android);
           });
     }
+  }
 
-    TextView rate = addText(getString(R.string.rate_now, settings.rate));
-    addButton(getString(R.string.rate_up), () -> changeRate(rate, 10));
-    addButton(getString(R.string.rate_down), () -> changeRate(rate, -10));
-
-    Button voice = addButton("", null);
-    voice.setText(getString(R.string.voice, voiceName()));
-    voice.setOnClickListener(view -> chooseVoice(voice));
-    addButton(getString(R.string.voices_compare), () -> compareVoices(voice));
+  private void addTyping() {
+    addChoice(Settings.ECHO, R.string.echo, ECHOES, settings.echo);
     addButton(
-        getString(R.string.voice_settings),
-        () -> open(new Intent("com.android.settings.TTS_SETTINGS")));
+        getString(R.string.braille),
+        () -> open(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
+  }
 
+  private void addNotices() {
+    addSwitch(Settings.NOTIFICATIONS, R.string.notices);
+    addChoice(Settings.SAY_TIME, R.string.say_time, TIMES, settings.sayTime);
+    addSwitch(Settings.STATUS, R.string.say_status);
+  }
+
+  private void addTools() {
+    addButton(
+        getString(R.string.extensions),
+        () -> startActivity(new Intent(this, ExtensionsActivity.class)));
     if (!Assistant.isAllowed(this)) {
       microphone =
           addButton(
@@ -126,55 +226,11 @@ public final class MainActivity extends Activity {
           getString(R.string.calls_allow),
           () -> requestPermissions(new String[] {Manifest.permission.ANSWER_PHONE_CALLS}, 4));
     }
-    addButton(
-        getString(R.string.voice2), () -> startActivity(new Intent(this, VoiceActivity.class)));
+  }
 
-    addButton(
-        getString(R.string.extensions),
-        () -> startActivity(new Intent(this, ExtensionsActivity.class)));
-    addButton(
-        getString(R.string.words), () -> startActivity(new Intent(this, WordActivity.class)));
-
-    addButton(
-        getString(R.string.details), () -> startActivity(new Intent(this, ReadingActivity.class)));
-
-    Button sounds = addButton("", null);
-    sounds.setText(settings.sounds ? R.string.sounds_on : R.string.sounds_off);
-    sounds.setOnClickListener(
-        view -> {
-          boolean on = !settings.sounds;
-          settings.stored.edit().putBoolean(Settings.SOUNDS, on).apply();
-          sounds.setText(on ? R.string.sounds_on : R.string.sounds_off);
-        });
-
-    Button echo = addButton("", null);
-    echo.setText(getString(R.string.echo, getString(ECHOES[settings.echo])));
-    echo.setOnClickListener(
-        view -> {
-          int next = (settings.echo + 1) % ECHOES.length;
-          settings.stored.edit().putInt(Settings.ECHO, next).apply();
-          echo.setText(getString(R.string.echo, getString(ECHOES[next])));
-        });
-
-    Button notifications = addButton("", null);
-    notifications.setText(
-        settings.notifications ? R.string.notifications_on : R.string.notifications_off);
-    notifications.setOnClickListener(
-        view -> {
-          boolean on = !settings.notifications;
-          settings.stored.edit().putBoolean(Settings.NOTIFICATIONS, on).apply();
-          notifications.setText(on ? R.string.notifications_on : R.string.notifications_off);
-        });
-
+  private void addUpdates() {
     update = addButton("", this::pressUpdate);
-    Button autoUpdate = addButton("", null);
-    autoUpdate.setText(settings.autoUpdate ? R.string.update_auto_on : R.string.update_auto_off);
-    autoUpdate.setOnClickListener(
-        view -> {
-          boolean on = !settings.autoUpdate;
-          settings.stored.edit().putBoolean(Settings.AUTO_UPDATE, on).apply();
-          autoUpdate.setText(on ? R.string.update_auto_on : R.string.update_auto_off);
-        });
+    addSwitch(Settings.AUTO_UPDATE, R.string.update_auto);
     updates =
         stage -> {
           String text = Updater.get(this).describe();
@@ -182,28 +238,55 @@ public final class MainActivity extends Activity {
           content.announceForAccessibility(text);
         };
     Updater.get(this).listen(updates);
-
-    addButton(
-        getString(R.string.gestures_change),
-        () -> startActivity(new Intent(this, GestureActivity.class)));
     addButton(getString(R.string.backup_write), this::askWhereToWrite);
     addButton(getString(R.string.backup_read), this::askWhatToRead);
-    addButton(getString(R.string.speed), this::showSpeed);
+  }
+
+  private void addHelp() {
     addButton(getString(R.string.guide), this::showGuide);
     addButton(
         getString(R.string.practice),
         () -> startActivity(new Intent(this, PracticeActivity.class)));
-    if (Errors.read(this) != null) {
-      addButton(getString(R.string.error_copy), this::copyError);
-    }
+    addButton(getString(R.string.speed), this::showSpeed);
+  }
+
+  /** A button that turns a setting on or off and says so. */
+  private void addSwitch(String key, int title) {
+    Button button = addButton(getString(title) + ": " + state(key), null);
+    button.setOnClickListener(
+        view -> {
+          settings.stored.edit().putBoolean(key, !settings.isOn(key)).apply();
+          button.setText(getString(title) + ": " + state(key));
+        });
+  }
+
+  private String state(String key) {
+    return getString(settings.isOn(key) ? R.string.on : R.string.off);
+  }
+
+  /** A button that goes on to the next choice. */
+  private void addChoice(String key, int title, int[] choices, int now) {
+    Button button = addButton(getString(title, getString(choices[now])), null);
+    int[] place = {now};
+    button.setOnClickListener(
+        view -> {
+          place[0] = (place[0] + 1) % choices.length;
+          settings.stored.edit().putInt(key, place[0]).apply();
+          button.setText(getString(title, getString(choices[place[0]])));
+        });
   }
 
   @Override
   protected void onResume() {
     super.onResume();
-    update.setText(Updater.get(this).describe());
+    if (update != null) {
+      update.setText(Updater.get(this).describe());
+    }
     if (microphone != null && Assistant.isAllowed(this)) {
       microphone.setVisibility(Button.GONE);
+    }
+    if (status == null) {
+      return;
     }
     status.setText(ReaderService.running ? R.string.status_on : R.string.status_off);
     boolean asked = !ReaderService.running && Build.VERSION.SDK_INT >= 33;
@@ -212,7 +295,9 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
-    Updater.get(this).forget(updates);
+    if (updates != null) {
+      Updater.get(this).forget(updates);
+    }
     if (test != null) {
       test.cancel();
     }
