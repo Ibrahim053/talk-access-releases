@@ -166,14 +166,11 @@ end
 -- Some keyboards take the whole word away for each letter and write it again.
 add("again", function()
   local old = tostring(box.getText())
-  box.setText("")
-  box.setText(old .. "x")
+  box.getText().clear()
+  box.getText().append(old .. "x")
 end)
-add("correct", function() box.setText("words ") end)
-add("remove", function()
-  local old = tostring(box.getText())
-  box.setText(old:sub(1, #old - 1))
-end)
+add("correct", function() box.getText().replace(0, box.length(), "words ") end)
+add("remove", function() box.getText().delete(box.length() - 1, box.length()) end)
 activity.setTitle("burst")
 activity.setContentView(rows)
 L
