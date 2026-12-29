@@ -70,6 +70,9 @@ public final class ReaderService extends AccessibilityService {
   /** A Fingers, or null before Android 13 and while Android itself looks at the fingers. */
   private Object fingers;
 
+  /** The braille keyboard has the fingers now. */
+  private boolean left;
+
   private VoiceTest voiceTest;
   private Motion motion;
   private Assistant assistant;
@@ -140,7 +143,7 @@ public final class ReaderService extends AccessibilityService {
       return;
     }
     settings.reload();
-    useOwnTouch(settings.ownTouch);
+    useOwnTouch(settings.ownTouch && !left);
     if (usedTime != settings.sayTime) {
       usedTime = settings.sayTime;
       timers.planClock();
@@ -271,7 +274,7 @@ public final class ReaderService extends AccessibilityService {
   }
 
   /** Android tells where a swipe began only when somebody asks. Most users do not need it. */
-  private void askForTouches() {
+  private synchronized void askForTouches() {
     AccessibilityServiceInfo info =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? getServiceInfo() : null;
     if (info == null) {
@@ -288,7 +291,7 @@ public final class ReaderService extends AccessibilityService {
   }
 
   /** With a keyboard, its keys go through the reader. Without one, nothing is slowed down. */
-  private void askForKeys() {
+  private synchronized void askForKeys() {
     AccessibilityServiceInfo info = getServiceInfo();
     if (info == null) {
       return;
@@ -345,6 +348,7 @@ public final class ReaderService extends AccessibilityService {
       return;
     }
     // Android asks our own touch first, so it must step aside.
+    current.left = area != null;
     current.useOwnTouch(area == null && current.settings.ownTouch);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       Region used = area == null ? new Region() : area;
@@ -352,11 +356,14 @@ public final class ReaderService extends AccessibilityService {
       current.setGestureDetectionPassthroughRegion(Display.DEFAULT_DISPLAY, used);
       return;
     }
-    AccessibilityServiceInfo info = current.getServiceInfo();
-    if (info != null) {
-      int touch = AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
-      info.flags = area == null ? info.flags | touch : info.flags & ~touch;
-      current.setServiceInfo(info);
+    // The engine also sets these options, on its own thread.
+    synchronized (current) {
+      AccessibilityServiceInfo info = current.getServiceInfo();
+      if (info != null) {
+        int touch = AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        info.flags = area == null ? info.flags | touch : info.flags & ~touch;
+        current.setServiceInfo(info);
+      }
     }
   }
 
@@ -432,7 +439,7 @@ public final class ReaderService extends AccessibilityService {
    * Without this flag Android never ends the moving of the screen with two fingers, and then no
    * finger does anything any more.
    */
-  private void askForPassing(boolean on) {
+  private synchronized void askForPassing(boolean on) {
     AccessibilityServiceInfo info =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? getServiceInfo() : null;
     if (info != null) {
