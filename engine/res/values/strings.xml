@@ -385,6 +385,13 @@
   <string name="keys_double">a double tap types</string>
   <string name="keep_upright">Keep the screen upright</string>
   <string name="cut_done">Cut</string>
+  <string name="third_tap">Three taps are a long press</string>
+  <string name="no_more_apps">No more apps</string>
+  <string name="all_selected">The whole text is selected</string>
+  <string name="none_selected">Nothing is selected any more</string>
+  <string name="alarm_stopped">The alarm is off</string>
+  <string name="alarm_rings">The alarm could not be stopped from here. Its button is on the screen or in the notifications</string>
+  <string name="pictures_of_items">Read the picture of items without a name</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -471,6 +478,10 @@
     <item>Pass the next touch to the app</item>
     <item>Cut</item>
     <item>Paste</item>
+    <item>Copy what was said last</item>
+    <item>Practice the gestures</item>
+    <item>The app before</item>
+    <item>The app after it</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -530,28 +541,29 @@
     <item>Two fingers left</item>
     <item>Two fingers right</item>
     <item>Three fingers four taps</item>
+    <item>Three taps</item>
   </string-array>
   <string-array name="gestures">
     <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones, like on the iPhone</item>
-    <item>One finger right or left: next or previous item. Double tap: activate. Double tap and hold: long press. A button that you hold, such as the one for voice messages, feels your finger until you lift it (Android 13 and newer)</item>
+    <item>One finger right or left: next or previous item. Double tap: activate. Three taps, or double tap and hold: long press. A button that you hold, such as the one for voice messages, feels your finger until you lift it (Android 13 and newer)</item>
     <item>One finger rests on an item and another one taps: activate it (Android 13 and newer)</item>
-    <item>Turn two fingers like a dial (Android 13 and newer), or four fingers left or right: the setting of the rotor. One finger up or down: use it</item>
+    <item>Turn two fingers like a dial (Android 13 and newer; before it four fingers left or right): the setting of the rotor. One finger up or down: use it</item>
     <item>When an item has actions: one finger up or down chooses one, and a double tap does it. On a slider: up for more, down for less</item>
     <item>Two fingers one tap: pause the speech, and again to go on</item>
-    <item>Two fingers two taps: answer or end a call, or play and pause</item>
+    <item>Two fingers two taps: stop an alarm that rings, answer or end a call, or play and pause. While the keyboard is open: say your text, and again to end it</item>
     <item>Two fingers three taps: items on the screen and search. Four taps: the settings</item>
     <item>Two fingers two taps and hold: give the item a name</item>
     <item>Two fingers up: read from the top. Down: read from here. Rub quickly to and fro: back</item>
     <item>Three fingers up, down, left or right: scroll one page</item>
-    <item>Three fingers one tap: where the item is. Two taps: speech off or on. Three taps: copy. Four taps: the screen curtain (Android 13 and newer)</item>
-    <item>Four fingers one tap at the top: first item. At the bottom: last item. Two taps: the braille keyboard. Three taps: time and battery</item>
-    <item>Four fingers up: home. Down: notifications</item>
+    <item>Three fingers one tap: where the item is. Two taps: speech off or on. Three taps: the screen curtain. Four taps: copy what was said last (Android 13 and newer)</item>
+    <item>Four fingers one tap at the top: first item. At the bottom: last item. Two taps: practice the gestures. Three taps: read the text in the picture of the screen</item>
+    <item>Four fingers right or left: the app before or after this one (Android 13 and newer). Down: the voice assistant</item>
     <item>From the bottom edge up until it buzzes: home. Further, until the second buzz: recent apps</item>
-    <item>From the top edge down: notifications. Further: quick settings</item>
+    <item>From the top edge down: quick settings. Further: notifications. Three fingers down on the bar with the time: notifications. Up: quick settings</item>
     <item>Down then right: the menu with everything. Down then left: the voice assistant. Up then left: the extensions</item>
     <item>Right then left: back. Left then right: recent apps. Left then up: notifications</item>
     <item>Right then up: read from here. Right then down: next setting of the rotor. Up then right: long press</item>
-    <item>In a text box, three fingers one tap and hold: paste. Two taps and hold: cut. All of it is also in the rotor under Edit. Two fingers three taps and hold: add the item to the last copied text. Three fingers three taps and hold: the clipboard</item>
+    <item>In a text box, copy, cut, paste and select are in the rotor under Edit. Move two fingers apart: select the whole text. Together: select nothing. Also three fingers one tap and hold: paste. Two taps and hold: cut. Two fingers three taps and hold: add the item to the last copied text. Three fingers three taps and hold: the clipboard</item>
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
     <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>

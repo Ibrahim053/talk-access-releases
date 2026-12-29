@@ -31,6 +31,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String KEYS = "key_mode";
   static final int KEYS_LIFT = 0;
   static final int KEYS_DOUBLE = 1;
+  static final String PICTURES = "pictures_of_items";
+  static final String THIRD_TAP = "third_tap";
   static final String UPRIGHT = "keep_upright";
   static final String SOUND_LEVEL = "sound_level";
   static final String VIBRATE = "vibrate";
@@ -90,6 +92,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile int keys;
 
   volatile boolean upright;
+  volatile boolean thirdTap;
+  volatile boolean pictures;
 
   /** 0: medium, 1: quiet, 2: loud. */
   volatile int soundLevel;
@@ -149,6 +153,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     vibrate = isOn(VIBRATE);
     keys = choice(KEYS, 2);
     upright = isOn(UPRIGHT);
+    thirdTap = isOn(THIRD_TAP);
+    pictures = isOn(PICTURES);
     soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);
     byScript = isOn(BY_SCRIPT);

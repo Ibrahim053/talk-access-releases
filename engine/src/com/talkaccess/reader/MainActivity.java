@@ -189,6 +189,7 @@ public final class MainActivity extends Activity {
         getString(R.string.gestures_change),
         () -> startActivity(new Intent(this, GestureActivity.class)));
     if (Build.VERSION.SDK_INT >= 33) {
+      addSwitch(Settings.THIRD_TAP, R.string.third_tap);
       Button touch = addButton("", null);
       touch.setText(settings.ownTouch ? R.string.touch_own : R.string.touch_android);
       touch.setOnClickListener(
