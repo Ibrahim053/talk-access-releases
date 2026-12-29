@@ -42,6 +42,7 @@ final class Engine {
   private static final long SCROLL_END_MS = 120;
   private static final long REVEAL_MS = 250;
   private static final long STILL_MS = 50;
+  private static final long PRESS_ANSWER_MS = 2000;
   private static final long NEW_WINDOW_MS = 250;
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
@@ -176,6 +177,8 @@ final class Engine {
   }
 
   private volatile int hovers;
+  private String currentName = "";
+  private volatile long clickedAt;
 
   void focusAt(int x, int y) {
     onGesture(
@@ -538,6 +541,11 @@ final class Engine {
     }
   }
 
+  private static int soundOf(String window) {
+    return window.contains("Dialog") ? Sounds.DIALOG
+        : window.contains("Popup") || window.contains("Menu") ? Sounds.POPUP : Sounds.WINDOW;
+  }
+
   private void onWindow(AccessibilityEvent event) {
     if (isBehind(event.getWindowId())) {
       return;
@@ -560,7 +568,7 @@ final class Engine {
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
-      speaker.play(Sounds.WINDOW);
+      speaker.play(soundOf(String.valueOf(event.getClassName())));
       speaker.say(title, true);
     }
     waits = 0;
@@ -657,6 +665,16 @@ final class Engine {
       return;
     }
     String state = Nodes.state(service, current);
+    String name = Nodes.name(current);
+    if (!name.equals(currentName)) {
+      currentName = name;
+      if (SystemClock.uptimeMillis() - clickedAt < PRESS_ANSWER_MS && !name.isEmpty()) {
+        // Many buttons answer with another text on them.
+        currentState = state;
+        speaker.say(describe(current), true);
+        return;
+      }
+    }
     if (!state.equals(currentState)) {
       currentState = state;
       speaker.say(state, true);
@@ -879,8 +897,9 @@ final class Engine {
     current = item;
     currentChanges = changes;
     currentState = Nodes.state(service, item);
+    currentName = Nodes.name(item);
     own[recentCount % own.length] = item;
-    recent[recentCount++ % recent.length] = Nodes.name(item);
+    recent[recentCount++ % recent.length] = currentName;
     item.getBoundsInScreen(currentPlace);
     currentWindow = item.getWindowId();
     lastItems.remove(currentWindow);
@@ -892,16 +911,10 @@ final class Engine {
     rotor.onNewItem();
   }
 
-  /** What can be used sounds different from a text. */
-  private static int soundOf(AccessibilityNodeInfo item) {
-    return item.isClickable() || item.isEditable() || item.isCheckable()
-        ? Sounds.CONTROL : Sounds.FOCUS;
-  }
-
   private boolean focus(AccessibilityNodeInfo item, boolean now) {
     // The text comes first. Android needs a moment to move its frame.
     speaker.say(describe(item) + tables.place(item), now);
-    speaker.play(soundOf(item));
+    speaker.play(Nodes.sound(item));
     show(item);
     return true;
   }
@@ -945,7 +958,7 @@ final class Engine {
         if (found != null && !found.equals(from)) {
           movedAt = SystemClock.uptimeMillis();
           speaker.say(describe(found) + tables.place(found), true);
-          speaker.play(soundOf(found));
+          speaker.play(Nodes.sound(found));
           remember(found);
           return;
         }
@@ -977,7 +990,7 @@ final class Engine {
         inside == null && Nodes.name(cell).isEmpty()
             ? service.getString(R.string.empty) : describe(item);
     speaker.say(text + tables.place(item), true);
-    speaker.play(soundOf(item));
+    speaker.play(Nodes.sound(item));
     show(item);
   }
 
@@ -1681,6 +1694,7 @@ final class Engine {
         isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
     for (int depth = 0; node != null && depth < 20; depth++) {
       if (offers(node, isLong) && node.performAction(action)) {
+        clickedAt = SystemClock.uptimeMillis();
         if (isLong) {
           speaker.play(Sounds.HOLD);
         }
