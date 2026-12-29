@@ -184,6 +184,7 @@ public final class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
       addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     }
+    addSwitch(Settings.GROUPED, R.string.grouped);
     addChoice(Settings.MOVEMENT, R.string.movement, MOVEMENTS, settings.movement);
     addButton(
         getString(R.string.gestures_change),

@@ -32,6 +32,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final int KEYS_LIFT = 0;
   static final int KEYS_DOUBLE = 1;
   static final String SKIP_NAMELESS = "skip_nameless";
+  static final String GROUPED = "grouped";
   static final String THIRD_TAP = "third_tap";
   static final String UPRIGHT = "keep_upright";
   static final String SOUND_LEVEL = "sound_level";
@@ -93,6 +94,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   volatile boolean upright;
   volatile boolean thirdTap;
+  volatile boolean grouped;
   volatile boolean skipNameless;
 
   /** 0: medium, 1: quiet, 2: loud. */
@@ -156,6 +158,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     keys = choice(KEYS, 2);
     upright = isOn(UPRIGHT);
     thirdTap = isOn(THIRD_TAP);
+    grouped = isOn(GROUPED);
     skipNameless = isOn(SKIP_NAMELESS);
     soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);

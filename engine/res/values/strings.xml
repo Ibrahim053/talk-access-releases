@@ -392,6 +392,12 @@
   <string name="alarm_stopped">The alarm is off</string>
   <string name="alarm_rings">The alarm could not be stopped from here. Its button is on the screen or in the notifications</string>
   <string name="skip_nameless">Leave out items without a name</string>
+  <string name="rotor_select">Text selection</string>
+  <string name="grouped">Group navigation</string>
+  <string name="group_items">group, %1$d items</string>
+  <string name="group_in">Inside the group</string>
+  <string name="group_out">Outside the group</string>
+  <string name="group_off">Group navigation is off. It is in the settings of the gestures</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -482,6 +488,8 @@
     <item>Practice the gestures</item>
     <item>The app before</item>
     <item>The app after it</item>
+    <item>Go into the group</item>
+    <item>Go out of the group</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -567,6 +575,7 @@
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
     <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>
+    <item>Text selection in the rotor of a text box: up or down chooses characters, words, lines or all. Then left or right selects. Group navigation in the settings: a swipe goes from group to group, two fingers to the right go into a group, and to the left out of it</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>
