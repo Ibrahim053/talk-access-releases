@@ -392,7 +392,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -739,7 +739,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.ReadingActivity")
             time.sleep(4)
         else:
-            expect("رقم الصف", row, "5 of 10")
+            expect("رقم الصف", row, "5 of 13")
         expect("وش يقدر يسوي", row, "double tap to press")
         if "several" in sys.argv:
             # An earlier check has turned the rotor.
@@ -754,6 +754,91 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         press_row("Number of the row")
         press_row("What you can")
         expect("رجعت مثل ما كانت", go_to("Say capital"), "Say capital before a capital letter: on")
+        sys.exit(1 if bad else 0)
+    if "last" in sys.argv:
+        def screen_of(name):
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/." + name)
+            time.sleep(4)
+
+        def settings():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+        screen_of("PracticeActivity")
+        expect("التدريب", hear(tap(3, 3), 2.5), "Three fingers triple tap: Screen curtain")
+        expect("التدريب ما ينفذ", hear(swipe(1, D, R), 2.5), "Down then right: Talk Access menu")
+        expect("الخروج من التدريب", hear(swipe(1, R, L), 3), "Right then left: Back")
+        settings()
+        expect("بعد التدريب", hear(swipe(1, D, R), 2.5), "Talk Access menu")
+        adb("shell", "input", "keyevent", "4")
+
+        adb("logcat", "-c")
+        adb("shell", "dumpsys", "battery", "unplug")
+        time.sleep(4)
+        adb("shell", "dumpsys", "battery", "set", "ac", "1")
+        time.sleep(4)
+        said = " | ".join(heard())
+        adb("shell", "dumpsys", "battery", "reset")
+        expect("الشاحن", said, "harging")
+        print("الشاحن:", said[:200])
+
+        # Arabic and English in one text. The log cannot tell the language, so this only looks
+        # whether both still speak.
+        screen_of("ReadingActivity")
+        go_to("Arabic and English texts")
+        expect("خيار اللغتين", hear(tap(1, 2), 2), ": on")
+        settings()
+        expect("النطق باللغتين", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "a", "e")
+        screen_of("ReadingActivity")
+        go_to("Arabic and English texts")
+        hear(tap(1, 2), 2)
+
+        if version >= 33:
+            settings()
+            first = [(0.5, 0.35)]
+            steps = [(frame(first, "down"), 0.6), (frame([(0.5, 0.36)], "move"), 0.3)]
+
+            def second_finger(state):
+                data = event(EV_ABS, SLOT, 1)
+                if state == "down":
+                    track[0] += 1
+                    data += event(EV_ABS, TRACK, track[0]) + event(EV_ABS, X, int(0.8 * MAX))
+                    data += event(EV_ABS, Y, int(0.7 * MAX)) + event(EV_ABS, PRESSURE, 0x400)
+                else:
+                    data += event(EV_ABS, TRACK, -1)
+                return data + event(EV_SYN, 0, 0)
+
+            steps += [(second_finger("down"), 0.05), (second_finger("up"), 0.5)]
+            steps += [(frame([(0.5, 0.36)], "up"), 0)]
+            adb("logcat", "-c")
+            draw(steps)
+            time.sleep(2)
+            expect("نقرة بالإصبع الثانية", adb("logcat", "-d", "-s", "TalkAccessGesture"), "split tap")
+
+            settings()
+            hear(swipe(1, R))
+            open_menu()
+            go_to("Direct touch for this app")
+            expect("اللمس المباشر", hear(tap(1, 2), 3), "The app gets your fingers now")
+            adb("logcat", "-c")
+            draw(swipe(1, U))
+            time.sleep(2)
+            log = adb("logcat", "-d", "-s", "TalkAccessGesture").replace("beginning", "")
+            expect("السحبة راحت للتطبيق", "نعم" if "ROTOR" not in log else log, "نعم")
+            adb("logcat", "-c")
+            draw(from_bottom(0.25))
+            time.sleep(3)
+            expect("الطلوع من اللمس المباشر", adb("logcat", "-d", "-s", "TalkAccessGesture"), "HOME")
+            hear(swipe(1, R))
+            expect("القارئ برا التطبيق", hear(swipe(1, R), 2) + hear(swipe(1, L), 2), "a", "e", "i", "o")
+            adb("shell", "am start -W -n com.talkaccess.reader/.MainActivity")
+            time.sleep(3)
+            open_menu()
+            go_to("End direct touch in all apps")
+            expect("إيقاف اللمس المباشر", hear(tap(1, 2), 3), "Direct touch has ended")
+            settings()
+            expect("بعد اللمس المباشر", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "a", "e", "i")
         sys.exit(1 if bad else 0)
     if "braille" in sys.argv:
         PLACES = [(0.85, 0.3), (0.85, 0.5), (0.85, 0.7), (0.15, 0.3), (0.15, 0.5), (0.15, 0.7)]
@@ -774,6 +859,10 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         if "six fingers" not in opened:
             go_to("edit box", 6)
             opened += hear(tap(1, 2), 4)
+        if "Keyboard hidden" in opened:
+            # Seen once on Android 14: the search box lost the keyboard while it opened.
+            opened = hear(tap(1, 2), 4)
+            print("فتح ثاني:", opened)
         expect("فتح لوحة برايل", opened, "Hold the screen with six fingers")
         expect("تعرف مكان الأصابع", hear(dots("123456", 1.8), 2), "Ready. The screen looks away")
         written = [hear(dots(d), 1.5) for d in ("125", "24")]
