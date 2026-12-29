@@ -82,6 +82,7 @@
   <string name="act_long">ضغطة طويلة</string>
   <string name="act_copy_text">نسخ النص</string>
   <string name="place">من %1$d إلى %2$d من أصل %3$d</string>
+  <string name="lock_screen">شاشة القفل</string>
   <string name="screen_off">انطفت الشاشة</string>
   <string name="echo">نطق الكتابة: %1$s</string>
   <string name="echo_letters">الحروف</string>
