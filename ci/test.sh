@@ -160,8 +160,8 @@ feel.onTouch = function(view, event)
   local action = event.getAction()
   if action == 0 then
     view.announceForAccessibility("finger down")
-  elseif action == 1 then
-    view.announceForAccessibility("finger up")
+  elseif action ~= 2 then
+    view.announceForAccessibility("finger up " .. action)
   end
   return true
 end
@@ -169,8 +169,8 @@ local key = TextView(activity)
 key.setText("lift key")
 key.setHeight(half)
 key.onHover = function(view, event)
-  if event.getAction() == 10 then
-    view.announceForAccessibility("typed")
+  if event.getAction() ~= 7 then
+    view.announceForAccessibility(event.getAction() == 10 and "typed" or "found")
   end
   return false
 end

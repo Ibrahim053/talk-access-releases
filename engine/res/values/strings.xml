@@ -360,18 +360,32 @@
   <string name="notices">Notifications are spoken</string>
   <string name="update_auto">Look for updates every day</string>
   <string-array name="sound_names">
-    <item>Moving to a text</item>
-    <item>Moving to a button or a box</item>
+    <item>A text</item>
+    <item>A row that you can press</item>
+    <item>A button</item>
+    <item>A checkbox</item>
+    <item>A switch</item>
+    <item>A radio button</item>
+    <item>An edit box</item>
+    <item>A slider</item>
+    <item>A dropdown list</item>
+    <item>A tab</item>
+    <item>A link</item>
+    <item>A picture</item>
+    <item>A heading</item>
     <item>Press</item>
     <item>Long press</item>
     <item>Nothing more in this direction</item>
     <item>The page moves</item>
     <item>A new screen</item>
+    <item>A dialog</item>
+    <item>A small menu</item>
     <item>The rotor turns</item>
     <item>Done</item>
     <item>Back</item>
     <item>Turned on</item>
     <item>Turned off</item>
+    <item>The time and the timer</item>
   </string-array>
   <string-array name="action_names">
     <item>Next item</item>
