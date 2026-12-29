@@ -5,6 +5,9 @@ package com.talkaccess.reader;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /** The choices of the user, kept in memory so that reading one costs nothing. */
 final class Settings implements SharedPreferences.OnSharedPreferenceChangeListener {
@@ -25,6 +28,13 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String HINTS = "say_hints";
   static final String CAPITALS = "say_capitals";
   static final String PHONETIC = "say_phonetic";
+  static final String VIBRATE = "vibrate";
+  static final String STATUS = "say_status";
+  static final String BY_SCRIPT = "language_by_script";
+
+  /** The apps that get the fingers as they are, one name on each line. */
+  static final String DIRECT = "direct_touch";
+
   static final String ROTOR = "rotor";
   static final String LAYOUT = "layout";
   static final String OWN_TOUCH = "own_touch";
@@ -69,6 +79,13 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile String rotor;
 
   volatile int layout;
+  volatile boolean vibrate;
+
+  /** Says when the screen turns, and what the charger does. */
+  volatile boolean status;
+
+  volatile boolean byScript;
+  private volatile Set<String> direct = new HashSet<>();
 
   /** Our own understanding of the fingers, from Android 13 on. */
   volatile boolean ownTouch;
@@ -116,6 +133,10 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     lowerOthers = isOn(LOWER);
     rotor = text(ROTOR);
     layout = choice(LAYOUT, 2);
+    vibrate = isOn(VIBRATE);
+    status = isOn(STATUS);
+    byScript = isOn(BY_SCRIPT);
+    direct = new HashSet<>(Arrays.asList(text(DIRECT).split("\n")));
     ownTouch = isOn(OWN_TOUCH);
     voiceAuto = isOn(VOICE_AUTO);
     coverStops = isOn(COVER);
@@ -136,6 +157,41 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     }
   }
 
+  boolean isDirect(String app) {
+    return !app.isEmpty() && direct.contains(app);
+  }
+
+  boolean hasDirect() {
+    for (String app : direct) {
+      if (!app.isEmpty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void endDirect() {
+    direct = new HashSet<>();
+    stored.edit().remove(DIRECT).apply();
+  }
+
+  /** Returns whether the app gets the fingers now. */
+  boolean toggleDirect(String app) {
+    Set<String> apps = new HashSet<>(direct);
+    boolean on = !apps.remove(app);
+    if (on) {
+      apps.add(app);
+    }
+    apps.remove("");
+    direct = apps;
+    StringBuilder names = new StringBuilder();
+    for (String name : apps) {
+      names.append(names.length() > 0 ? "\n" : "").append(name);
+    }
+    stored.edit().putString(DIRECT, names.toString()).apply();
+    return on;
+  }
+
   private String text(String key) {
     try {
       return stored.getString(key, "");
@@ -152,7 +208,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   /** For the details of the speech. */
   boolean isOn(String key) {
     boolean usual =
-        !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE);
+        !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE)
+            && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT);
     try {
       return stored.getBoolean(key, usual);
     } catch (ClassCastException e) {

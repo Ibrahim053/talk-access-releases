@@ -70,6 +70,9 @@ final class Engine {
   private String lastNotification = "";
   private long notifiedAt;
   private volatile String app = "";
+
+  /** The app whose window came to the front last. A game may have no items at all. */
+  private volatile String front = "";
   private final SecondVoice second;
   private final Tables tables;
 
@@ -508,6 +511,16 @@ final class Engine {
     if (isBehind(event.getWindowId())) {
       return;
     }
+    String name = String.valueOf(event.getPackageName());
+    boolean own = name.equals(service.getPackageName());
+    if (event.getWindowId() != typingWindow
+        && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
+      // Our own menu lies over the app and does not count.
+      front = name;
+    }
+    if (!own) {
+      Words.get(service).pause(false);
+    }
     String title = isPictureOfApp(event) ? "" : join(event);
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
@@ -813,6 +826,10 @@ final class Engine {
   /** The app in which the reader is. */
   String app() {
     return app;
+  }
+
+  String front() {
+    return front;
   }
 
   private void remember(AccessibilityNodeInfo item) {
