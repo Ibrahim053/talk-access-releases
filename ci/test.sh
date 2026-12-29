@@ -9,6 +9,8 @@ if [ "$API" = 0 ]; then
 fi
 PKG=com.talkaccess.reader
 SERVICE="$PKG/$PKG.ReaderService"
+# الفحص في جزأين، لأن الملف كبير على الرفع
+cat ci/gestures/1.py ci/gestures/2.py > ci/gestures.py
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
@@ -145,7 +147,38 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger
+  cat > ext/tools/finger/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local half = math.floor(activity.getResources().getDisplayMetrics().heightPixels * 0.42)
+local feel = TextView(activity)
+feel.setText("feel me")
+feel.setHeight(half)
+feel.onTouch = function(view, event)
+  local action = event.getAction()
+  if action == 0 then
+    view.announceForAccessibility("finger down")
+  elseif action == 1 then
+    view.announceForAccessibility("finger up")
+  end
+  return true
+end
+local key = TextView(activity)
+key.setText("lift key")
+key.setHeight(half)
+key.onHover = function(view, event)
+  if event.getAction() == 10 then
+    view.announceForAccessibility("typed")
+  end
+  return false
+end
+rows.addView(feel)
+rows.addView(key)
+activity.setTitle("finger")
+activity.setContentView(rows)
+L
   cat > ext/tools/form/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -183,6 +216,16 @@ L
   [ -n "$owner" ] || echo "ما انعرف رقم التطبيق"
   adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; chcon -R \$(ls -Zd $home | tr ' ' '\n' | grep -m1 :object_r:) $home/files"
   adb shell "ls -lR $home/files/extensions" | head -20
+}
+
+# آخر نسخة تجريبية من تطبيق واتساب اكسس حق المستخدم، من صفحته العامة
+put_whatsapp() {
+  local url
+  url=$(curl -sfL "https://api.github.com/repos/Ibrahim053/whatsapp-access-releases/releases?per_page=100" \
+    | jq -r '[.[] | select(.tag_name | startswith("beta-"))] | sort_by(.published_at) | reverse
+      | [.[].assets[] | select(.name | endswith(".apk")) | .browser_download_url][0] // empty')
+  [ -n "$url" ] && curl -sfL -o whatsapp.apk "$url" && adb install -g whatsapp.apk > whatsapp.txt 2>&1 \
+    || { echo "معلومة: واتساب اكسس ما تثبت: $url $(tail -c 200 whatsapp.txt 2> /dev/null)"; return 1; }
 }
 
 test_on() {
@@ -246,6 +289,10 @@ test_on() {
     if [ "$api" -ge 30 ]; then
       timeout 900 python3 -I ci/gestures.py "أندرويد $api" web $several || BAD=1
       check "أندرويد $api: صفحات الإنترنت"
+    fi
+    if [ "$api" -ge 31 ] && put_whatsapp; then
+      timeout 600 python3 -I ci/gestures.py "أندرويد $api" whatsapp $several || BAD=1
+      check "أندرويد $api: واتساب اكسس"
     fi
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" translate $several || BAD=1
     check "أندرويد $api: الترجمة"
