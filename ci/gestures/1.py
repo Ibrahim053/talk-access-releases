@@ -462,7 +462,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
 
     def group(number):
         """Opens one group of our settings. 0 is the screen with all groups."""
-        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/.MainActivity --ei section %d" % number)
+        # Android 5.0 hides a window from the reader when its old task was cleared.
+        flags = "0x18000000" if label.endswith(" 21") else "0x10008000"
+        adb("shell", "am start -W -f %s -n com.talkaccess.reader/.MainActivity --ei section %d" % (flags, number))
         time.sleep(4)
 
     if "update" in sys.argv:
@@ -593,9 +595,13 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             held += [(frame(place, "down"), 1.5), (frame(place, "up"), 0)]
             felt = hear(held, 3)
             expect("التطبيق يحس بالإصبع", felt, "finger down")
+            touch = adb("logcat", "-d", "-s", "TalkAccessTouch", "TalkAccessGesture")
+            print("الإصبع:", felt, re.findall(r"TalkAccess\w+: (.*)", touch))
             expect("والإصبع ارتفعت", felt, "finger up")
             key = [(0.5, 0.7)]
             typed = hear([(frame(key, "down"), 0.05), (frame(key, "up"), 0)], 2)
+            touch = adb("logcat", "-d", "-s", "TalkAccessTouch", "TalkAccessGesture")
+            print("المفتاح:", typed, re.findall(r"TalkAccess\w+: (.*)", touch))
             expect("النقر على مفتاح داخل التطبيق", typed, "typed")
             expect("واسم المفتاح", typed, "lift key")
             expect("السحب بعد اللمس", hear(swipe(1, L), 2) + hear(swipe(1, R), 2), "e")
