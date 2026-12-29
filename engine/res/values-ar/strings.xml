@@ -359,6 +359,24 @@
   <string name="sounds_hear">اسمع المؤثرات ومعناها</string>
   <string name="notices">نطق الإشعارات</string>
   <string name="update_auto">البحث عن تحديث كل يوم</string>
+  <string name="rotor_voices">الأصوات</string>
+  <string name="rotor_containers">الحاويات</string>
+  <string name="rotor_h1">عناوين المستوى 1</string>
+  <string name="rotor_h2">عناوين المستوى 2</string>
+  <string name="rotor_h3">عناوين المستوى 3</string>
+  <string name="rotor_h4">عناوين المستوى 4</string>
+  <string name="rotor_h5">عناوين المستوى 5</string>
+  <string name="rotor_h6">عناوين المستوى 6</string>
+  <string name="rotor_same">نفس نوع العنصر</string>
+  <string name="rotor_vertical">التنقل العمودي</string>
+  <string name="rotor_texts">النص العادي</string>
+  <string name="rotor_visited">الروابط اللي فتحتها</string>
+  <string name="rotor_unvisited">الروابط اللي ما فتحتها</string>
+  <string name="rotor_buttons">الأزرار</string>
+  <string name="rotor_switches">مفاتيح التشغيل وخانات الاختيار</string>
+  <string name="rotor_articles">المقالات</string>
+  <string name="rotor_marks">علامات الترقيم</string>
+  <string name="rotor_direct">اللمس المباشر</string>
   <string-array name="sound_names">
     <item>نص</item>
     <item>سطر ينضغط</item>
@@ -386,6 +404,14 @@
     <item>تشغيل</item>
     <item>إيقاف</item>
     <item>الوقت والمؤقت</item>
+    <item>مربع كلمة السر</item>
+    <item>شريط تقدم أو تحميل</item>
+    <item>إشعار</item>
+    <item>نسخ</item>
+    <item>حذف حرف</item>
+    <item>ما ضبط</item>
+    <item>الشاشة انطفت</item>
+    <item>الشاشة اشتغلت</item>
   </string-array>
   <string-array name="action_names">
     <item>العنصر التالي</item>

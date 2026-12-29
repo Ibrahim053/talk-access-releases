@@ -250,6 +250,17 @@ test_on() {
   sleep 12
   check "أندرويد $api: التشغيل"
   steady
+  # "[جزء form more]" في رسالة الرفع: هذي الأجزاء بس، لفحص سريع
+  local part parts
+  parts=$(git log -1 --format=%B | grep -o "\[جزء [a-z ]*\]" | tr -dc 'a-z ')
+  if [ -n "$parts" ]; then
+    put_extensions
+    for part in $parts; do
+      timeout 1500 python3 -I ci/gestures.py "أندرويد $api" $part $several || BAD=1
+    done
+    check "أندرويد $api: $parts"
+    return
+  fi
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" walk $several || BAD=1
   check "أندرويد $api: المشي"
   timeout 900 python3 -I ci/gestures.py "أندرويد $api" engine $several || BAD=1
