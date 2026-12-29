@@ -144,6 +144,92 @@
             settings()
             expect("بعد اللمس المباشر", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "a", "e", "i")
         sys.exit(1 if bad else 0)
+    if "iphone" in sys.argv:
+        def settings():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+            time.sleep(4)
+
+        # The grouped navigation of the iPhone.
+        settings()
+        off = hear(swipe(2, R), 2)
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+        time.sleep(4)
+        go_to("Group navigation", 30)
+        on = hear(tap(1, 2), 3)
+        settings()
+        steps = [hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, R), 2), hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, L), 2), hear(swipe(1, L), 2)]
+        print("التنقل بالمجموعات:", off, "|", on, "|", steps)
+        expect("المجموعات", " | ".join([off, on] + steps), "Group navigation is off", "Group navigation: on", "group,", "Inside the group", "Outside the group")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+        time.sleep(4)
+        go_to("Group navigation", 30)
+        expect("إيقاف المجموعات", hear(tap(1, 2), 3), "Group navigation: off")
+
+        # What the reader says is also written on the screen, and the frame can be larger.
+        def gestures_screen():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+            time.sleep(4)
+
+        def overlays():
+            return adb("shell", "dumpsys", "window", "windows").count("ty=ACCESSIBILITY_OVERLAY")
+
+        gestures_screen()
+        before = overlays()
+        go_to("Show what the reader says", 30)
+        turned = hear(tap(1, 2), 3)
+        after = overlays()
+        go_to("Large frame", 4)
+        framed = hear(tap(1, 2), 3)
+        moved = hear(swipe(1, R), 2)
+        print("المكتوب على الشاشة:", before, after, turned, "|", framed, "|", moved)
+        expect("كلام القارئ مكتوب", turned + (" shown" if after > before else ""), "on", "shown")
+        expect("الإطار الكبير", framed, "Large frame around the item: on")
+        expect("التنقل مع المكتوب", moved, "e")
+        go_to("Show what the reader says", 40)
+        hear(tap(1, 2), 3)
+        expect("إخفاء المكتوب", "نعم" if overlays() == before else str(overlays()), "نعم")
+
+        # Some settings can belong to one app alone.
+        settings()
+        open_menu()
+        go_to("Settings only for this app", 40)
+        own = hear(tap(1, 2), 4)
+        hear(swipe(1, R), 2)
+        for _ in range(30):
+            if "Speech speed" in hear(swipe(1, R, D), 1.5).split(" | "):
+                break
+        speeds = [hear(swipe(1, U), 1.5), hear(swipe(1, U), 1.5)]
+        gestures_screen()
+        for _ in range(30):
+            if "Speech speed" in hear(swipe(1, R, D), 1.5).split(" | "):
+                break
+        speeds += [hear(swipe(1, U), 1.5), hear(swipe(1, D), 1.5)]
+        settings()
+        hear(swipe(1, R), 2)
+        speeds += [hear(swipe(1, D), 1.5)]
+        open_menu()
+        go_to("End the settings only", 40)
+        ended = hear(tap(1, 2), 4)
+        print("إعدادات التطبيق:", own, "|", speeds, "|", ended)
+        expect("سرعة خاصة لتطبيق", "نعم" if ["".join(c for c in s if c.isdigit()) for s in speeds] == ["110", "120", "110", "100", "110"] else str(speeds), "نعم")
+        expect("إلغاء الخاصة", ended, "same settings")
+
+        # Misspelled words, and the search of the home screen.
+        tool("spell")
+        go_to("edit box", 5)
+        for _ in range(30):
+            if "Misspelled words" in hear(swipe(1, R, D), 1.5).split(" | "):
+                break
+        words = [hear(swipe(1, D), 4), hear(swipe(1, D), 4)]
+        print("الكلمات الغلط:", words)
+        expect("الكلمات الغلط", " | ".join(words), "wrold" if "spell checker" not in str(words) else "spell checker")
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(4)
+        hear(swipe(1, R), 2)
+        found = hear(swipe(3, D), 5)
+        print("بحث الشاشة الرئيسية:", found, "|", re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
+        expect("بحث الشاشة الرئيسية", found, "e")
+        sys.exit(1 if bad else 0)
     if "typing" in sys.argv:
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
 
@@ -327,22 +413,6 @@
             expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and len([part for part in parts if part and "edit box" not in part]) == 1 else told, "نعم")
 
         print("نص بخطوات: المربع", go_to("edit box", 5), "|", [line[-160:] for line in adb("logcat", "-d").split("\n") if "lua" in line.lower()][-6:])
-
-        # The grouped navigation of the iPhone.
-        settings()
-        off = hear(swipe(2, R), 2)
-        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
-        time.sleep(4)
-        go_to("Group navigation", 30)
-        on = hear(tap(1, 2), 3)
-        settings()
-        steps = [hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, R), 2), hear(swipe(1, R), 2), hear(swipe(1, R), 2), hear(swipe(2, L), 2), hear(swipe(1, L), 2)]
-        print("التنقل بالمجموعات:", off, "|", on, "|", steps)
-        expect("المجموعات", " | ".join([off, on] + steps), "Group navigation is off", "Group navigation: on", "group,", "Inside the group", "Outside the group")
-        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
-        time.sleep(4)
-        go_to("Group navigation", 30)
-        expect("إيقاف المجموعات", hear(tap(1, 2), 3), "Group navigation: off")
 
         # On an Arabic phone the next item lies on the left.
         def way(gesture):
