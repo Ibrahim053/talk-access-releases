@@ -716,7 +716,9 @@ final class Engine {
   }
 
   private void readKeysNow() {
-    typing.readKeys();
+    if (typing.readKeys()) {
+      readKeysSoon(80);
+    }
   }
 
   private void readKeysSoon(long delay) {
