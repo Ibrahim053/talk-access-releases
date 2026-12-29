@@ -409,7 +409,7 @@
   <string name="own_is_on">From now on speed, punctuation, hints and more that you change in this app stay only here</string>
   <string name="own_is_off">This app has the same settings as the others again</string>
   <string name="rotor_spelling">Misspelled words</string>
-  <string name="spelling_missing">This phone has no spell checker turned on</string>
+  <string name="spelling_missing">The spell checker of this phone is off or does not answer</string>
   <string name="spelling_none">No more misspelled words</string>
   <string name="spelling_better">maybe %1$s</string>
   <string-array name="sound_names">
