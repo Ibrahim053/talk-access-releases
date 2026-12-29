@@ -44,7 +44,7 @@
   <string name="disabled">معطل</string>
   <string name="expanded">مفتوحة</string>
   <string name="collapsed">مطوية</string>
-  <string name="unlabelled">بدون اسم</string>
+  <string name="unlabelled">عنصر</string>
   <string name="percent">%1$d بالمية</string>
   <string name="empty">فاضي</string>
   <string name="keyboard_on">ظهرت لوحة المفاتيح</string>
@@ -391,7 +391,7 @@
   <string name="none_selected">انلغى التحديد</string>
   <string name="alarm_stopped">توقف المنبه</string>
   <string name="alarm_rings">ما قدرت أوقف المنبه من هنا. زره موجود في الشاشة أو في الإشعارات</string>
-  <string name="pictures_of_items">قراءة صورة العناصر اللي بدون اسم</string>
+  <string name="skip_nameless">تجاوز العناصر اللي بدون اسم</string>
   <string-array name="sound_names">
     <item>نص</item>
     <item>سطر ينضغط</item>

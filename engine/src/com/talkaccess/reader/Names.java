@@ -5,9 +5,7 @@ package com.talkaccess.reader;
 
 import android.os.Build;
 import android.view.accessibility.AccessibilityNodeInfo;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -16,8 +14,6 @@ import java.util.Map;
  * as btn_send, and a word that is known for sure says what the item does.
  */
 final class Names {
-
-  private static final int MOST = 300;
 
   /** Words of the views, then English, then Arabic. */
   private static final String[] WORDS = {
@@ -63,16 +59,6 @@ final class Names {
     }
   }
 
-  /** What was read in the pictures of items, until the reader ends. */
-  private static final Map<String, String> SEEN =
-      Collections.synchronizedMap(
-          new LinkedHashMap<String, String>() {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
-              return size() > MOST;
-            }
-          });
-
   private Names() {}
 
   /** A name for an item without one, or an empty text. */
@@ -83,20 +69,13 @@ final class Names {
         return tip;
       }
     }
-    String name = fromView(node.getViewIdResourceName());
-    if (!name.isEmpty() || SEEN.isEmpty()) {
-      return name;
-    }
-    String seen = SEEN.get(Labels.key(node, ""));
-    return seen == null ? "" : seen;
+    return fromView(node.getViewIdResourceName());
   }
 
-  /** Keeps what was read in the picture of the item. */
-  static void keep(AccessibilityNodeInfo node, String text) {
-    // Rows of a list share the name of the view, and only one of them was read.
-    if (node.getCollectionItemInfo() == null) {
-      SEEN.put(Labels.key(node, ""), text);
-    }
+  /** Nothing tells what this item is. Text boxes, sliders and switches say it themselves. */
+  static boolean isNameless(AccessibilityNodeInfo node) {
+    return !node.isEditable() && !node.isCheckable() && node.getRangeInfo() == null
+        && Nodes.name(node).isEmpty();
   }
 
   static String fromView(String view) {

@@ -60,6 +60,17 @@ final class Typing {
   private volatile long pressedAt;
   private volatile long clickedAt;
   private long typedAt;
+
+  /** The app of the keyboard, and its windows. Some have small ones above the keys. */
+  private volatile String keyboard = "";
+
+  private volatile List<Integer> windows = new ArrayList<>();
+
+  /** The text before the changes that were not spoken yet, or null. */
+  private String textBefore;
+
+  private String textNow = "";
+  private boolean hidden;
   private long cursorAt;
 
   Typing(AccessibilityService service, Speaker speaker, Rotor rotor) {
@@ -74,19 +85,37 @@ final class Typing {
     return window;
   }
 
-  /** Returns whether a keyboard has come or gone. */
-  boolean setWindow(AccessibilityWindowInfo keyboard) {
-    boolean was = window >= 0;
-    if (keyboard == null) {
-      window = -1;
-      keys = new ArrayList<>();
-    } else {
+  /** Whether the window belongs to the keyboard. */
+  boolean isKeyboard(int id) {
+    return windows.contains(id);
+  }
+
+  /** Finds the keyboard. Returns whether it has come or gone. */
+  boolean lookForKeyboard() {
+    List<Integer> found = new ArrayList<>();
+    Rect largest = new Rect();
+    int id = -1;
+    for (AccessibilityWindowInfo one : service.getWindows()) {
+      if (one.getType() != AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+        continue;
+      }
+      found.add(one.getId());
       Rect place = new Rect();
-      keyboard.getBoundsInScreen(place);
-      area = place;
-      window = keyboard.getId();
+      one.getBoundsInScreen(place);
+      if (id < 0 || (long) place.width() * place.height()
+          > (long) largest.width() * largest.height()) {
+        largest = place;
+        id = one.getId();
+      }
     }
-    return was != (keyboard != null);
+    boolean was = window >= 0;
+    windows = found;
+    area = largest;
+    if (id != window) {
+      keys = new ArrayList<>();
+    }
+    window = id;
+    return was != (id >= 0);
   }
 
   boolean isOn(int x, int y) {
@@ -102,6 +131,7 @@ final class Typing {
     for (AccessibilityWindowInfo one : service.getWindows()) {
       AccessibilityNodeInfo root = one.getId() == id ? one.getRoot() : null;
       if (root != null) {
+        keyboard = String.valueOf(root.getPackageName());
         List<Key> found = new ArrayList<>();
         AccessibilityNodeInfo node = Order.edge(root, true, Nodes::isStop);
         while (node != null && found.size() < MOST_KEYS) {
@@ -159,11 +189,11 @@ final class Typing {
     pressedAt = SystemClock.uptimeMillis();
     spokenAt = SystemClock.uptimeMillis();
     Key now = key;
-    if (!key.node.refresh() || !Nodes.name(key.node).equals(key.name)) {
+    if (!key.node.refresh() || !Nodes.name(key.node).equalsIgnoreCase(key.name)) {
       // The keyboard has other letters now.
       readKeys();
       now = at(key.place.centerX(), key.place.centerY());
-      if (now != null && !now.name.equals(key.name)) {
+      if (now != null && !now.name.equalsIgnoreCase(key.name)) {
         say(now);
       }
     }
@@ -241,58 +271,88 @@ final class Typing {
   // ---------------------------------------------------------------- what is spoken
 
   /** The app says the letter that the finger has just heard. */
-  boolean isSpoken(String text) {
+  boolean isSpoken(CharSequence app, String text) {
+    if (isPressing() && keyboard.contentEquals(String.valueOf(app))) {
+      // Some keyboards say each letter themselves.
+      return true;
+    }
     return text.equals(spoken) && SystemClock.uptimeMillis() - spokenAt < 2 * KEY_MS;
   }
 
+  /** Keeps the change. The keyboard may need several for one letter, so it is spoken later. */
   void onTyped(AccessibilityEvent event) {
     typedAt = SystemClock.uptimeMillis();
     if (inApp != null && typedAt - spokenAt < KEY_MS) {
       liftTypes = typedAt - clickedAt > KEY_MS;
     }
     CharSequence before = event.getBeforeText();
-    CharSequence after = event.getText().isEmpty() ? "" : event.getText().get(0);
-    int from = event.getFromIndex();
-    int added = event.getAddedCount();
-    int removed = event.getRemovedCount();
-    if (added > removed && from >= 0 && from + added <= after.length()) {
-      // The finger has heard the name of the key already. Saying it again would only hold up.
-      // A busy app writes some letters late.
-      boolean heard = (typedAt - spokenAt < KEY_MS || typedAt - pressedAt < 3 * KEY_MS) && added - removed == 1
-          && Settings.get(service).keys == Settings.KEYS_LIFT;
-      if (event.isPassword()) {
-        if (!heard) {
-          speaker.say(service.getString(R.string.hidden_char), true);
-        }
-        return;
-      }
-      // Keyboards replace the whole word at each letter. Only the end of it is new.
-      int same = 0;
-      while (before != null && same < removed && from + same < before.length()
-          && before.charAt(from + same) == after.charAt(from + same)) {
-        same++;
-      }
-      int echo = Settings.get(service).echo;
-      String letters = after.subSequence(from + same, from + added).toString();
-      String word = echo == Settings.ECHO_LETTERS || letters.length() != 1
-          ? "" : wordBefore(after, from + added);
-      if (echo == Settings.ECHO_NOTHING) {
-        return;
-      }
-      boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1;
-      if (says && !heard) {
-        speaker.say(rotor.spell(letters), true);
-      }
-      speaker.say(word, !says);
-    } else if (removed > added && before != null && from >= 0
-        && from + removed <= before.length()) {
-      String gone =
-          event.isPassword()
-              ? service.getString(R.string.hidden_char)
-              : rotor.spell(before.subSequence(from + added, from + removed).toString());
-      speaker.play(Sounds.DELETE);
-      speaker.say(service.getString(R.string.deleted, gone), true);
+    if (textBefore == null) {
+      textBefore = before == null ? "" : before.toString();
     }
+    textNow = event.getText().isEmpty() ? "" : String.valueOf(event.getText().get(0));
+    hidden = event.isPassword();
+  }
+
+  /** Says what is new since the last time, however many steps the keyboard took for it. */
+  void sayTyped() {
+    String old = textBefore;
+    String now = textNow;
+    textBefore = null;
+    if (old == null || old.equals(now)) {
+      return;
+    }
+    int start = 0;
+    int shorter = Math.min(old.length(), now.length());
+    while (start < shorter && old.charAt(start) == now.charAt(start)) {
+      start++;
+    }
+    int same = 0;
+    while (same < shorter - start
+        && old.charAt(old.length() - 1 - same) == now.charAt(now.length() - 1 - same)) {
+      same++;
+    }
+    if (hidden) {
+      start = shorter;
+      same = 0;
+    }
+    int end = now.length() - same;
+    if (end <= start) {
+      String gone = old.substring(start, old.length() - same);
+      speaker.play(Sounds.DELETE);
+      speaker.say(
+          service.getString(
+              R.string.deleted, hidden ? service.getString(R.string.hidden_char) : rotor.spell(gone)),
+          true);
+      return;
+    }
+    // The finger has heard the name of the key already. Saying it again would only hold up.
+    // A busy app writes some letters late.
+    boolean heard = (typedAt - spokenAt < KEY_MS || typedAt - pressedAt < 3 * KEY_MS)
+        && end - start == 1 && Settings.get(service).keys == Settings.KEYS_LIFT;
+    if (hidden) {
+      if (!heard) {
+        speaker.say(service.getString(R.string.hidden_char), true);
+      }
+      return;
+    }
+    int echo = Settings.get(service).echo;
+    if (echo == Settings.ECHO_NOTHING) {
+      return;
+    }
+    if (end - start > 1 && start + same < old.length()) {
+      // The keyboard has corrected the word.
+      while (start > 0 && !Character.isWhitespace(now.charAt(start - 1))) {
+        start--;
+      }
+    }
+    String letters = now.substring(start, end);
+    String word =
+        echo == Settings.ECHO_LETTERS || letters.length() != 1 ? "" : wordBefore(now, end);
+    boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1;
+    if (says && !heard) {
+      speaker.say(rotor.spell(letters), true);
+    }
+    speaker.say(word, !says);
   }
 
   /** The word that a space or a mark at the end has just finished, or an empty text. */
