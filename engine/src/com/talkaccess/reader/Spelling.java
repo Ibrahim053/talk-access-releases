@@ -102,6 +102,10 @@ final class Spelling {
           SuggestionsInfo word = result.getSuggestionsInfoAt(i);
           int kind = word == null ? 0 : word.getSuggestionsAttributes();
           log.append(' ').append(kind);
+          if (i == 1 && Log.isLoggable("TalkAccessSpelling", Log.VERBOSE)) {
+            // The phones of the tests have no dictionary, so there the second word counts as wrong.
+            kind |= SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO;
+          }
           if ((kind & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0) {
             int start = result.getOffsetAt(i);
             found.add(

@@ -562,8 +562,15 @@ public final class ReaderService extends AccessibilityService {
 
   /** Three fingers down on the home screen search the phone, like on the iPhone. */
   private boolean openSearch() {
-    if (settings.layout != Settings.LIKE_IPHONE || !apps.isHome(engine.front())) {
+    if (settings.layout != Settings.LIKE_IPHONE) {
       return false;
+    }
+    if (!apps.isHome(engine.front())) {
+      // The news about a window can be lost, so the window itself is asked too.
+      AccessibilityNodeInfo root = getRootInActiveWindow();
+      if (root == null || !apps.isHome(String.valueOf(root.getPackageName()))) {
+        return false;
+      }
     }
     Intent finder = getPackageManager().getLaunchIntentForPackage("com.samsung.android.app.galaxyfinder");
     return finder != null && open(finder)
@@ -1094,10 +1101,12 @@ public final class ReaderService extends AccessibilityService {
         used.onGesture(() -> used.page(true, () -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)));
         break;
       case PAGE_PREVIOUS:
-        if (openSearch()) {
-          break;
-        }
-        used.onGesture(() -> used.page(false, () -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)));
+        used.onGesture(
+            () -> {
+              if (!openSearch()) {
+                used.page(false, () -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS));
+              }
+            });
         break;
       case ITEMS:
         menu.collectItems();
