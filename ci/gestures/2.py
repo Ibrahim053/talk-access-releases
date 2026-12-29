@@ -145,6 +145,8 @@
             expect("بعد اللمس المباشر", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "a", "e", "i")
         sys.exit(1 if bad else 0)
     if "iphone" in sys.argv:
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+
         def settings():
             adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
             time.sleep(4)
@@ -171,28 +173,34 @@
             time.sleep(4)
 
         def overlays():
-            # The captions are nearly black, and they lie in the lowest quarter of the screen.
+            # The captions lie in the lowest quarter of the screen, so many points change there.
             raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
             wide, high = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
             start = len(raw) - wide * high * 4
             spots = [start + (y * wide + x) * 4 for y in range(high * 3 // 4, high * 19 // 20, 8) for x in range(8, wide, 40)]
-            return sum(max(raw[i:i + 3]) < 60 for i in spots) * 100 // max(1, len(spots))
+            return [raw[i:i + 3] for i in spots]
+
+        def changed(one, two):
+            return sum(a != b for a, b in zip(one, two)) * 100 // max(1, len(one))
 
         gestures_screen()
-        before = overlays()
         go_to("Show what the reader says", 30)
+        before = overlays()
+        still = changed(before, overlays())
         turned = hear(tap(1, 2), 3)
-        after = overlays()
+        after = changed(before, overlays())
         go_to("Large frame", 4)
         framed = hear(tap(1, 2), 3)
         moved = hear(swipe(1, R), 2)
-        print("المكتوب على الشاشة:", before, after, turned, "|", framed, "|", moved)
-        expect("كلام القارئ مكتوب", "نعم" if ": on" in turned and after > before + 5 else "%s %s %s" % (turned, before, after), "نعم")
+        print("المكتوب على الشاشة:", still, after, turned, "|", framed, "|", moved)
+        expect("كلام القارئ مكتوب", "نعم" if ": on" in turned and after > still + 5 else "%s %s %s" % (turned, still, after), "نعم")
         expect("الإطار الكبير", framed, "Large frame around the item: on")
         expect("التنقل مع المكتوب", moved, "e")
         go_to("Show what the reader says", 40)
+        before = overlays()
         hear(tap(1, 2), 3)
-        expect("إخفاء المكتوب", "نعم" if overlays() < after - 5 else str(overlays()), "نعم")
+        hidden = changed(before, overlays())
+        expect("إخفاء المكتوب", "نعم" if hidden > still + 5 else str(hidden), "نعم")
 
         # Some settings can belong to one app alone.
         settings()
@@ -220,6 +228,7 @@
         expect("إلغاء الخاصة", ended, "same settings")
 
         # Misspelled words, and the search of the home screen.
+        adb("shell", "setprop", "log.tag.TalkAccessSpelling", "VERBOSE")
         tool("spell")
         go_to("edit box", 5)
         for _ in range(30):
@@ -228,12 +237,12 @@
         words = [hear(swipe(1, D), 7), hear(swipe(1, D), 4)]
         kinds = re.findall(r"spelling[ 0-9]*", adb("logcat", "-d", "-s", "TalkAccess"))
         print("الكلمات الغلط:", words, kinds[-2:], adb("shell", "settings", "get", "secure", "selected_spell_checker").strip(), adb("shell", "dumpsys", "textservices")[:600].replace("\n", " "))
-        expect("الكلمات الغلط", "نعم" if any(w.startswith("wrold") or "spell checker" in w for w in words) else str(words), "نعم")
+        expect("الكلمات الغلط", "نعم" if any(w.startswith("wrold") or version < 36 and "spell checker" in w for w in words) else str(words), "نعم")
         adb("shell", "input", "keyevent", "3")
         time.sleep(4)
-        hear(swipe(1, R), 2)
+        first = hear(swipe(1, R), 3)
         found = hear(swipe(3, D), 5)
-        print("بحث الشاشة الرئيسية:", found, "|", re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
+        print("بحث الشاشة الرئيسية:", first, "|", found, "|", re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
         expect("بحث الشاشة الرئيسية", "نعم" if found and "Nothing more" not in found else found, "نعم")
         sys.exit(1 if bad else 0)
     if "typing" in sys.argv:
