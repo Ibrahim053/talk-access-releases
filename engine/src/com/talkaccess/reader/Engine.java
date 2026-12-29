@@ -41,6 +41,7 @@ final class Engine {
   private static final long SCROLL_WAIT_MS = 500;
   private static final long SCROLL_END_MS = 120;
   private static final long REVEAL_MS = 250;
+  private static final long STILL_MS = 50;
   private static final long NEW_WINDOW_MS = 250;
   private static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
@@ -65,6 +66,9 @@ final class Engine {
 
   /** The names of the last items. */
   private final String[] recent = new String[12];
+
+  /** The items that the reader itself went to last. */
+  private final AccessibilityNodeInfo[] own = new AccessibilityNodeInfo[8];
 
   private int recentCount;
   private String lastNotification = "";
@@ -148,6 +152,31 @@ final class Engine {
   }
 
   /** One tap: goes to the item under the finger. On a keyboard it types the letter. */
+  /** Holds the item, or lets the app feel the finger when the item knows no long press. */
+  void hold(Runnable passOn) {
+    onGesture(
+        () -> {
+          AccessibilityNodeInfo node = here();
+          for (int depth = 0; node != null && depth < 20; depth++) {
+            if (offers(node, true)) {
+              click(true);
+              return;
+            }
+            node = node.getParent();
+          }
+          speaker.stop();
+          speaker.play(Sounds.HOLD);
+          passOn.run();
+        });
+  }
+
+  /** Counts what the fingers have found, so that a tap that found nothing gets help. */
+  int hovers() {
+    return hovers;
+  }
+
+  private volatile int hovers;
+
   void focusAt(int x, int y) {
     onGesture(
         () -> {
@@ -169,7 +198,7 @@ final class Engine {
             }
             return;
           }
-          speaker.play(speaker.edgeSound);
+          speaker.play(Sounds.EDGE);
         });
   }
 
@@ -267,11 +296,11 @@ final class Engine {
     }
     ownScrollAt = SystemClock.uptimeMillis();
     if (list == null || !list.performAction(side.getId())) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(service.getString(R.string.not_found), true);
       return;
     }
-    speaker.play(speaker.scrollSound);
+    speaker.play(Sounds.SCROLL);
     if (!waitForScroll(before)) {
       return;
     }
@@ -371,6 +400,8 @@ final class Engine {
         changes++;
         break;
       case AccessibilityEvent.TYPE_VIEW_HOVER_ENTER:
+        hovers++;
+        break;
       case AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_END:
       case AccessibilityEvent.TYPE_VIEW_CLICKED:
       case AccessibilityEvent.TYPE_VIEW_FOCUSED:
@@ -427,7 +458,7 @@ final class Engine {
         onWindows();
         break;
       case AccessibilityEvent.TYPE_VIEW_CLICKED:
-        speaker.play(speaker.clickSound);
+        speaker.play(Sounds.CLICK);
         handler.postDelayed(() -> guard(this::sayNewState), 120);
         break;
       case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
@@ -529,7 +560,7 @@ final class Engine {
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
-      speaker.play(speaker.windowSound);
+      speaker.play(Sounds.WINDOW);
       speaker.say(title, true);
     }
     waits = 0;
@@ -662,13 +693,24 @@ final class Engine {
     if (source == null || source.equals(current)) {
       return;
     }
-    // During fast swipes the event of an older item comes after the reader has moved on.
-    if (SystemClock.uptimeMillis() - movedAt < OWN_MOVE_MS
+    // During fast swipes the event of an older item comes after the reader has moved on. An item
+    // where the reader has not been was chosen by the app, for example after a dialog.
+    if (SystemClock.uptimeMillis() - movedAt < OWN_MOVE_MS && isOwn(source)
         || !source.refresh() || !source.isAccessibilityFocused()) {
       return;
     }
     remember(source);
     speaker.say(describe(source) + tables.place(source), true);
+    Log.i("TalkAccessWindow", "the app moved the reader");
+  }
+
+  private boolean isOwn(AccessibilityNodeInfo item) {
+    for (AccessibilityNodeInfo known : own) {
+      if (item.equals(known)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void onTyped(AccessibilityEvent event) {
@@ -837,6 +879,7 @@ final class Engine {
     current = item;
     currentChanges = changes;
     currentState = Nodes.state(service, item);
+    own[recentCount % own.length] = item;
     recent[recentCount++ % recent.length] = Nodes.name(item);
     item.getBoundsInScreen(currentPlace);
     currentWindow = item.getWindowId();
@@ -849,10 +892,16 @@ final class Engine {
     rotor.onNewItem();
   }
 
+  /** What can be used sounds different from a text. */
+  private static int soundOf(AccessibilityNodeInfo item) {
+    return item.isClickable() || item.isEditable() || item.isCheckable()
+        ? Sounds.CONTROL : Sounds.FOCUS;
+  }
+
   private boolean focus(AccessibilityNodeInfo item, boolean now) {
     // The text comes first. Android needs a moment to move its frame.
     speaker.say(describe(item) + tables.place(item), now);
-    speaker.play(speaker.focusSound);
+    speaker.play(soundOf(item));
     show(item);
     return true;
   }
@@ -896,21 +945,21 @@ final class Engine {
         if (found != null && !found.equals(from)) {
           movedAt = SystemClock.uptimeMillis();
           speaker.say(describe(found) + tables.place(found), true);
-          speaker.play(speaker.focusSound);
+          speaker.play(soundOf(found));
           remember(found);
           return;
         }
         SystemClock.sleep(20);
       }
     }
-    speaker.play(speaker.edgeSound);
+    speaker.play(Sounds.EDGE);
     speaker.say(service.getString(R.string.not_found), true);
   }
 
   void moveInTable(AccessibilityNodeInfo from, boolean byRows, boolean forward) {
     AccessibilityNodeInfo cell = Tables.beside(from, byRows, forward);
     if (cell == null) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(service.getString(R.string.not_found), true);
       return;
     }
@@ -928,7 +977,7 @@ final class Engine {
         inside == null && Nodes.name(cell).isEmpty()
             ? service.getString(R.string.empty) : describe(item);
     speaker.say(text + tables.place(item), true);
-    speaker.play(speaker.focusSound);
+    speaker.play(soundOf(item));
     show(item);
   }
 
@@ -1006,7 +1055,7 @@ final class Engine {
       focus(found, true);
       return;
     }
-    speaker.play(speaker.edgeSound);
+    speaker.play(Sounds.EDGE);
     if (atEdge) {
       // The second swipe at the end starts again at the other end.
       first(forward);
@@ -1175,7 +1224,7 @@ final class Engine {
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId())) {
       return null;
     }
-    speaker.play(speaker.scrollSound);
+    speaker.play(Sounds.SCROLL);
     boolean fresh = forgetScreen();
     while (SystemClock.uptimeMillis() - start < REVEAL_MS) {
       if (!fresh) {
@@ -1184,6 +1233,11 @@ final class Engine {
         }
         synchronized (scrollLock) {
           fresh = scrolls != before;
+        }
+        if (!fresh && hidden.refresh() && Nodes.isVisible(hidden)) {
+          // Android tells about the movement only after 100 ms, but the row is there.
+          forgetScreenSlowly();
+          fresh = true;
         }
       }
       if (fresh) {
@@ -1214,12 +1268,15 @@ final class Engine {
             : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
       return null;
     }
-    speaker.play(speaker.scrollSound);
+    speaker.play(Sounds.SCROLL);
     // The next row comes in at the beginning of the movement, so there is no need to wait for its
     // end. The old row is still there then, which also makes sure that no row is left out.
     long start = SystemClock.uptimeMillis();
     int seen = before;
     long moved = start;
+    String old = sight(list, forward);
+    String last = old;
+    long still = start;
     while (waitForNextScroll(seen)) {
       long now = SystemClock.uptimeMillis();
       // The app answers. A long list is not an app that hangs.
@@ -1238,6 +1295,18 @@ final class Engine {
       boolean fresh = forgetScreen() || seen != before || ended;
       AccessibilityNodeInfo found =
           fresh ? nextInList(list, from, text, forward, filter, ended) : null;
+      if (found == null && fresh && !ended) {
+        // A new page that does not move any more is ready, also when Android has not said so.
+        String sight = sight(list, forward);
+        now = SystemClock.uptimeMillis();
+        if (!sight.equals(last)) {
+          last = sight;
+          still = now;
+        } else if (!sight.isEmpty() && !sight.equals(old) && now - still >= STILL_MS) {
+          ended = true;
+          found = nextInList(list, from, text, forward, filter, true);
+        }
+      }
       if (found != null || ended) {
         Log.i("TalkAccessSpeed", "scroll: start " + (start - ownScrollAt) + ", first "
             + (seen == before ? -1 : moved - start) + ", all "
@@ -1246,6 +1315,17 @@ final class Engine {
       }
     }
     return null;
+  }
+
+  /** The first row and its place. */
+  private static String sight(AccessibilityNodeInfo list, boolean forward) {
+    AccessibilityNodeInfo row = Order.edge(list, forward, Nodes::isStop);
+    if (row == null) {
+      return "";
+    }
+    Rect place = new Rect();
+    row.getBoundsInScreen(place);
+    return Nodes.name(row) + place.toShortString();
   }
 
   private AccessibilityNodeInfo nextInList(
@@ -1326,7 +1406,7 @@ final class Engine {
       Log.i("TalkAccessWindow", "nothing here: " + (root == null ? "no window"
           : root.getPackageName() + ", " + root.getChildCount() + ", " + root.isVisibleToUser())
           + ", windows " + service.getWindows().size());
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(service.getString(R.string.no_text), true);
     } else {
       focus(item, true);
@@ -1340,13 +1420,14 @@ final class Engine {
   }
 
   void chooseRotor(int step) {
+    speaker.play(Sounds.ROTOR);
     rotor.choose(here(), step);
   }
 
   void slide(AccessibilityNodeInfo item, boolean more) {
     String before = Nodes.state(service, item);
     if (!Actions.slide(item, more)) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(before, true);
       return;
     }
@@ -1375,11 +1456,11 @@ final class Engine {
         forward
             ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
             : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
       speaker.say(service.getString(R.string.not_found), true);
       return;
     }
-    speaker.play(speaker.scrollSound);
+    speaker.play(Sounds.SCROLL);
     if (!waitForScroll(before) || !list.refresh()) {
       return;
     }
@@ -1475,7 +1556,7 @@ final class Engine {
     post(
         () -> {
           if (!touch(place, false)) {
-            speaker.play(speaker.edgeSound);
+            speaker.play(Sounds.EDGE);
           }
         });
   }
@@ -1532,7 +1613,7 @@ final class Engine {
                 || !list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
               break;
             }
-            speaker.play(speaker.scrollSound);
+            speaker.play(Sounds.SCROLL);
             if (!waitForScroll(before)) {
               return;
             }
@@ -1567,7 +1648,7 @@ final class Engine {
           if (item.refresh() && Nodes.isStop(item)) {
             focus(item, true);
           } else {
-            speaker.play(speaker.edgeSound);
+            speaker.play(Sounds.EDGE);
             speaker.say(service.getString(R.string.item_gone), true);
           }
         });
@@ -1600,13 +1681,16 @@ final class Engine {
         isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
     for (int depth = 0; node != null && depth < 20; depth++) {
       if (offers(node, isLong) && node.performAction(action)) {
+        if (isLong) {
+          speaker.play(Sounds.HOLD);
+        }
         return;
       }
       node = node.getParent();
     }
     // Games and some web pages know only a finger.
     if (current == null || !touch(current, isLong)) {
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
     }
   }
 
@@ -1671,7 +1755,7 @@ final class Engine {
     }
     if (found == null) {
       reading = false;
-      speaker.play(speaker.edgeSound);
+      speaker.play(Sounds.EDGE);
     } else {
       read(found, false);
     }
