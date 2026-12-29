@@ -1,0 +1,376 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.accessibilityservice.AccessibilityService;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Typing with the fingers, and what is spoken while the text changes. The keys of the keyboard are
+ * known before a finger comes, so a key is spoken at the moment when the finger touches it.
+ */
+final class Typing {
+
+  static final class Key {
+    final Rect place = new Rect();
+    final AccessibilityNodeInfo node;
+    final String name;
+
+    private Key(AccessibilityNodeInfo node) {
+      this.node = node;
+      name = Nodes.name(node);
+      node.getBoundsInScreen(place);
+    }
+  }
+
+  /** How long the letter in the text belongs to the key that was spoken. */
+  private static final long KEY_MS = 900;
+
+  private static final int MOST_KEYS = 150;
+
+  private final AccessibilityService service;
+  private final Speaker speaker;
+  private final Rotor rotor;
+
+  /** Where the keyboard is. */
+  private volatile Rect area = new Rect();
+
+  private volatile int window = -1;
+  private volatile List<Key> keys = new ArrayList<>();
+
+  /** A keyboard that an app draws in its own window. */
+  private volatile AccessibilityNodeInfo inApp;
+
+  private volatile Rect appArea = new Rect();
+
+  /** True after the keyboard of the app has typed when a finger was lifted. */
+  private volatile boolean liftTypes;
+
+  private volatile long spokenAt;
+  private volatile String spoken = "";
+  private volatile long liftedAt;
+  private long typedAt;
+  private long cursorAt;
+
+  Typing(AccessibilityService service, Speaker speaker, Rotor rotor) {
+    this.service = service;
+    this.speaker = speaker;
+    this.rotor = rotor;
+  }
+
+  // ---------------------------------------------------------------- the keyboard of the phone
+
+  int window() {
+    return window;
+  }
+
+  /** Returns whether a keyboard has come or gone. */
+  boolean setWindow(AccessibilityWindowInfo keyboard) {
+    boolean was = window >= 0;
+    if (keyboard == null) {
+      window = -1;
+      keys = new ArrayList<>();
+    } else {
+      Rect place = new Rect();
+      keyboard.getBoundsInScreen(place);
+      area = place;
+      window = keyboard.getId();
+    }
+    return was != (keyboard != null);
+  }
+
+  boolean isOn(int x, int y) {
+    return window >= 0 && area.contains(x, y);
+  }
+
+  /** Reads the keys again. Runs on the thread of the engine. */
+  void readKeys() {
+    int id = window;
+    if (id < 0) {
+      return;
+    }
+    for (AccessibilityWindowInfo one : service.getWindows()) {
+      AccessibilityNodeInfo root = one.getId() == id ? one.getRoot() : null;
+      if (root != null) {
+        List<Key> found = new ArrayList<>();
+        AccessibilityNodeInfo node = Order.edge(root, true, Nodes::isStop);
+        while (node != null && found.size() < MOST_KEYS) {
+          Key key = new Key(node);
+          if (!key.name.isEmpty() && !key.place.isEmpty()) {
+            found.add(key);
+          }
+          node = Order.next(node, true, Nodes::isStop);
+        }
+        if (id == window) {
+          keys = found;
+          if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+            StringBuilder all = new StringBuilder();
+            for (Key key : found) {
+              if (key.name.length() == 1) {
+                all.append(key.name).append(key.place.centerX()).append(',')
+                    .append(key.place.centerY()).append(' ');
+              }
+            }
+            Log.v("TalkAccessKeys", all.toString());
+          }
+        }
+      }
+    }
+  }
+
+  /** The key under the finger or close to it, or null. */
+  Key at(int x, int y) {
+    Key best = null;
+    long nearest = Long.MAX_VALUE;
+    for (Key key : keys) {
+      long aside = Math.max(0, Math.max(key.place.left - x, x - key.place.right));
+      long above = Math.max(0, Math.max(key.place.top - y, y - key.place.bottom));
+      long away = aside * aside + above * above;
+      if (away < nearest && Math.max(aside, above) < key.place.height()) {
+        nearest = away;
+        best = key;
+      }
+    }
+    return best;
+  }
+
+  void say(Key key) {
+    speaker.say(key.name, true);
+    spokenBy(key.name);
+  }
+
+  private void spokenBy(String name) {
+    spoken = name;
+    spokenAt = SystemClock.uptimeMillis();
+  }
+
+  /** Types the key. Runs on the thread of the engine. */
+  void press(Key key) {
+    spokenAt = SystemClock.uptimeMillis();
+    Key now = key;
+    if (!key.node.refresh() || !Nodes.name(key.node).equals(key.name)) {
+      // The keyboard has other letters now.
+      readKeys();
+      now = at(key.place.centerX(), key.place.centerY());
+      if (now != null && !now.name.equals(key.name)) {
+        say(now);
+      }
+    }
+    if (now == null || !now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+      speaker.play(Sounds.ERROR);
+    }
+  }
+
+  // ---------------------------------------------------------------- a keyboard inside an app
+
+  /** Whether the finger is on a keyboard of the app that types when the finger is lifted. */
+  boolean isOnApp(int x, int y) {
+    return inApp != null && liftTypes && appArea.contains(x, y);
+  }
+
+  /** The finger has found an item in an app. Runs on the thread of the engine. */
+  void onItem(AccessibilityNodeInfo item) {
+    AccessibilityNodeInfo parent = item.getParent();
+    if (parent == null || !parent.equals(inApp)) {
+      inApp = null;
+      if (parent == null || parent.getChildCount() < 20) {
+        return;
+      }
+      int letters = 0;
+      for (int i = 0; i < parent.getChildCount(); i++) {
+        AccessibilityNodeInfo child = parent.getChild(i);
+        if (child != null && child.getActionList().contains(
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+            && Nodes.name(child).length() <= 2) {
+          letters++;
+        }
+      }
+      if (letters < 15) {
+        return;
+      }
+      Rect place = new Rect();
+      parent.getBoundsInScreen(place);
+      appArea = place;
+      liftTypes = false;
+      inApp = parent;
+    }
+    spokenBy(Nodes.name(item));
+  }
+
+  void onLifted() {
+    liftedAt = SystemClock.uptimeMillis();
+  }
+
+  /** Whether there is a keyboard of an app that must be looked at after a change. */
+  boolean hasApp() {
+    return inApp != null;
+  }
+
+  /** Forgets the keyboard of the app when it has gone. Runs on the thread of the engine. */
+  void checkApp() {
+    AccessibilityNodeInfo known = inApp;
+    if (known == null) {
+      return;
+    }
+    if (!known.refresh() || !Nodes.isVisible(known) || known.getChildCount() < 20) {
+      inApp = null;
+      return;
+    }
+    Rect place = new Rect();
+    known.getBoundsInScreen(place);
+    appArea = place;
+  }
+
+  // ---------------------------------------------------------------- what is spoken
+
+  /** The app says the letter that the finger has just heard. */
+  boolean isSpoken(String text) {
+    return text.equals(spoken) && SystemClock.uptimeMillis() - spokenAt < 2 * KEY_MS;
+  }
+
+  void onTyped(AccessibilityEvent event) {
+    typedAt = SystemClock.uptimeMillis();
+    if (inApp != null && typedAt - liftedAt < KEY_MS) {
+      liftTypes = true;
+    }
+    CharSequence before = event.getBeforeText();
+    CharSequence after = event.getText().isEmpty() ? "" : event.getText().get(0);
+    int from = event.getFromIndex();
+    int added = event.getAddedCount();
+    int removed = event.getRemovedCount();
+    if (added > removed && from >= 0 && from + added <= after.length()) {
+      // The finger has heard the name of the key already. Saying it again would only hold up.
+      boolean heard = typedAt - spokenAt < KEY_MS && added - removed == 1
+          && Settings.get(service).keys == Settings.KEYS_LIFT;
+      if (event.isPassword()) {
+        if (!heard) {
+          speaker.say(service.getString(R.string.hidden_char), true);
+        }
+        return;
+      }
+      // Keyboards replace the whole word at each letter. Only the end of it is new.
+      int same = 0;
+      while (before != null && same < removed && from + same < before.length()
+          && before.charAt(from + same) == after.charAt(from + same)) {
+        same++;
+      }
+      int echo = Settings.get(service).echo;
+      String letters = after.subSequence(from + same, from + added).toString();
+      String word = echo == Settings.ECHO_LETTERS || letters.length() != 1
+          ? "" : wordBefore(after, from + added);
+      if (echo == Settings.ECHO_NOTHING) {
+        return;
+      }
+      boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1;
+      if (says && !heard) {
+        speaker.say(rotor.spell(letters), true);
+      }
+      speaker.say(word, !says);
+    } else if (removed > added && before != null && from >= 0
+        && from + removed <= before.length()) {
+      String gone =
+          event.isPassword()
+              ? service.getString(R.string.hidden_char)
+              : rotor.spell(before.subSequence(from + added, from + removed).toString());
+      speaker.play(Sounds.DELETE);
+      speaker.say(service.getString(R.string.deleted, gone), true);
+    }
+  }
+
+  /** The word that a space or a mark at the end has just finished, or an empty text. */
+  private static String wordBefore(CharSequence text, int end) {
+    int last = end - 1;
+    if (last < 1 || Character.isLetterOrDigit(text.charAt(last))
+        || Character.getType(text.charAt(last)) == Character.NON_SPACING_MARK) {
+      return "";
+    }
+    int first = last;
+    while (first > 0 && !Character.isWhitespace(text.charAt(first - 1))) {
+      first--;
+    }
+    return text.subSequence(first, last).toString();
+  }
+
+  /** The reader has written something itself. */
+  void expectText() {
+    typedAt = SystemClock.uptimeMillis();
+  }
+
+  /** The reader moves the cursor itself and has said the letter already. */
+  void expectCursor() {
+    cursorAt = SystemClock.uptimeMillis();
+  }
+
+  boolean isBusy() {
+    return SystemClock.uptimeMillis() - typedAt < 2 * KEY_MS;
+  }
+
+  void onCursor(AccessibilityEvent event, AccessibilityNodeInfo current) {
+    long now = SystemClock.uptimeMillis();
+    if (now - typedAt < Engine.TYPING_MS || now - cursorAt < 2 * Engine.TYPING_MS
+        || event.isPassword()) {
+      return;
+    }
+    int place = event.getFromIndex();
+    CharSequence text = event.getText().isEmpty() ? "" : event.getText().get(0);
+    if (place == event.getToIndex() && place >= 0 && place < text.length() && current != null
+        && current.equals(event.getSource())) {
+      speaker.say(rotor.spell(String.valueOf(text.charAt(place))), true);
+    }
+  }
+
+  // ---------------------------------------------------------------- copy, cut and paste
+
+  /** Copies or cuts what is selected in the box, or puts the last copied text into it. */
+  void edit(AccessibilityNodeInfo box, int action) {
+    if (box == null) {
+      answer(false, R.string.assistant_no_box);
+      return;
+    }
+    if (action == AccessibilityNodeInfo.ACTION_PASTE) {
+      boolean done = box.performAction(action);
+      expectText();
+      answer(done, done ? R.string.pasted : R.string.act_failed);
+      return;
+    }
+    if (!isSelected(box)) {
+      // Nothing is selected, so the whole text is meant.
+      CharSequence text = box.getText();
+      boolean hint =
+          android.os.Build.VERSION.SDK_INT >= 26 && box.isShowingHintText();
+      if (text == null || text.length() == 0 || hint) {
+        answer(false, R.string.no_text);
+        return;
+      }
+      Bundle all = new Bundle();
+      all.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0);
+      all.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length());
+      expectCursor();
+      box.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, all);
+      box.refresh();
+    }
+    boolean done = !box.isPassword() && box.performAction(action);
+    expectText();
+    boolean cut = action == AccessibilityNodeInfo.ACTION_CUT;
+    answer(done, !done ? R.string.act_failed : cut ? R.string.cut_done : R.string.copied);
+  }
+
+  static boolean isSelected(AccessibilityNodeInfo box) {
+    return box != null && box.getTextSelectionStart() >= 0
+        && box.getTextSelectionStart() != box.getTextSelectionEnd();
+  }
+
+  private void answer(boolean done, int text) {
+    speaker.play(done ? Sounds.COPY : Sounds.ERROR);
+    speaker.say(service.getString(text), true);
+  }
+}

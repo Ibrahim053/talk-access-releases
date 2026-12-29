@@ -95,7 +95,8 @@ final class Schemes {
     AccessibilityService.GESTURE_2_FINGER_SWIPE_UP,
     AccessibilityService.GESTURE_2_FINGER_SWIPE_DOWN,
     AccessibilityService.GESTURE_2_FINGER_SWIPE_LEFT,
-    AccessibilityService.GESTURE_2_FINGER_SWIPE_RIGHT
+    AccessibilityService.GESTURE_2_FINGER_SWIPE_RIGHT,
+    Touches.THREE_FINGERS_FOUR_TAPS
   };
 
   private static final int WITH_ONE_FINGER = 16;
