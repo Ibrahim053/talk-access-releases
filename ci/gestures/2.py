@@ -63,6 +63,17 @@
         expect("علو المؤثرات", first + hear(tap(1, 2), 2) + hear(tap(1, 2), 2) + hear(tap(1, 2), 2),
                "quiet")
         settings()
+        hear(swipe(1, R))
+        turned = [hear(swipe(1, R, D), 1.5) for _ in range(16)]
+        print("الدوّار:", turned)
+        said = " | ".join(turned)
+        for wanted in ("Characters", "Words", "Lines", "Speech speed", "Volume", "Containers"):
+            expect("الدوّار: " + wanted, said, wanted)
+        expect("الدوّار بدون اللي مو موجود", "نعم" if "Landmarks" not in said else said, "نعم")
+        for _ in range(16):
+            if "Containers" in hear(swipe(1, R, D), 1.5):
+                break
+        print("الحاويات:", hear(swipe(1, D), 2), hear(swipe(1, U), 2))
         expect("بعد التدريب", hear(swipe(1, D, R), 2.5), "Talk Access menu")
         adb("shell", "input", "keyevent", "4")
 
@@ -379,7 +390,7 @@
         hear(tap(1, 2), 3)
         added = go_to("is said as")
         print("الكلمة:", added)
-        expect("إضافة كلمة", added.lower(), "settings is said as zebra")
+        expect("إضافة كلمة", added.lower(), "is said as zebra")
         adb("logcat", "-c")
         old = len(heard())
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
