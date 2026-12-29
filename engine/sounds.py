@@ -4,16 +4,32 @@ as texts in the folder "sounds". The few others are made here.
 Usage: sounds.py folder
 """
 import base64
-import glob
 import math
 import os
 import random
+import shutil
 import struct
+import subprocess
 import sys
 import wave
 import zlib
 
 RATE = 44100
+# The recordings of the user lie in these files, from the first to the last one. For each sound:
+# its name, its first sample and the number of samples.
+CHOSEN = {
+    ("01.txt", "03.txt"): [
+        ("text", 0, 594), ("row", 1035, 1200), ("button", 2676, 1729), ("toggle", 4846, 831),
+        ("dropdown", 6118, 678), ("link", 7237, 1539),
+    ],
+    ("04.txt", "10.txt"): [
+        ("checkbox", 0, 4006), ("radio", 4447, 2996), ("edit", 7884, 5650),
+        ("slider", 13975, 3776), ("tab", 18192, 3512), ("image", 22145, 6027),
+        ("heading", 28613, 5191), ("click", 34245, 3175), ("done", 37861, 6777),
+        ("window", 45079, 10761), ("dialog", 56281, 12287), ("popup", 69009, 3147),
+        ("clock", 72597, 9554),
+    ],
+}
 # Each sound is made of notes: start in ms, first and last frequency, length in ms, loudness and
 # how it is made. "wood" is a short knock, "glass" rings, "air" is a soft breath.
 SOUNDS = {
@@ -53,14 +69,28 @@ def add(samples, note, dice):
         samples[offset + i] += loud * shape * value
 
 
+def write(folder, name, data):
+    with wave.open(os.path.join(folder, name + ".wav"), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes(data)
+
+
 def main(folder):
     os.makedirs(folder, exist_ok=True)
-    for path in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds", "*.txt")):
-        with open(path) as lines:
-            for line in lines:
-                name, data = line.split()
-                with open(os.path.join(folder, name + ".wav"), "wb") as file:
-                    file.write(zlib.decompress(base64.b64decode(data)))
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
+    if not shutil.which("ffmpeg"):
+        subprocess.run("sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null",
+                       shell=True, check=True)
+    for (first, last), places in CHOSEN.items():
+        names = [name for name in sorted(os.listdir(here)) if first <= name <= last]
+        text = "".join(open(os.path.join(here, name)).read() for name in names)
+        everything = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", "-", "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"],
+            input=zlib.decompress(base64.b64decode(text)), capture_output=True, check=True).stdout
+        for name, start, length in places:
+            write(folder, name, everything[2 * start:2 * (start + length)])
     for name, notes in SOUNDS.items():
         samples, dice = [], random.Random(7)
         for note in notes:
@@ -68,11 +98,7 @@ def main(folder):
         top = max(abs(s) for s in samples)
         if top > 0.95:
             samples = [s * 0.95 / top for s in samples]
-        with wave.open(os.path.join(folder, name + ".wav"), "wb") as file:
-            file.setnchannels(1)
-            file.setsampwidth(2)
-            file.setframerate(RATE)
-            file.writeframes(struct.pack("<%dh" % len(samples), *(int(32767 * s) for s in samples)))
+        write(folder, name, struct.pack("<%dh" % len(samples), *(int(32767 * s) for s in samples)))
 
 
 main(sys.argv[1])

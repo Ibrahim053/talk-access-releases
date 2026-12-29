@@ -329,6 +329,44 @@ final class Nodes {
     if (given != null && given.length() > 0) {
       return clean(given);
     }
+    int text = kind(node);
+    if (text == 0) {
+      return isHeading(node) ? context.getString(R.string.heading) : "";
+    }
+    return context.getString(text);
+  }
+
+  /** The sound that belongs to the kind of the item. */
+  static int sound(AccessibilityNodeInfo node) {
+    int kind = kind(node);
+    if (kind == R.string.edit || kind == R.string.password) {
+      return Sounds.EDIT;
+    } else if (kind == R.string.switch_) {
+      return Sounds.TOGGLE;
+    } else if (kind == R.string.checkbox) {
+      return Sounds.CHECKBOX;
+    } else if (kind == R.string.radio) {
+      return Sounds.RADIO;
+    } else if (kind == R.string.slider) {
+      return Sounds.SLIDER;
+    } else if (kind == R.string.dropdown) {
+      return Sounds.DROPDOWN;
+    } else if (kind == R.string.button) {
+      return Sounds.BUTTON;
+    } else if (kind == R.string.tab) {
+      return Sounds.TAB;
+    } else if (kind == R.string.link) {
+      return Sounds.LINK;
+    } else if (kind == R.string.image) {
+      return Sounds.IMAGE;
+    } else if (isHeading(node)) {
+      return Sounds.HEADING;
+    }
+    return node.isClickable() ? Sounds.ROW : Sounds.TEXT;
+  }
+
+  /** The word for the kind of the item, or 0. */
+  private static int kind(AccessibilityNodeInfo node) {
     int text = 0;
     String name = className(node);
     if (node.isEditable()) {
@@ -354,10 +392,7 @@ final class Nodes {
     } else if (name.endsWith("ImageView") && !node.isClickable()) {
       text = R.string.image;
     }
-    if (text == 0) {
-      return isHeading(node) ? context.getString(R.string.heading) : "";
-    }
-    return context.getString(text);
+    return text;
   }
 
   // ---------------------------------------------------------------- places
