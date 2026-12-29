@@ -360,18 +360,32 @@
   <string name="notices">نطق الإشعارات</string>
   <string name="update_auto">البحث عن تحديث كل يوم</string>
   <string-array name="sound_names">
-    <item>الانتقال لنص</item>
-    <item>الانتقال لزر أو مربع</item>
+    <item>نص</item>
+    <item>سطر ينضغط</item>
+    <item>زر</item>
+    <item>خانة اختيار</item>
+    <item>مفتاح تشغيل</item>
+    <item>زر اختيار واحد</item>
+    <item>مربع كتابة</item>
+    <item>شريط تمرير</item>
+    <item>قائمة منسدلة</item>
+    <item>تبويب</item>
+    <item>رابط</item>
+    <item>صورة</item>
+    <item>عنوان</item>
     <item>ضغط</item>
     <item>ضغط مطول</item>
     <item>ما فيه شيء ثاني في هالاتجاه</item>
     <item>تحريك الصفحة</item>
     <item>شاشة جديدة</item>
+    <item>نافذة</item>
+    <item>قائمة صغيرة</item>
     <item>لف الدوّار</item>
     <item>تم</item>
     <item>رجوع</item>
     <item>تشغيل</item>
     <item>إيقاف</item>
+    <item>الوقت والمؤقت</item>
   </string-array>
   <string-array name="action_names">
     <item>العنصر التالي</item>
