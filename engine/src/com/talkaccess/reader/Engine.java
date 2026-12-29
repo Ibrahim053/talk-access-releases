@@ -1019,78 +1019,14 @@ final class Engine {
         || Order.edge(root, true, node -> Nodes.isStop(node) && filter.accepts(node)) != null;
   }
 
-  /** The list, the bar or the page around an item. */
-  private static AccessibilityNodeInfo containerOf(AccessibilityNodeInfo item) {
-    AccessibilityNodeInfo node = item;
-    AccessibilityNodeInfo top = item;
-    for (int depth = 0; node != null && depth < 60; depth++) {
-      if (!node.equals(item) && (node.isScrollable() || node.getCollectionInfo() != null)) {
-        return node;
-      }
-      top = node;
-      node = node.getParent();
-    }
-    return top;
-  }
-
-  /** Goes to the first item of the next or the previous group on the screen. */
-  void moveToContainer(AccessibilityNodeInfo item, boolean forward) {
+  /** Goes to the next group on the screen, or to the item straight above or below. */
+  void moveOver(AccessibilityNodeInfo item, boolean byGroups, boolean forward) {
     AccessibilityNodeInfo root = root();
     if (item == null || root == null) {
       first(true);
       return;
     }
-    AccessibilityNodeInfo now = containerOf(item);
-    AccessibilityNodeInfo found = item;
-    AccessibilityNodeInfo next = null;
-    for (int i = 0; i < 300 && next == null; i++) {
-      found = Order.next(found, forward, Nodes::isStop);
-      if (found == null) {
-        break;
-      }
-      if (!containerOf(found).equals(now)) {
-        next = found;
-      }
-    }
-    if (next != null && !forward) {
-      // Backward comes to the end of the group, but the user wants its beginning.
-      AccessibilityNodeInfo group = containerOf(next);
-      for (int i = 0; i < 300; i++) {
-        AccessibilityNodeInfo before = Order.next(next, false, Nodes::isStop);
-        if (before == null || !containerOf(before).equals(group)) {
-          break;
-        }
-        next = before;
-      }
-    }
-    goOrStop(next);
-  }
-
-  /** Goes to the nearest item that lies straight above or below. */
-  void moveStraight(AccessibilityNodeInfo item, boolean forward) {
-    AccessibilityNodeInfo root = root();
-    if (item == null || root == null) {
-      first(true);
-      return;
-    }
-    Rect from = new Rect();
-    Rect place = new Rect();
-    item.getBoundsInScreen(from);
-    AccessibilityNodeInfo best = null;
-    int nearest = Integer.MAX_VALUE;
-    AccessibilityNodeInfo other = Order.edge(root, true, Nodes::isStop);
-    for (int i = 0; other != null && i < 300; i++) {
-      other.getBoundsInScreen(place);
-      int away = forward ? place.top - from.bottom : from.top - place.bottom;
-      // Neighbours can overlap by a few pixels.
-      if (away > -from.height() / 3 && away < nearest && !other.equals(item)
-          && place.left < from.right && place.right > from.left) {
-        nearest = away;
-        best = other;
-      }
-      other = Order.next(other, true, Nodes::isStop);
-    }
-    goOrStop(best);
+    goOrStop(byGroups ? Groups.next(item, forward) : Groups.straight(root, item, forward));
   }
 
   private void goOrStop(AccessibilityNodeInfo item) {
