@@ -34,6 +34,15 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
     boolean isInstant(int x, int y);
 
+    /** Says the key under the finger. Returns false when the keys are not known. */
+    boolean onKey(int x, int y);
+
+    /** The finger has left the key where it was last. */
+    void onKeyLeft();
+
+    /** Whether the finger is on a keyboard of an app that types when the finger is lifted. */
+    boolean isOnAppKeys(int x, int y);
+
     /** A finger lands on an empty screen. */
     void onFirstFinger();
 
@@ -61,6 +70,16 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   private final Runnable splitTap = () -> guard(this::endSplitTap);
   private boolean passNext;
+
+  /** The finger slides over the keys of the keyboard. Android is not asked for that. */
+  private boolean sliding;
+
+  private boolean onKeys;
+
+  /** A keyboard inside an app waits for a finger that looks around. A swipe begins faster. */
+  private static final long APP_KEYS_MS = 45;
+
+  private final Runnable appKeys = () -> guard(this::startOnAppKeys);
   private int lastX;
   private int lastY;
   private boolean started;
@@ -148,6 +167,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       watchSplitTap(event);
       return;
     }
+    if (sliding) {
+      slide(event);
+      return;
+    }
     long time = event.getEventTime();
     int index = event.getActionIndex();
     switch (event.getActionMasked()) {
@@ -155,14 +178,22 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         measure();
         owner.onFirstFinger();
         touches.reset();
+        sliding = false;
+        onKeys = false;
         if (passNext || owner.isDirect() && !isAtEdge(event.getY())) {
           passNext = false;
           controller.requestDelegating();
           break;
         }
         down(event, index, time);
+        onKeys = owner.onKey(lastX, lastY);
+        if (!onKeys && owner.isOnAppKeys(lastX, lastY)) {
+          main.postDelayed(appKeys, APP_KEYS_MS);
+        }
         break;
       case MotionEvent.ACTION_POINTER_DOWN:
+        onKeys = false;
+        main.removeCallbacks(appKeys);
         down(event, index, time);
         break;
       case MotionEvent.ACTION_MOVE:
@@ -173,6 +204,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         break;
       case MotionEvent.ACTION_POINTER_UP:
       case MotionEvent.ACTION_UP:
+        main.removeCallbacks(appKeys);
         touches.up(event.getPointerId(index), time);
         break;
       case MotionEvent.ACTION_CANCEL:
@@ -180,6 +212,33 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         break;
       default:
         break;
+    }
+  }
+
+  /** Says each key that the finger reaches, and types the one where it is lifted. */
+  private void slide(MotionEvent event) {
+    switch (event.getActionMasked()) {
+      case MotionEvent.ACTION_MOVE:
+        owner.onKey(Math.round(event.getX()), Math.round(event.getY()));
+        break;
+      case MotionEvent.ACTION_UP:
+        sliding = false;
+        owner.onKeyLeft();
+        break;
+      case MotionEvent.ACTION_DOWN:
+      case MotionEvent.ACTION_CANCEL:
+      case MotionEvent.ACTION_POINTER_DOWN:
+        // Another finger ends the typing.
+        sliding = false;
+        break;
+      default:
+        break;
+    }
+  }
+
+  private void startOnAppKeys() {
+    if (started && touches.isResting()) {
+      onExplore();
     }
   }
 
@@ -275,6 +334,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   @Override
   public void onExplore() {
     touches.reset();
+    if (onKeys) {
+      sliding = true;
+      return;
+    }
     if (isOurs()) {
       controller.requestTouchExploration();
     }

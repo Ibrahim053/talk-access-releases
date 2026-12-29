@@ -79,6 +79,34 @@ final class Actions {
     return false;
   }
 
+  /** What the rotor offers for editing. The first one is the usual double tap. */
+  static List<Action> toEdit(Context context, AccessibilityNodeInfo item) {
+    List<Action> result = new ArrayList<>();
+    result.add(
+        new Action(context.getString(R.string.act_press), AccessibilityNodeInfo.ACTION_CLICK));
+    addEditing(context, result, item);
+    return result;
+  }
+
+  /** The order of the iPhone: copying and pasting come first. */
+  private static void addEditing(
+      Context context, List<Action> result, AccessibilityNodeInfo item) {
+    List<AccessibilityAction> given = item.getActionList();
+    add(context, result, given, AccessibilityAction.ACTION_COPY, R.string.act_copy);
+    add(context, result, given, AccessibilityAction.ACTION_CUT, R.string.act_cut);
+    add(context, result, given, AccessibilityAction.ACTION_PASTE, R.string.act_paste);
+    CharSequence text = item.getText();
+    boolean hint = android.os.Build.VERSION.SDK_INT >= 26 && item.isShowingHintText();
+    int length = text == null || hint ? 0 : text.length();
+    if (length > 0) {
+      int select = AccessibilityNodeInfo.ACTION_SET_SELECTION;
+      result.add(new Action(context.getString(R.string.act_select_all), select, 0, length, false));
+      result.add(new Action(context.getString(R.string.act_select), SELECT));
+      result.add(new Action(context.getString(R.string.act_start), select, 0, 0, false));
+      result.add(new Action(context.getString(R.string.act_end), select, length, length, false));
+    }
+  }
+
   static List<Action> of(Context context, AccessibilityNodeInfo item) {
     List<Action> result = new ArrayList<>();
     List<AccessibilityAction> given = item.getActionList();
@@ -90,21 +118,7 @@ final class Actions {
       }
     }
     if (item.isEditable()) {
-      CharSequence text = item.getText();
-      boolean hint =
-          android.os.Build.VERSION.SDK_INT >= 26 && item.isShowingHintText();
-      int length = text == null || hint ? 0 : text.length();
-      if (length > 0) {
-        int select = AccessibilityNodeInfo.ACTION_SET_SELECTION;
-        result.add(
-            new Action(context.getString(R.string.act_select_all), select, 0, length, false));
-        result.add(new Action(context.getString(R.string.act_select), SELECT));
-        result.add(new Action(context.getString(R.string.act_start), select, 0, 0, false));
-        result.add(new Action(context.getString(R.string.act_end), select, length, length, false));
-      }
-      add(context, result, given, AccessibilityAction.ACTION_COPY, R.string.act_copy);
-      add(context, result, given, AccessibilityAction.ACTION_CUT, R.string.act_cut);
-      add(context, result, given, AccessibilityAction.ACTION_PASTE, R.string.act_paste);
+      addEditing(context, result, item);
     }
     add(context, result, given, AccessibilityAction.ACTION_EXPAND, R.string.act_expand);
     add(context, result, given, AccessibilityAction.ACTION_COLLAPSE, R.string.act_collapse);

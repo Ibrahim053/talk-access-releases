@@ -66,6 +66,7 @@ public final class ReaderService extends AccessibilityService {
   private Menu menu;
   private TextReader textReader;
   private Curtain curtain;
+  private Upright upright;
   private Timers timers;
 
   private static final long TAP_ANSWER_MS = 120;
@@ -155,6 +156,7 @@ public final class ReaderService extends AccessibilityService {
     }
     settings.reload();
     useOwnTouch(settings.ownTouch && !left);
+    keepUpright();
     if (usedTime != settings.sayTime) {
       usedTime = settings.sayTime;
       timers.planClock();
@@ -212,6 +214,7 @@ public final class ReaderService extends AccessibilityService {
     engine = new Engine(this, speaker, second);
     Labels.load(this);
     curtain = new Curtain(this);
+    upright = new Upright(this);
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
     assistant = new Assistant(this, speaker, second, engine);
@@ -280,6 +283,7 @@ public final class ReaderService extends AccessibilityService {
     // Leaves the voice a moment to say it.
     menu.close();
     curtain.close();
+    upright.set(false);
     assistant.close();
     extensions.shutdown();
     textReader.close();
@@ -484,6 +488,17 @@ public final class ReaderService extends AccessibilityService {
     }
   }
 
+  private final Runnable keepUpright = this::keepUpright;
+
+  /** Games that get the fingers themselves may turn the screen. */
+  private void keepUpright() {
+    if (engine == null) {
+      return;
+    }
+    upright.set(
+        settings.upright && !settings.isDirect(engine.front()));
+  }
+
   /** Whether an app can get the fingers as they are. */
   boolean canPass() {
     return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && fingers != null;
@@ -531,6 +546,12 @@ public final class ReaderService extends AccessibilityService {
       if (engine == null) {
         return;
       }
+      Typing.Key key = lastKey;
+      lastKey = null;
+      if (key != null) {
+        engine.press(key);
+        return;
+      }
       int before = engine.hovers();
       if (engine.isTyping(x, y) || !canPass() || !((Fingers) fingers).passTap()) {
         engine.focusAt(x, y);
@@ -547,7 +568,39 @@ public final class ReaderService extends AccessibilityService {
 
     @Override
     public boolean isInstant(int x, int y) {
-      return engine != null && engine.isTyping(x, y);
+      return engine != null
+          && (engine.isTyping(x, y) && settings.keys == Settings.KEYS_LIFT
+              || engine.typing().isOnApp(x, y));
+    }
+
+    private Typing.Key lastKey;
+
+    @Override
+    public boolean onKey(int x, int y) {
+      if (engine == null || settings.keys != Settings.KEYS_LIFT || !engine.isTyping(x, y)) {
+        lastKey = null;
+        return false;
+      }
+      Typing.Key key = engine.typing().at(x, y);
+      if (key != null && key != lastKey) {
+        engine.typing().say(key);
+      }
+      lastKey = key;
+      return key != null;
+    }
+
+    @Override
+    public void onKeyLeft() {
+      Typing.Key key = lastKey;
+      lastKey = null;
+      if (key != null && engine != null) {
+        engine.press(key);
+      }
+    }
+
+    @Override
+    public boolean isOnAppKeys(int x, int y) {
+      return engine != null && engine.typing().isOnApp(x, y);
     }
 
     @Override
@@ -704,6 +757,7 @@ public final class ReaderService extends AccessibilityService {
     }
     if (curtain != null) {
       curtain.close();
+      upright.set(false);
     }
     if (second != null) {
       second.close();
@@ -720,6 +774,11 @@ public final class ReaderService extends AccessibilityService {
   public void onAccessibilityEvent(AccessibilityEvent event) {
     if (engine != null) {
       engine.onEvent(event);
+      if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        // Another app may be in front now.
+        main.removeCallbacks(keepUpright);
+        main.postDelayed(keepUpright, 300);
+      }
     }
   }
 
@@ -872,6 +931,12 @@ public final class ReaderService extends AccessibilityService {
         break;
       case COPY:
         used.onGesture(() -> used.copy(false));
+        break;
+      case CUT:
+        used.onGesture(() -> used.edit(AccessibilityNodeInfo.ACTION_CUT));
+        break;
+      case PASTE:
+        used.onGesture(() -> used.edit(AccessibilityNodeInfo.ACTION_PASTE));
         break;
       case APPEND:
         used.onGesture(() -> used.copy(true));

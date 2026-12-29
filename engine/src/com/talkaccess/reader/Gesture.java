@@ -55,6 +55,8 @@ enum Gesture {
   PAGE_RIGHT,
   PAGE_LEFT,
   PASS,
+  CUT,
+  PASTE,
   NOTHING;
 
   final int global;
@@ -109,6 +111,12 @@ enum Gesture {
         return PLACE;
       case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP:
         return SILENT;
+      case AccessibilityService.GESTURE_3_FINGER_TRIPLE_TAP:
+        return COPY;
+      case AccessibilityService.GESTURE_3_FINGER_SINGLE_TAP_AND_HOLD:
+        return PASTE;
+      case AccessibilityService.GESTURE_3_FINGER_DOUBLE_TAP_AND_HOLD:
+        return CUT;
       case AccessibilityService.GESTURE_3_FINGER_SWIPE_UP:
         return PAGE_NEXT;
       case AccessibilityService.GESTURE_3_FINGER_SWIPE_DOWN:
@@ -179,6 +187,8 @@ enum Gesture {
         return NOTIFICATIONS;
       case Touches.FROM_TOP_LONG:
         return QUICK_SETTINGS;
+      case Touches.THREE_FINGERS_FOUR_TAPS:
+        return CURTAIN;
       case Touches.TWO_FINGERS_FOUR_TAPS:
         return SETTINGS;
       case Touches.FOUR_FINGERS_TAP_TOP:
