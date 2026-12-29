@@ -377,6 +377,13 @@
   <string name="rotor_articles">Articles</string>
   <string name="rotor_marks">Punctuation</string>
   <string name="rotor_direct">Direct touch</string>
+  <string name="rotor_edit">Edit</string>
+  <string name="rotor_keys">Typing mode</string>
+  <string name="key_mode">Typing on the keyboard: %1$s</string>
+  <string name="keys_lift">lifting the finger types</string>
+  <string name="keys_double">a double tap types</string>
+  <string name="keep_upright">Keep the screen upright</string>
+  <string name="cut_done">Cut</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -461,6 +468,8 @@
     <item>Next page to the side</item>
     <item>Previous page to the side</item>
     <item>Pass the next touch to the app</item>
+    <item>Cut</item>
+    <item>Paste</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -519,6 +528,7 @@
     <item>Two fingers down</item>
     <item>Two fingers left</item>
     <item>Two fingers right</item>
+    <item>Three fingers four taps</item>
   </string-array>
   <string-array name="gestures">
     <item>You can change all gestures in the settings of Talk Access, for all apps or for one app. These are the usual ones, like on the iPhone</item>
@@ -532,7 +542,7 @@
     <item>Two fingers two taps and hold: give the item a name</item>
     <item>Two fingers up: read from the top. Down: read from here. Rub quickly to and fro: back</item>
     <item>Three fingers up, down, left or right: scroll one page</item>
-    <item>Three fingers one tap: where the item is. Two taps: speech off or on. Three taps: the screen curtain</item>
+    <item>Three fingers one tap: where the item is. Two taps: speech off or on. Three taps: copy. Four taps: the screen curtain (Android 13 and newer)</item>
     <item>Four fingers one tap at the top: first item. At the bottom: last item. Two taps: the braille keyboard. Three taps: time and battery</item>
     <item>Four fingers up: home. Down: notifications</item>
     <item>From the bottom edge up until it buzzes: home. Further, until the second buzz: recent apps</item>
@@ -540,7 +550,7 @@
     <item>Down then right: the menu with everything. Down then left: the voice assistant. Up then left: the extensions</item>
     <item>Right then left: back. Left then right: recent apps. Left then up: notifications</item>
     <item>Right then up: read from here. Right then down: next setting of the rotor. Up then right: long press</item>
-    <item>Three fingers tap and hold: copy the item. Two fingers three taps and hold: add it to the last copied text. Three fingers three taps and hold: the clipboard</item>
+    <item>In a text box, three fingers one tap and hold: paste. Two taps and hold: cut. All of it is also in the rotor under Edit. Two fingers three taps and hold: add the item to the last copied text. Three fingers three taps and hold: the clipboard</item>
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
     <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>

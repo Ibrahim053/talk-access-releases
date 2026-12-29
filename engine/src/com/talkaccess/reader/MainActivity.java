@@ -181,6 +181,7 @@ public final class MainActivity extends Activity {
         getString(R.string.rotor_choose),
         () -> startActivity(new Intent(this, RotorActivity.class)));
     addChoice(Settings.LAYOUT, R.string.layout, LAYOUTS, settings.layout);
+    addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     addChoice(Settings.MOVEMENT, R.string.movement, MOVEMENTS, settings.movement);
     addButton(
         getString(R.string.gestures_change),
@@ -198,6 +199,9 @@ public final class MainActivity extends Activity {
   }
 
   private void addTyping() {
+    addChoice(
+        Settings.KEYS, R.string.key_mode, new int[] {R.string.keys_lift, R.string.keys_double},
+        settings.keys);
     addChoice(Settings.ECHO, R.string.echo, ECHOES, settings.echo);
     addButton(
         getString(R.string.braille),
