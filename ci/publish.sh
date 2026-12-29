@@ -23,6 +23,13 @@ if [ "$GOOD" = no ] && [ "$PASSED" -ge 5 ] && grep -q "^سليم: أندرويد
     cat logs/*.txt | grep "^error" | sort -u | sed 's/^/- /' | cut -c1-200; } >> notes.md
 fi
 
+# نسخ جربناها ووافق صاحب المشروع تنزل للمستخدمين: تصير إصدار رسمي
+make_official() {
+for READY in $(cat ci/official.txt 2> /dev/null); do
+  gh release edit "build-$READY" --draft=false --prerelease=false --latest --title "توك اكسس السريع 1.0 (بناء $READY)" || true
+done
+}
+
 if [ "$BUILT" = success ] && [ "$GOOD" = yes ] && [ "$ALL" = yes ] && [ "$SIGNED" = yes ]; then
   # حزمة قراءة الصور تنرفع مرة وحدة، إلا إذا تغيرت
   KEY=$(unzip -p "$NAME" assets/ocr.txt | head -1)
@@ -31,14 +38,11 @@ if [ "$BUILT" = success ] && [ "$GOOD" = yes ] && [ "$ALL" = yes ] && [ "$SIGNED
       --notes "ينزلها توك اكسس لحاله. ما تحتاج تنزلها بنفسك." || exit 1
   gh release create "build-$BUILD" "$NAME" --prerelease --title "توك اكسس السريع $BUILD" --notes-file notes.md
   DONE=$?
+  make_official
   [ "$TESTED" != success ] || exit "$DONE"
 fi
 
-# نسخ جربناها ووافق صاحب المشروع تنزل للمستخدمين: تصير إصدار رسمي
-for READY in $(cat ci/official.txt 2> /dev/null); do
-  gh release edit "build-$READY" --draft=false --prerelease=false --latest --title "توك اكسس السريع 1.0 (بناء $READY)" || true
-done
-
+make_official
 TITLE="فشل البناء $BUILD"
 [ "$TESTED" = success ] && TITLE="نجح الفحص $BUILD، ولم تنشر النسخة"
 [ "${DONE:-1}" = 0 ] && TITLE="انتشرت النسخة $BUILD، وفيها أخطاء"
