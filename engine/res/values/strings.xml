@@ -44,7 +44,7 @@
   <string name="disabled">disabled</string>
   <string name="expanded">expanded</string>
   <string name="collapsed">collapsed</string>
-  <string name="unlabelled">no name</string>
+  <string name="unlabelled">item</string>
   <string name="percent">%1$d percent</string>
   <string name="empty">empty</string>
   <string name="keyboard_on">Keyboard shown</string>
@@ -391,7 +391,7 @@
   <string name="none_selected">Nothing is selected any more</string>
   <string name="alarm_stopped">The alarm is off</string>
   <string name="alarm_rings">The alarm could not be stopped from here. Its button is on the screen or in the notifications</string>
-  <string name="pictures_of_items">Read the picture of items without a name</string>
+  <string name="skip_nameless">Leave out items without a name</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>

@@ -147,7 +147,36 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst
+  cat > ext/tools/burst/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local box = EditText(activity)
+box.setText("word")
+box.setShowSoftInputOnFocus(false)
+rows.addView(box)
+box.requestFocus()
+local function add(name, press)
+  local button = Button(activity)
+  button.setText(name)
+  button.onClick = press
+  rows.addView(button)
+end
+-- Some keyboards take the whole word away for each letter and write it again.
+add("again", function()
+  local old = tostring(box.getText())
+  box.setText("")
+  box.setText(old .. "x")
+end)
+add("correct", function() box.setText("words ") end)
+add("remove", function()
+  local old = tostring(box.getText())
+  box.setText(old:sub(1, #old - 1))
+end)
+activity.setTitle("burst")
+activity.setContentView(rows)
+L
   cat > ext/tools/names/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -263,6 +292,9 @@ local picture = ImageButton(activity)
 picture.setImageResource(17301533)
 local box = EditText(activity)
 box.setText("one two three")
+local tall = activity.getResources().getDisplayMetrics().heightPixels
+first.setHeight(math.floor(tall * 0.15))
+picture.setMinimumHeight(math.floor(tall * 0.3))
 rows.addView(first)
 rows.addView(picture)
 rows.addView(box)
