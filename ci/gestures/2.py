@@ -171,7 +171,12 @@
             time.sleep(4)
 
         def overlays():
-            return adb("shell", "dumpsys", "window", "windows").count("ty=ACCESSIBILITY_OVERLAY")
+            # The captions are nearly black, and they lie in the lowest quarter of the screen.
+            raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
+            wide, high = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
+            start = len(raw) - wide * high * 4
+            spots = [start + (y * wide + x) * 4 for y in range(high * 3 // 4, high * 19 // 20, 8) for x in range(8, wide, 40)]
+            return sum(max(raw[i:i + 3]) < 60 for i in spots) * 100 // max(1, len(spots))
 
         gestures_screen()
         before = overlays()
@@ -182,12 +187,12 @@
         framed = hear(tap(1, 2), 3)
         moved = hear(swipe(1, R), 2)
         print("المكتوب على الشاشة:", before, after, turned, "|", framed, "|", moved)
-        expect("كلام القارئ مكتوب", turned + (" shown" if after > before else ""), "on", "shown")
+        expect("كلام القارئ مكتوب", "نعم" if ": on" in turned and after > before + 5 else "%s %s %s" % (turned, before, after), "نعم")
         expect("الإطار الكبير", framed, "Large frame around the item: on")
         expect("التنقل مع المكتوب", moved, "e")
         go_to("Show what the reader says", 40)
         hear(tap(1, 2), 3)
-        expect("إخفاء المكتوب", "نعم" if overlays() == before else str(overlays()), "نعم")
+        expect("إخفاء المكتوب", "نعم" if overlays() < after - 5 else str(overlays()), "نعم")
 
         # Some settings can belong to one app alone.
         settings()
@@ -220,8 +225,9 @@
         for _ in range(30):
             if "Misspelled words" in hear(swipe(1, R, D), 1.5).split(" | "):
                 break
-        words = [hear(swipe(1, D), 4), hear(swipe(1, D), 4)]
-        print("الكلمات الغلط:", words)
+        words = [hear(swipe(1, D), 7), hear(swipe(1, D), 4)]
+        kinds = re.findall(r"spelling[ 0-9]*", adb("logcat", "-d", "-s", "TalkAccess"))
+        print("الكلمات الغلط:", words, kinds[-2:], adb("shell", "settings", "get", "secure", "selected_spell_checker").strip(), adb("shell", "dumpsys", "textservices")[:600].replace("\n", " "))
         expect("الكلمات الغلط", "نعم" if any(w.startswith("wrold") or "spell checker" in w for w in words) else str(words), "نعم")
         adb("shell", "input", "keyevent", "3")
         time.sleep(4)
