@@ -153,8 +153,12 @@ final class Engine {
   }
 
   /** One tap: goes to the item under the finger. On a keyboard it types the letter. */
+  interface Consumer {
+    void take(Rect place);
+  }
+
   /** Holds the item, or lets the app feel the finger when the item knows no long press. */
-  void hold(Runnable passOn) {
+  void hold(Consumer passOn) {
     onGesture(
         () -> {
           AccessibilityNodeInfo node = here();
@@ -167,7 +171,7 @@ final class Engine {
           }
           speaker.stop();
           speaker.play(Sounds.HOLD);
-          passOn.run();
+          passOn.take(new Rect(currentPlace));
         });
   }
 
@@ -552,12 +556,17 @@ final class Engine {
     }
     String name = String.valueOf(event.getPackageName());
     boolean own = name.equals(service.getPackageName());
+    String keyboard =
+        String.valueOf(
+            android.provider.Settings.Secure.getString(
+                service.getContentResolver(),
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
     if (event.getWindowId() != typingWindow
         && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
       // Our own menu lies over the app and does not count.
       front = name;
     }
-    if (!own) {
+    if (!own && !keyboard.startsWith(name + "/")) {
       Words.get(service).pause(false);
     }
     String title = isPictureOfApp(event) ? "" : join(event);
@@ -766,6 +775,7 @@ final class Engine {
           event.isPassword()
               ? service.getString(R.string.hidden_char)
               : rotor.spell(before.subSequence(from + added, from + removed).toString());
+      speaker.play(Sounds.DELETE);
       speaker.say(service.getString(R.string.deleted, gone), true);
     }
   }
@@ -828,6 +838,7 @@ final class Engine {
       } else {
         text = app + ": " + text;
       }
+      speaker.play(Sounds.ALERT);
       second.say(SecondVoice.FOR_NOTIFICATIONS, text, false);
       return;
     }
@@ -914,7 +925,7 @@ final class Engine {
   private boolean focus(AccessibilityNodeInfo item, boolean now) {
     // The text comes first. Android needs a moment to move its frame.
     speaker.say(describe(item) + tables.place(item), now);
-    speaker.play(Nodes.sound(item));
+    speaker.play(Sounds.of(item));
     show(item);
     return true;
   }
@@ -958,7 +969,7 @@ final class Engine {
         if (found != null && !found.equals(from)) {
           movedAt = SystemClock.uptimeMillis();
           speaker.say(describe(found) + tables.place(found), true);
-          speaker.play(Nodes.sound(found));
+          speaker.play(Sounds.of(found));
           remember(found);
           return;
         }
@@ -990,8 +1001,106 @@ final class Engine {
         inside == null && Nodes.name(cell).isEmpty()
             ? service.getString(R.string.empty) : describe(item);
     speaker.say(text + tables.place(item), true);
-    speaker.play(Nodes.sound(item));
+    speaker.play(Sounds.of(item));
     show(item);
+  }
+
+  /**
+   * Whether the screen has something for this setting of the rotor. Like on the iPhone, the rotor
+   * leaves out what is not there.
+   */
+  boolean isHere(Rotor.Setting setting, AccessibilityNodeInfo item) {
+    Nodes.Filter filter = setting.filter();
+    if (filter == null || item != null && Nodes.isWeb(item)) {
+      return true;
+    }
+    AccessibilityNodeInfo root = root();
+    return root == null
+        || Order.edge(root, true, node -> Nodes.isStop(node) && filter.accepts(node)) != null;
+  }
+
+  /** The list, the bar or the page around an item. */
+  private static AccessibilityNodeInfo containerOf(AccessibilityNodeInfo item) {
+    AccessibilityNodeInfo node = item;
+    AccessibilityNodeInfo top = item;
+    for (int depth = 0; node != null && depth < 60; depth++) {
+      if (!node.equals(item) && (node.isScrollable() || node.getCollectionInfo() != null)) {
+        return node;
+      }
+      top = node;
+      node = node.getParent();
+    }
+    return top;
+  }
+
+  /** Goes to the first item of the next or the previous group on the screen. */
+  void moveToContainer(AccessibilityNodeInfo item, boolean forward) {
+    AccessibilityNodeInfo root = root();
+    if (item == null || root == null) {
+      first(true);
+      return;
+    }
+    AccessibilityNodeInfo now = containerOf(item);
+    AccessibilityNodeInfo found = item;
+    AccessibilityNodeInfo next = null;
+    for (int i = 0; i < 300 && next == null; i++) {
+      found = Order.next(found, forward, Nodes::isStop);
+      if (found == null) {
+        break;
+      }
+      if (!containerOf(found).equals(now)) {
+        next = found;
+      }
+    }
+    if (next != null && !forward) {
+      // Backward comes to the end of the group, but the user wants its beginning.
+      AccessibilityNodeInfo group = containerOf(next);
+      for (int i = 0; i < 300; i++) {
+        AccessibilityNodeInfo before = Order.next(next, false, Nodes::isStop);
+        if (before == null || !containerOf(before).equals(group)) {
+          break;
+        }
+        next = before;
+      }
+    }
+    goOrStop(next);
+  }
+
+  /** Goes to the nearest item that lies straight above or below. */
+  void moveStraight(AccessibilityNodeInfo item, boolean forward) {
+    AccessibilityNodeInfo root = root();
+    if (item == null || root == null) {
+      first(true);
+      return;
+    }
+    Rect from = new Rect();
+    Rect place = new Rect();
+    item.getBoundsInScreen(from);
+    AccessibilityNodeInfo best = null;
+    int nearest = Integer.MAX_VALUE;
+    AccessibilityNodeInfo other = Order.edge(root, true, Nodes::isStop);
+    for (int i = 0; other != null && i < 300; i++) {
+      other.getBoundsInScreen(place);
+      int away = forward ? place.top - from.bottom : from.top - place.bottom;
+      // Neighbours can overlap by a few pixels.
+      if (away > -from.height() / 3 && away < nearest && !other.equals(item)
+          && place.left < from.right && place.right > from.left) {
+        nearest = away;
+        best = other;
+      }
+      other = Order.next(other, true, Nodes::isStop);
+    }
+    goOrStop(best);
+  }
+
+  private void goOrStop(AccessibilityNodeInfo item) {
+    if (item == null) {
+      speaker.play(Sounds.EDGE);
+      speaker.say(service.getString(R.string.not_found), true);
+    } else {
+      showWhole(item);
+      focus(item, true);
+    }
   }
 
   void move(boolean forward) {
@@ -1592,6 +1701,7 @@ final class Engine {
               old == null || old.length() == 0 || isHint ? text : old + " " + text);
           boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments);
           typedAt = SystemClock.uptimeMillis();
+          speaker.play(done ? Sounds.DONE : Sounds.ERROR);
           speaker.say(done ? text : service.getString(R.string.act_failed), true);
         });
   }
@@ -1671,6 +1781,7 @@ final class Engine {
     String text = itemText();
     Clips clips = Clips.get(service);
     boolean done = append ? clips.append(text) : clips.copy(text);
+    speaker.play(done ? Sounds.COPY : Sounds.EDGE);
     speaker.say(
         service.getString(!done ? R.string.no_text : append ? R.string.appended : R.string.copied),
         true);
