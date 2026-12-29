@@ -29,6 +29,7 @@ final class Touches {
   static final int FOUR_FINGERS_TAP_BOTTOM = 9110;
 
   static final int THREE_FINGERS_FOUR_TAPS = 9111;
+  static final int ONE_FINGER_THREE_TAPS = 9112;
 
   interface Listener {
     void onGesture(int gesture, float startX);
@@ -41,6 +42,12 @@ final class Touches {
 
     /** The finger looks around on the screen. Android goes on with it. */
     void onExplore();
+
+    /** Whether a third tap means something here. Everywhere else two taps count at once. */
+    boolean wantsThird();
+
+    /** Two fingers move apart or together. Returns false when the app shall feel them. */
+    boolean onPinch(boolean apart);
 
     /** Two fingers move the screen itself. */
     void onDrag(int pointer);
@@ -59,6 +66,9 @@ final class Touches {
   private static final long STALL_MS = 350;
   private static final long TAP_MS = 280;
   private static final long BETWEEN_TAPS_MS = 260;
+
+  /** Shorter, because opening an item waits for it. */
+  private static final long THIRD_TAP_MS = 190;
   private static final long HOLD_MS = 600;
 
   /** After a tap of one finger, a finger that stays holds the item. */
@@ -194,7 +204,7 @@ final class Touches {
 
   void down(int id, float x, float y, long time) {
     if (fingers.isEmpty()) {
-      if (taps > 0 && time - tapped > BETWEEN_TAPS_MS) {
+      if (taps > 0 && time - tapped > pause()) {
         endTaps();
       }
       mode = Mode.WAITING;
@@ -318,7 +328,7 @@ final class Touches {
   /** A time is over. */
   void check(long time) {
     if (fingers.isEmpty()) {
-      if (taps > 0 && time - tapped >= BETWEEN_TAPS_MS) {
+      if (taps > 0 && time - tapped >= pause()) {
         endTaps();
       }
       return;
@@ -499,7 +509,9 @@ final class Touches {
     if (apart > 1.2 * way && apart > around) {
       if (apart > 1.5) {
         mode = Mode.OVER;
-        listener.onPassOn();
+        if (!listener.onPinch(spaces[1] > spaces[0])) {
+          listener.onPassOn();
+        }
       }
       return;
     }
@@ -602,12 +614,11 @@ final class Touches {
     tapX = firstX;
     tapY = firstY;
     if (most == 1) {
-      if (taps == 2) {
-        taps = 0;
-        gesture(AccessibilityService.GESTURE_DOUBLE_TAP);
+      if (taps == 3 || taps == 2 && !listener.wantsThird()) {
+        endTaps();
         return;
       }
-      if (listener.isInstant(tapX, tapY)) {
+      if (taps == 1 && listener.isInstant(tapX, tapY)) {
         endTaps();
         return;
       }
@@ -615,14 +626,22 @@ final class Touches {
       endTaps();
       return;
     }
-    listener.later(BETWEEN_TAPS_MS);
+    listener.later(pause());
+  }
+
+  private long pause() {
+    return tapFingers == 1 && taps == 2 ? THIRD_TAP_MS : BETWEEN_TAPS_MS;
   }
 
   private void endTaps() {
     int count = taps;
     taps = 0;
     if (tapFingers == 1) {
-      listener.onTap(tapX, tapY);
+      if (count == 1) {
+        listener.onTap(tapX, tapY);
+      } else {
+        gesture(count == 2 ? AccessibilityService.GESTURE_DOUBLE_TAP : ONE_FINGER_THREE_TAPS);
+      }
       return;
     }
     if (tapFingers == 4 && count == 1) {
