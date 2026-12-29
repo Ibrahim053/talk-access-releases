@@ -58,6 +58,10 @@ final class Typing {
   private volatile long spokenAt;
   private volatile String spoken = "";
   private volatile long pressedAt;
+
+  /** How many keys were typed whose letters have not come into the text yet. */
+  private int pressed;
+
   private volatile long clickedAt;
   private long typedAt;
 
@@ -186,6 +190,10 @@ final class Typing {
 
   /** Types the key. Runs on the thread of the engine. */
   void press(Key key) {
+    if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
+      pressed = 0;
+    }
+    pressed++;
     pressedAt = SystemClock.uptimeMillis();
     spokenAt = SystemClock.uptimeMillis();
     Key now = key;
@@ -327,8 +335,12 @@ final class Typing {
     }
     // The finger has heard the name of the key already. Saying it again would only hold up.
     // A busy app writes some letters late.
-    boolean heard = (typedAt - spokenAt < KEY_MS || typedAt - pressedAt < 3 * KEY_MS)
-        && end - start == 1 && Settings.get(service).keys == Settings.KEYS_LIFT;
+    int length = end - start;
+    boolean heard = typedAt - spokenAt < KEY_MS && length == 1
+        || typedAt - pressedAt < 3 * KEY_MS
+            && (length <= pressed || now.substring(start, end).trim().equalsIgnoreCase(spoken));
+    heard &= Settings.get(service).keys == Settings.KEYS_LIFT;
+    pressed = Math.max(0, pressed - length);
     if (hidden) {
       if (!heard) {
         speaker.say(service.getString(R.string.hidden_char), true);
@@ -347,7 +359,7 @@ final class Typing {
     }
     String letters = now.substring(start, end);
     String word =
-        echo == Settings.ECHO_LETTERS || letters.length() != 1 ? "" : wordBefore(now, end);
+        echo == Settings.ECHO_LETTERS || letters.length() != 1 && !heard ? "" : wordBefore(now, end);
     boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1;
     if (says && !heard) {
       speaker.say(rotor.spell(letters), true);

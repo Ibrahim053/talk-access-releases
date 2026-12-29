@@ -269,6 +269,7 @@
             for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
                 print("كتابة", *line)
             said = [t.lower() for t in re.findall(r"TalkAccessSpeech.*?: (.*)", log)]
+            expect("ما تتكرر الأحرف", "نعم" if not any(t in ("he", "el", "ll", "lo", "hel", "ell", "llo", "hell", "ello", "hello") for t in said) else str(said), "نعم")
             expect("كل حرف مرة وحدة", " ".join(t for t in said if len(t) == 1), "h e l l o")
             # A finger that slides types only the last key.
             x, y = keys.get("g") or keys["G"]
@@ -307,12 +308,12 @@
             expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
         # A keyboard may take several steps for one letter. Only the letter is new.
         tool("burst")
-        go_to("again", 6)
+        print("نص بخطوات:", go_to("again", 6))
         for word, wanted in (("again", "x"), ("correct", "words"), ("remove", "deleted")):
             if word != "again":
                 go_to(word, 4)
             told = hear(tap(1, 2), 3)
-            print("نص بخطوات:", word, "|", told)
+            print("نص بخطوات:", word, "|", told, "|", re.sub(r"\s+", " ", adb("logcat", "-d", "-s", "TalkAccessGesture", "TalkAccessExt", "TalkAccess", "AndroidRuntime")[-500:]))
             parts = [part.strip() for part in told.split("|")]
             expect("نص بخطوات " + word, "نعم" if any(wanted in part.lower() for part in parts) and "wordx" not in told and len(parts) <= 2 else told, "نعم")
 
