@@ -2,6 +2,10 @@
 # يجمع نتائج الفحص، وينشر النسخة إذا نجحت كلها، أو يفتح تقرير
 # publish.sh رقم_النسخة ملف.apk نتيجة_البناء نتيجة_الفحص موقّعة كل_الإصدارات
 set -uo pipefail
+# نسخ ما يبغاها صاحب المشروع منشورة: تصير مسودة، ما يشوفها أحد، وما تنحذف
+for HELD in $(cat ci/hold.txt 2> /dev/null); do
+  gh release edit "build-$HELD" --draft || true
+done
 BUILD="$1"; NAME="$2"; BUILT="$3"; TESTED="$4"; SIGNED="$5"; ALL="$6"
 {
   cat engine/NOTES.md
