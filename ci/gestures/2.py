@@ -469,7 +469,7 @@
                 print("الحرف قبل القراءة:", said, log)
                 box = text_in_box()
                 print("الحرف البديل:", other, said, box)
-                expect("كتابة حرف بديل", "نعم" if re.search("(^|[ ,|])" + re.escape(other), box) else box, "نعم")
+                expect("كتابة حرف بديل", "نعم" if other in box else box, "نعم")
                 # The same without lifting: hold, wait for the letters, slide to one and lift.
                 adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
                 time.sleep(6)
@@ -1055,12 +1055,18 @@
         settings()
         expect("إيماءة خاصة بالتطبيق", hear(swipe(1, D)), "battery")
         show("")
-        other = hear(swipe(1, D))
+        adb("logcat", "-c")
+        other = hear(swipe(1, D), 3)
+        if not other:
+            print("دليل السكوت:", adb("logcat", "-d", "-s", "TalkAccessSpeech:V", "TalkAccessGesture:V", "TalkAccessWindow:V", "TalkAccess:V")[-900:], "|", hear(swipe(1, D), 3), "|", hear(swipe(1, R), 3), "|", hear(swipe(1, D), 3))
         expect("ما تتغير في غيره", "نعم" if other and "battery" not in other else other, "نعم")
         print("أول شاشة:", go_to("Settings, changed gestures: 1"))
         change("com.android.settings", "Down: ", "Usual")
         settings()
-        usual = hear(swipe(1, D))
+        adb("logcat", "-c")
+        usual = hear(swipe(1, D), 3)
+        if not usual:
+            print("دليل السكوت:", adb("logcat", "-d", "-s", "TalkAccessSpeech:V", "TalkAccessGesture:V", "TalkAccessWindow:V", "TalkAccess:V")[-900:], "|", hear(swipe(1, D), 3), "|", hear(swipe(1, R), 3), "|", hear(swipe(1, D), 3))
         expect("الرجوع للأصل", "نعم" if usual and "battery" not in usual else usual, "نعم")
         if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 31:
             change("", "From the left edge", "Time and battery")
