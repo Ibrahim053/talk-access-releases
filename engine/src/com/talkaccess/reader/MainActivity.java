@@ -185,6 +185,7 @@ public final class MainActivity extends Activity {
       addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     }
     addButton(getString(R.string.rotor_starts), this::showRotorStarts);
+    addSwitch(Settings.WRAP, R.string.wrap);
     addSwitch(Settings.SIDE_KEY, R.string.side_key);
     addSwitch(Settings.GROUPED, R.string.grouped);
     addSwitch(Settings.CAPTIONS, R.string.captions);

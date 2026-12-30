@@ -312,12 +312,12 @@
   <string name="braille_enable">Turn on the Talk Access braille keyboard in this list, then come back</string>
   <string name="braille_ready">Braille keyboard. It opens in every edit box</string>
   <string name="rotor_volume">Volume</string>
-  <string name="rotor_choose">What is in the rotor</string>
+  <string name="rotor_choose">Customize the rotor</string>
   <string name="rotor_in">%1$s, number %2$d</string>
   <string name="rotor_out">%1$s, not in the rotor</string>
   <string name="rotor_remove">Take it out</string>
-  <string name="rotor_earlier">Earlier</string>
-  <string name="rotor_later">Later</string>
+  <string name="rotor_earlier">Move up</string>
+  <string name="rotor_later">Move down</string>
   <string name="layout">Gestures: %1$s</string>
   <string name="layout_iphone">like the iPhone</string>
   <string name="layout_jieshuo">like Jieshuo</string>
@@ -381,8 +381,8 @@
   <string name="rotor_edit">Edit</string>
   <string name="rotor_keys">Typing mode</string>
   <string name="key_mode">Typing on the keyboard: %1$s</string>
-  <string name="keys_lift">lifting the finger types</string>
-  <string name="keys_double">a double tap types</string>
+  <string name="keys_lift">touch typing, slide and lift the finger to type</string>
+  <string name="keys_double">standard typing, touch a key and tap twice</string>
   <string name="keep_upright">Keep the screen upright</string>
   <string name="cut_done">Cut</string>
   <string name="third_tap">Three taps are a long press</string>
@@ -413,7 +413,7 @@
   <string name="spelling_none">No more misspelled words</string>
   <string name="spelling_better">maybe %1$s</string>
   <string name="more_letters">Other letters: %1$s</string>
-  <string name="keys_direct">direct, a touch types at once</string>
+  <string name="keys_direct">direct touch typing, each touch types</string>
   <string name="rotor_main">Default navigation</string>
   <string name="rotor_here">Rotor in this app</string>
   <string name="rotor_starts">Rotor for each app</string>
@@ -456,6 +456,9 @@
   <string name="spack_empty">There is no sound with a known name in this file</string>
   <string name="spack_taken">%1$s is added, %2$d sounds</string>
   <string name="spack_bad">This file cannot be used. A sound must be short</string>
+  <string name="wrap">Another swipe at the end goes to the start again</string>
+  <string name="rotor_reset">Back to the usual rotor</string>
+  <string name="links_choose">Choose a link</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
