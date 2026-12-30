@@ -407,33 +407,27 @@
             return heard()
 
         if len(keys) >= 20:
-            x, y = keys["e"]
-
-            def hold(name, seconds, *moves):
-                adb("logcat", "-c")
-                steps = [(frame([(x / size[0], y / size[1])], "down"), seconds)]
-                at = (x, y)
-                for dx, dy in moves:
-                    at = (x + dx, y + dy)
-                    steps += [(frame([(at[0] / size[0], at[1] / size[1])], "move"), 0.5)]
-                draw(steps + [(frame([(at[0] / size[0], at[1] / size[1])], "up"), 0.1)])
-                time.sleep(3)
-                log = adb("logcat", "-d", "-v", "time", "-s", "TalkAccessSpeech", "TalkAccessTouch", "TalkAccessWindows")
-                for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
-                    print("الضغط المطول", name, *line)
+            def text_in_box():
                 adb("shell", "input", "keyevent", "4")
                 time.sleep(2)
-                adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
-                time.sleep(6)
+                return hear(swipe(1, L), 1.5) + " | " + hear(swipe(1, R), 1.5) + " | " + hear(swipe(1, L), 1.5)
 
-            hold("ساكن", 1.9)
-            hold("فوق", 1.5, (0, -40), (0, -80), (0, -120), (0, -160))
-            for tag in ("TalkAccessHold1", "TalkAccessHold2"):
-                adb("shell", "setprop", "log.tag." + tag, "VERBOSE")
-                hold(tag, 1.9)
-                hold(tag + " فوق", 1.5, (0, -40), (0, -80), (0, -120), (60, -120), (120, -120))
-                adb("shell", "setprop", "log.tag." + tag, "INFO")
-            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.3) + [(b"", 0.5)] + on_key("b", 0.12))):
+            adb("logcat", "-c")
+            draw(on_key("e", 1.6))
+            time.sleep(6)
+            said = heard()
+            lines = re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))
+            print("الضغط المطول:", said, lines[-1:])
+            expect("الأحرف البديلة", " | ".join(said), "Other letters")
+            more = {k: (int(x), int(y)) for k, x, y in re.findall(r"(\S)(\d+),(\d+)", lines[-1] if lines else "")}
+            other = next((k for k in more if k.lower() not in keys), None)
+            if other:
+                keys[other] = more[other]
+                said = hear(on_key(other, 0.5), 3)
+                box = text_in_box()
+                print("الحرف البديل:", other, said, box)
+                expect("كتابة حرف بديل", box, other + ", ", other + " ")
+            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08) + on_key("c", 0.05))):
                 section(4)
                 go_to("Typing on the keyboard", 6)
                 chosen = hear(tap(1, 2), 3)
@@ -445,10 +439,10 @@
                 shown = re.findall(r"isVisible=\S+|isOnScreen=\S+", adb("shell", "dumpsys", "window", "InputMethod"))
                 said = hear(steps, 3)
                 print("اللوحة ظاهرة:", shown, adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
-                box = hear(swipe(1, L), 1) + " | " + hear(swipe(1, R), 1)
+                box = text_in_box()
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
-                expect("الحرف انكتب", said.lower(), "a" if mode[0] == "a" else "b")
+                expect("الحرف انكتب", box.lower(), "a, edit box" if mode[0] == "a" else "bc, edit box")
             section(4)
             go_to("Typing on the keyboard", 6)
             hear(tap(1, 2), 3)
