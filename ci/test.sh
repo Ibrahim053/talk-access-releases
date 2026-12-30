@@ -187,6 +187,13 @@ end
 local caption = TextView(activity)
 caption.setText(Html.fromHtml("A long caption that is cut here... <a href='https://example.com/'>more</a>"))
 rows.addView(caption)
+local two = TextView(activity)
+two.setText(Html.fromHtml("Two links here: <a href='https://example.com/1'>first page</a> and <a href='https://example.com/2'>second page</a>"))
+rows.addView(two)
+local title = TextView(activity)
+title.setText("Part of the page")
+title.setTextSize(26)
+rows.addView(title)
 rows.addView(answer)
 story.setText("The long story begins here. " .. string.rep("Then one more thing happens and somebody tells about it. ", 45))
 rows.addView(story)
@@ -404,6 +411,8 @@ test_on() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   adb shell dumpsys window | grep mCurrentFocus | grep -q "Not Responding" && { adb reboot; adb wait-for-device; sleep 90; adb root > /dev/null; sleep 5; adb wait-for-device; }
   adb shell setprop log.tag.TalkAccessSpeech VERBOSE
+  # The checks look for items in circles. The users get the end of the screen as an end.
+  adb shell setprop log.tag.TalkAccessWrap VERBOSE
   adb logcat -G 4M
   adb logcat -c
   adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 3

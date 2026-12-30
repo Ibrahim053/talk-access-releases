@@ -652,7 +652,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             sys.exit(1 if bad else 0)
         # Sentences are not in the rotor before the user wants them, like on the iPhone.
         group(3)
-        go_to("What is in the rotor")
+        go_to("Customize the rotor")
         hear(tap(1, 2), 3)
         go_to("Sentences")
         expect("إضافة للدوّار", hear(tap(1, 2), 3), "Sentences, number")
