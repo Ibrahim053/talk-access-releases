@@ -395,7 +395,7 @@ final class Speaker {
    * @param now stops what is spoken. Otherwise the text waits for its turn.
    */
   synchronized void say(String text, boolean now, Runnable after) {
-    if (text == null || text.isEmpty() || closed) {
+    if (text == null || text.isEmpty() || closed || off) {
       return;
     }
     if (now) {
@@ -468,6 +468,16 @@ final class Speaker {
     restoreLater();
   }
 
+  /** The whole reader rests: no speech and no sounds, whatever happens. */
+  private volatile boolean off;
+
+  void setOff(boolean off) {
+    this.off = off;
+    if (off) {
+      stop();
+    }
+  }
+
   /** Turns the speech off or on again. Returns true when it is on. */
   synchronized boolean toggleSilent() {
     silent = !silent;
@@ -475,7 +485,7 @@ final class Speaker {
   }
 
   synchronized boolean isSilent() {
-    return silent;
+    return silent || off;
   }
 
   synchronized boolean isSpeaking() {
@@ -495,6 +505,9 @@ final class Speaker {
   }
 
   void play(int sound) {
+    if (off) {
+      return;
+    }
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessSound", Sounds.NAMES[sound]);
     }

@@ -361,6 +361,11 @@ final class Touches {
         && distance() < REST;
   }
 
+  /** The fingers have meant something already, and are still there. */
+  boolean isOver() {
+    return mode == Mode.OVER;
+  }
+
   boolean isTouched() {
     return !fingers.isEmpty();
   }
@@ -658,10 +663,12 @@ final class Touches {
     if (most > 4) {
       return;
     }
-    if (taps > 0 && tapFingers != most) {
+    if (taps > 0 && tapFingers != most && (tapFingers == 1 || most == 1
+        || Math.abs(tapFingers - most) > 1)) {
       endTaps();
     }
-    tapFingers = most;
+    // With several fingers one of them is easily missed.
+    tapFingers = taps > 0 ? Math.max(tapFingers, most) : most;
     taps++;
     tapped = time;
     tapX = firstX;
@@ -684,7 +691,9 @@ final class Touches {
 
   private long pause() {
     long usual = BETWEEN_TAPS_MS[slow];
-    return tapFingers == 1 && taps == 2 && slow == 0 ? THIRD_TAP_MS : usual;
+    // A whole hand needs longer to land again than one finger.
+    return tapFingers == 1 && taps == 2 && slow == 0 ? THIRD_TAP_MS
+        : tapFingers >= 3 ? usual + 90 : usual;
   }
 
   private void endTaps() {

@@ -252,7 +252,8 @@ final class Rotor {
     if (start == Settings.START_ACTIONS && item != null) {
       return Setting.ACTIONS;
     }
-    if (!turned && item != null && Actions.hasOwn(item)) {
+    // What the user has chosen in this app stays, also on items with actions of their own.
+    if (!turnedHere && item != null && Actions.hasOwn(item)) {
       return Setting.ACTIONS;
     }
     return setting.fits(item) ? setting : Setting.CHARACTERS;
