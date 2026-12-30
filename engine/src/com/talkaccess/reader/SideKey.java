@@ -17,7 +17,7 @@ import android.util.Log;
  */
 final class SideKey {
 
-  private static final long BETWEEN_MS = 1300;
+  private static final long BETWEEN_MS = 1500;
 
   /** More presses call for help on many phones, so a fourth one must not come. */
   private static final long AFTER_MS = 800;

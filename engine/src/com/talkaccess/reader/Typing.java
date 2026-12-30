@@ -12,7 +12,9 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Typing with the fingers, and what is spoken while the text changes. The keys of the keyboard are
@@ -25,8 +27,8 @@ final class Typing {
     final AccessibilityNodeInfo node;
     final String name;
 
-    /** A small window over the keys, with the other letters of a key that is held. */
-    final boolean onTop;
+    /** One of the other letters of a held key. They lie over the usual keys. */
+    boolean onTop;
 
     private Key(AccessibilityNodeInfo node, boolean onTop) {
       this.node = node;
@@ -170,6 +172,7 @@ final class Typing {
       AccessibilityNodeInfo node = Order.edge(root, true, Nodes::isStop);
       while (node != null && found.size() < MOST_KEYS) {
         Key key = new Key(node, one.getId() != id);
+        key.onTop |= others.contains(key.name);
         if (!key.name.isEmpty() && !key.place.isEmpty()) {
           found.add(key);
         }
@@ -269,8 +272,12 @@ final class Typing {
       }
     }
     boolean done = now != null && now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    others = new HashSet<>();
     speaker.play(done ? Sounds.KEY : Sounds.ERROR);
   }
+
+  /** The names of the other letters that the keyboard shows for a held key. */
+  private volatile Set<String> others = new HashSet<>();
 
   /** The names of the keys before one was held. */
   private final List<String> before = new ArrayList<>();
@@ -300,14 +307,18 @@ final class Typing {
     partial = 3;
     readKeys();
     StringBuilder more = new StringBuilder();
+    Set<String> found = new HashSet<>();
     for (Key key : keys) {
       if (!before.contains(key.name)) {
+        key.onTop = true;
+        found.add(key.name);
         more.append(more.length() > 0 ? ", " : "").append(key.name);
       }
     }
     if (more.length() == 0) {
       return false;
     }
+    others = found;
     speaker.say(service.getString(R.string.more_letters, more), true);
     return true;
   }
