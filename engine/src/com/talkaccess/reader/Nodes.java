@@ -93,7 +93,14 @@ final class Nodes {
       return true;
     }
     // Lists and pages take the input focus, but nobody works with them as one item.
-    return node.isFocusable() && !node.isScrollable() && !className(node).endsWith("WebView");
+    return node.isFocusable() && !isList(node) && !className(node).endsWith("WebView");
+  }
+
+  /** Also when all of it fits on the screen, so that nothing can be scrolled. */
+  static boolean isList(AccessibilityNodeInfo node) {
+    String name = className(node);
+    return node.isScrollable() || node.getCollectionInfo() != null || name.endsWith("ScrollView")
+        || name.endsWith("RecyclerView") || name.endsWith("ListView");
   }
 
   static boolean isHeading(AccessibilityNodeInfo node) {
