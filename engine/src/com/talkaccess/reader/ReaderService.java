@@ -706,18 +706,22 @@ public final class ReaderService extends AccessibilityService {
             return;
           }
           heldKey = key;
-          engine.holdKey(
-              key,
-              () ->
-                  main.post(
-                      () -> {
-                        if (heldKey == key) {
-                          speaker.play(Sounds.HOLD);
-                          onKeysEnd();
-                          ((Fingers) fingers).passKey();
-                        }
-                      }));
+          engine.holdKey(key, () -> passKey(key, false), () -> passKey(key, true));
         };
+
+    /** Only the keyboard knows the other letters, so it gets the finger that is still there. */
+    private void passKey(Typing.Key key, boolean look) {
+      main.post(
+          () -> {
+            if (heldKey == key || heldKey == NO_KEY) {
+              if (!look) {
+                speaker.play(Sounds.HOLD);
+              }
+              onKeysEnd();
+              ((Fingers) fingers).passKey(look);
+            }
+          });
+    }
 
     @Override
     public void onKeysEnd() {
