@@ -429,11 +429,28 @@
                 keys[other] = more[other]
                 adb("logcat", "-c")
                 said = hear(on_key(other, 0.4), 4)
-                log = re.findall(r"other letter.*", adb("logcat", "-d", "-s", "TalkAccess"))
+                log = re.findall(r"STATE_\w+", adb("logcat", "-d", "-s", "TalkAccessTouch"))
                 print("الحرف قبل القراءة:", said, log)
                 box = text_in_box()
                 print("الحرف البديل:", other, said, box)
                 expect("كتابة حرف بديل", box, other + ", ", other + " ")
+                # The same without lifting: hold, wait for the letters, slide to one and lift.
+                adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
+                time.sleep(6)
+                if "mInputShown=true" not in adb("shell", "dumpsys", "input_method"):
+                    go_to("edit box", 6)
+                    hear(tap(1, 2), 5)
+                adb("logcat", "-c")
+                x, y = keys["e"]
+                to_x, to_y = keys[other]
+                steps = [(frame([(x / size[0], y / size[1])], "down"), 5)]
+                for part in range(1, 6):
+                    steps += [(frame([((x + (to_x - x) * part / 5) / size[0], (y + (to_y - y) * part / 5) / size[1])], "move"), 0.3)]
+                said = hear(steps + [(frame([(to_x / size[0], to_y / size[1])], "up"), 0.1)], 4)
+                log = re.findall(r"STATE_\w+", adb("logcat", "-d", "-s", "TalkAccessTouch"))
+                box = text_in_box()
+                print("الحرف بالسحب:", said, log, box)
+                expect("حرف بديل بالسحب", box, other + ", ", other + " ")
             # With words only, the finger hears its keys, and no letters come on their own.
             adb("shell", "am", "force-stop", "com.google.android.settings.intelligence")
             section(4)
