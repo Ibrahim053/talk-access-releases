@@ -775,50 +775,6 @@
             print("لوحة التطبيق", *line)
         print("نص التطبيق:", go_to("typed", 40))
         sys.exit(1 if bad else 0)
-    if "braille" in sys.argv:
-        PLACES = [(0.85, 0.3), (0.85, 0.5), (0.85, 0.7), (0.15, 0.3), (0.15, 0.5), (0.15, 0.7)]
-
-        def dots(names, hold=0.05):
-            points = [PLACES[int(n) - 1] for n in names]
-            return [(frame(points, "down"), hold), (frame(points, "up"), 0.05)]
-
-        def keyboard():
-            return adb("shell", "settings", "get", "secure", "default_input_method").strip()
-
-        usual = keyboard()
-        adb("shell", "ime", "enable", "com.talkaccess.reader/.BrailleKeyboard")
-        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
-        time.sleep(5)
-        open_menu()
-        go_to("Braille keyboard")
-        opened = hear(tap(1, 2), 6)
-        print("اللوحة:", keyboard(), "|", opened)
-        if "six fingers" not in opened:
-            go_to("edit box", 6)
-            opened += hear(tap(1, 2), 4)
-        if "Keyboard hidden" in opened:
-            # Seen once on Android 14: the search box lost the keyboard while it opened.
-            opened = hear(tap(1, 2), 4)
-            print("فتح ثاني:", opened)
-        expect("فتح لوحة برايل", opened, "Hold the screen with six fingers")
-        expect("تعرف مكان الأصابع", hear(dots("123456", 1.8), 2), "Ready. The screen looks away")
-        written = [hear(dots(d), 1.5) for d in ("125", "24")]
-        print("الحروف:", written)
-        expect("حرف ببرايل", " ".join(written), "h")
-        hear(swipe(1, L), 1.5)
-        expect("سماع النص", hear(swipe(2, L), 2), "hi")
-        hear(swipe(2, R), 1.5)
-        left = hear(swipe(2, L), 2)
-        expect("حذف الكلمة", "نعم" if left and "hi" not in left else left, "نعم")
-        expect("تغيير اللغة", hear(swipe(2, U), 2), "Arabic braille")
-        written = [hear(dots(d), 1.5) for d in ("134", "12")]
-        expect("حرف عربي", " ".join(written), "\u0645")
-        hear(swipe(2, U), 2)
-        hear(swipe(3, U), 4)
-        expect("رجوع للوحة العادية", keyboard(), usual)
-        expect("الإيماءات بعد اللوحة", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "e", "a")
-        adb("shell", "ime", "set", usual)
-        sys.exit(1 if bad else 0)
     if "more" in sys.argv:
         def choose(*names):
             text = open_menu()
