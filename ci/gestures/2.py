@@ -381,7 +381,7 @@
                 time.sleep(0.5)
             time.sleep(4)
             said = heard()
-            print("الزر الجانبي:", said, adb("logcat", "-d", "-s", "TalkAccess")[-200:])
+            print("الزر الجانبي:", said, re.findall(r"(\d\d\.\d+) .*(side button.*)", adb("logcat", "-d", "-v", "time", "-s", "TalkAccess")))
             expect("الزر الجانبي", " | ".join(said), state)
             adb("shell", "input", "keyevent", "82")
             time.sleep(3)
@@ -429,7 +429,7 @@
                 keys[other] = more[other]
                 said = hear(on_key(other, 0.4), 3)
                 box = text_in_box()
-                print("الحرف البديل:", other, said, box)
+                print("الحرف البديل:", other, said, box, re.findall("other letter.*", adb("logcat", "-d", "-s", "TalkAccess")))
                 expect("كتابة حرف بديل", box, other + ", ", other + " ")
             # With words only, the finger hears its keys, and no letters come on their own.
             adb("shell", "am", "force-stop", "com.google.android.settings.intelligence")
@@ -460,6 +460,8 @@
                 said = hear(steps, 3)
                 print("اللوحة ظاهرة:", shown, adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 box = text_in_box()
+                if "edit box" not in box:
+                    box += " | " + go_to("edit box", 8)
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
                 expect("الحرف انكتب", box.lower(), "a, edit box" if mode[0] == "a" else "bc, edit box")
