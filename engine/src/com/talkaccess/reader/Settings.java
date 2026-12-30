@@ -34,7 +34,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final int KEYS_LIFT = 0;
   static final int KEYS_DOUBLE = 1;
 
-  /** The keyboard gets the fingers as they are. */
+  /** A key types at once, without being heard first. */
   static final int KEYS_DIRECT = 2;
   static final String SKIP_NAMELESS = "skip_nameless";
   static final String GROUPED = "grouped";

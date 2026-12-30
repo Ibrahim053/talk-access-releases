@@ -413,7 +413,7 @@
   <string name="spelling_none">ما فيه كلمات غلط ثانية</string>
   <string name="spelling_better">يمكن %1$s</string>
   <string name="more_letters">أحرف ثانية: %1$s</string>
-  <string name="keys_direct">مباشر، الكيبورد يحس بإصبعك بنفسه</string>
+  <string name="keys_direct">مباشر، اللمسة تكتب على طول</string>
   <string name="rotor_main">التنقل الافتراضي</string>
   <string name="rotor_here">الدوّار في هذا التطبيق</string>
   <string name="rotor_starts">الدوّار في كل تطبيق</string>
