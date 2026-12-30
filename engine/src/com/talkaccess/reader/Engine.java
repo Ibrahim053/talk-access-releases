@@ -598,7 +598,7 @@ final class Engine {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
     long now = SystemClock.uptimeMillis();
-    if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
+    if (!title.isEmpty() && !isReturning() && !typing.isMarking() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
       speaker.play(Look.soundOf(String.valueOf(event.getClassName())));
@@ -637,6 +637,11 @@ final class Engine {
   /** Puts the reader on the first item, or on the text box where the user can write. */
   private void enterNewWindow() {
     if (sleep.isAsleep()) {
+      return;
+    }
+    if (isReturning()) {
+      handler.removeCallbacks(enterWindow);
+      handler.postDelayed(enterWindow, 1300);
       return;
     }
     AccessibilityNodeInfo focused = service.findFocus(FOCUS);
@@ -1102,6 +1107,17 @@ final class Engine {
   /** Begins to go through the parts of one item, or ends it. */
   void splitItem() {
     pieces.toggle(textBox());
+  }
+
+  private volatile long returnsAt = -10_000;
+
+  /** Our own menu closes, and what comes next is said by the one who has opened it. */
+  void expectReturn() {
+    returnsAt = SystemClock.uptimeMillis();
+  }
+
+  private boolean isReturning() {
+    return SystemClock.uptimeMillis() - returnsAt < 1200;
   }
 
   /** Goes back to the item without a word. */
@@ -1631,7 +1647,12 @@ final class Engine {
     AccessibilityNodeInfo root = root();
     AccessibilityNodeInfo box =
         root == null ? null : root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-    return box != null && box.isEditable() ? box : null;
+    if (box != null && box.isEditable()) {
+      return box;
+    }
+    // The user is on a box, but he has not pressed it yet.
+    AccessibilityNodeInfo item = here();
+    return item != null && item.isEditable() ? item : null;
   }
 
   interface Items {
