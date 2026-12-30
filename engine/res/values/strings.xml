@@ -412,6 +412,50 @@
   <string name="spelling_missing">The spell checker of this phone is off or does not answer</string>
   <string name="spelling_none">No more misspelled words</string>
   <string name="spelling_better">maybe %1$s</string>
+  <string name="more_letters">Other letters: %1$s</string>
+  <string name="keys_direct">direct, the keyboard feels the finger itself</string>
+  <string name="rotor_main">Default navigation</string>
+  <string name="rotor_here">Rotor in this app</string>
+  <string name="rotor_starts">Rotor for each app</string>
+  <string name="start_usual">as chosen last</string>
+  <string name="share_app">Share %1$s</string>
+  <string name="share_reader">Share Talk Access</string>
+  <string name="side_key">Three presses of the side button turn the speech off and on</string>
+  <string name="describe">Describe pictures</string>
+  <string name="describe_item">What this item shows, with Gemini</string>
+  <string name="describe_screen">What the whole screen shows, with Gemini</string>
+  <string name="describe_eyes_item">Send this item to Be My Eyes</string>
+  <string name="describe_eyes_screen">Send the screen to Be My Eyes</string>
+  <string name="describe_send">Send this item to another app</string>
+  <string name="describe_wait">Gemini is looking</string>
+  <string name="describe_failed">The description failed: %1$s</string>
+  <string name="describe_no_app">This app is not on the phone</string>
+  <string name="describe_no_key">Gemini needs your own free key. Put it in here</string>
+  <string name="describe_nothing">Gemini gave no description</string>
+  <string name="describe_limit">Gemini takes no more pictures for now. Try later</string>
+  <string name="describe_bad_key">Gemini does not accept the key</string>
+  <string name="gemini_key">Gemini key for describing pictures: %1$s</string>
+  <string name="gemini_there">there</string>
+  <string name="gemini_none">none</string>
+  <string name="gemini_page">Get a Gemini key from Google</string>
+  <string name="gemini_hint">The key</string>
+  <string name="gemini_note">A picture is sent to Google only when you ask for its description. The key stays on this phone</string>
+  <string name="spack_now">Sound pack: %1$s</string>
+  <string name="spack_usual">the sounds of Talk Access</string>
+  <string name="spack_new">Make a new pack</string>
+  <string name="spack_take">Add a pack from a file</string>
+  <string name="spack_share">Share this pack</string>
+  <string name="spack_delete">Delete this pack</string>
+  <string name="spack_sure">Delete %1$s?</string>
+  <string name="spack_name">Name of the pack</string>
+  <string name="spack_made">The pack is ready. Press a sound to choose your own</string>
+  <string name="spack_hear">Hear it</string>
+  <string name="spack_choose">Choose another sound file</string>
+  <string name="spack_reset">Back to the usual sound</string>
+  <string name="spack_own">%1$s, your own</string>
+  <string name="spack_empty">There is no sound with a known name in this file</string>
+  <string name="spack_taken">%1$s is added, %2$d sounds</string>
+  <string name="spack_bad">This file cannot be used. A sound must be short</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -447,6 +491,7 @@
     <item>It did not work</item>
     <item>The screen goes off</item>
     <item>The screen comes on</item>
+    <item>A key is typed</item>
   </string-array>
   <string-array name="action_names">
     <item>Next item</item>
@@ -504,6 +549,7 @@
     <item>The app after it</item>
     <item>Go into the group</item>
     <item>Go out of the group</item>
+    <item>Describe the picture of the item with Gemini</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -591,6 +637,9 @@
     <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>
     <item>Text selection in the rotor of a text box: up or down chooses characters, words, lines or all. Then left or right selects. Group navigation in the settings: a swipe goes from group to group, two fingers to the right go into a group, and to the left out of it</item>
     <item>Three fingers down on the home screen: search the phone. Settings only for one app are in the menu of the reader</item>
+    <item>On the keyboard, keep the finger on a key: the other letters of it appear. Slide to one and lift. Typing can work by lifting, by a double tap or directly: choose it in the rotor under Typing mode or in the settings</item>
+    <item>Default navigation in the rotor goes from post to post or comment to comment without the small buttons. The buttons are under Actions. In the menu of the reader you choose for each app where the rotor stands</item>
+    <item>Three presses of the side button: speech off or on</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>

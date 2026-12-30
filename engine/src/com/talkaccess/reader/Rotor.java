@@ -54,6 +54,7 @@ final class Rotor {
     SELECTION(R.string.rotor_select),
     MISSPELLED(R.string.rotor_spelling),
     ACTIONS(R.string.rotor_actions),
+    MAIN(R.string.rotor_main),
     SCROLL(R.string.rotor_scroll),
     KEYS(R.string.rotor_keys),
     GROUPED(R.string.grouped),
@@ -175,7 +176,7 @@ final class Rotor {
           Setting.MISSPELLED, Setting.RATE, Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
-          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.BRAILLE);
+          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.MAIN, Setting.BRAILLE);
 
   private final Context context;
   private final Engine engine;
@@ -196,6 +197,11 @@ final class Rotor {
 
   /** The user turned the rotor on this item, so its actions do not come first any more. */
   private boolean turned;
+
+  /** The user turned the rotor in this app, so the choice for the app does not count any more. */
+  private boolean turnedHere;
+
+  private String lastApp = "";
 
   Rotor(Context context, Engine engine, Speaker speaker) {
     this.context = context;
@@ -230,6 +236,18 @@ final class Rotor {
 
   /** Like the iPhone: when the app has actions for an item, up and down go through them. */
   private Setting settingFor(AccessibilityNodeInfo item) {
+    String app = engine.front();
+    if (!app.equals(lastApp)) {
+      lastApp = app;
+      turnedHere = false;
+    }
+    int start = turnedHere ? Settings.START_USUAL : Settings.get(context).rotorStart(app);
+    if (start == Settings.START_MAIN) {
+      return Setting.MAIN;
+    }
+    if (start == Settings.START_ACTIONS && item != null) {
+      return Setting.ACTIONS;
+    }
     if (!turned && item != null && Actions.hasOwn(item)) {
       return Setting.ACTIONS;
     }
@@ -238,7 +256,10 @@ final class Rotor {
 
   void choose(AccessibilityNodeInfo item, int step) {
     List<Setting> all = chosen(Settings.get(context).rotor);
-    int place = all.indexOf(settingFor(item));
+    // An item with actions begins with them. Turning still goes on from what was chosen last, so
+    // that the settings always come in the same order.
+    Setting now = settingFor(item);
+    int place = all.indexOf(turnedHere && setting.fits(item) ? setting : now);
     if (place < 0) {
       place = step > 0 ? -1 : all.size();
     }
@@ -251,6 +272,7 @@ final class Rotor {
     setting = all.get(place);
     resetPlace();
     turned = true;
+    turnedHere = true;
     speaker.say(context.getString(setting.title), true);
   }
 
@@ -283,10 +305,10 @@ final class Rotor {
         break;
       case KEYS:
         Settings typing = Settings.get(context);
-        int keys = 1 - typing.keys;
+        int modes = KEY_MODES.length - (((ReaderService) context).canPass() ? 0 : 1);
+        int keys = (typing.keys + (forward ? 1 : modes - 1)) % modes;
         typing.stored.edit().putInt(Settings.KEYS, keys).apply();
-        speaker.say(
-            context.getString(keys == 0 ? R.string.keys_lift : R.string.keys_double), true);
+        speaker.say(context.getString(KEY_MODES[keys]), true);
         break;
       case SCROLL:
         engine.page(item, forward);
@@ -296,6 +318,10 @@ final class Rotor {
       case LINES:
       case SENTENCES:
         moveInText(item, forward);
+        break;
+      case MAIN:
+        Loose loose = new Loose();
+        engine.moveTo(node -> engine.isItem(node) && loose.isMain(node), forward);
         break;
       case CONTAINERS:
         engine.moveOver(item, true, forward);
@@ -351,6 +377,10 @@ final class Rotor {
         break;
     }
   }
+
+  static final int[] KEY_MODES = {
+    R.string.keys_lift, R.string.keys_double, R.string.keys_direct
+  };
 
   private static final int[] MARKS = {R.string.marks_voice, R.string.marks_some, R.string.marks_all};
 
