@@ -434,13 +434,11 @@
         size = [int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
 
         def on_key(letter, time_down, times=1):
+            # The keyboard can have another height when it opens again.
+            keys.update(read_keys())
             x, y = keys[letter]
             place = [(x / size[0], y / size[1])]
             return [(frame(place, "down"), time_down), (frame(place, "up"), 0.1)] * times
-
-        def typed():
-            log = adb("shell", "dumpsys", "activity", "top")
-            return heard()
 
         if len(keys) >= 20:
             def text_in_box():
@@ -464,6 +462,7 @@
             other = next((k for k in more if k.lower() not in keys), None)
             if other:
                 keys[other] = more[other]
+                dx, dy = (more[other][i] - keys["e"][i] for i in (0, 1))
                 adb("logcat", "-c")
                 said = hear(on_key(other, 0.4), 4)
                 log = re.findall(r"STATE_\w+", adb("logcat", "-d", "-s", "TalkAccessTouch"))
@@ -477,9 +476,10 @@
                 if "mInputShown=true" not in adb("shell", "dumpsys", "input_method"):
                     go_to("edit box", 6)
                     hear(tap(1, 2), 5)
+                keys.update({k: v for k, v in read_keys().items() if k != other})
                 adb("logcat", "-c")
                 x, y = keys["e"]
-                to_x, to_y = keys[other]
+                to_x, to_y = x + dx, y + dy
                 steps = [(frame([(x / size[0], y / size[1])], "down"), 5)]
                 for part in range(1, 6):
                     steps += [(frame([((x + (to_x - x) * part / 5) / size[0], (y + (to_y - y) * part / 5) / size[1])], "move"), 0.3)]
@@ -504,7 +504,7 @@
             go_to("Typing: ", 8)
             for _ in range(3):
                 hear(tap(1, 2), 2)
-            for mode, steps in (("standard typing", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct touch typing", on_key("b", 0.08) + on_key("c", 0.05))):
+            for mode in ("standard typing", "direct touch typing"):
                 section(4)
                 go_to("Typing on the keyboard", 6)
                 chosen = hear(tap(1, 2), 3)
@@ -513,9 +513,8 @@
                 if not re.search("mInputShown=true", adb("shell", "dumpsys", "input_method")) or not re.search(r"InputMethod.*\n(?:.*\n)*?.*isVisible=true", adb("shell", "dumpsys", "window", "InputMethod")):
                     go_to("edit box", 6)
                     hear(tap(1, 2), 5)
-                shown = re.findall(r"isVisible=\S+|isOnScreen=\S+", adb("shell", "dumpsys", "window", "InputMethod"))
+                steps = on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2) if mode[0] == "s" else on_key("b", 0.08) + on_key("c", 0.05)
                 said = hear(steps, 3)
-                print("اللوحة ظاهرة:", shown, adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 box = text_in_box()
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
