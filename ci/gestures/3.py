@@ -217,6 +217,31 @@
             expect("مفاتيح فويس أوفر", yes(all(keys[:3]), keys), "نعم")
             expect("التنقل السريع", yes("Quick keys: on" in keys[3] and keys[4] and "Quick keys: off" in keys[5], keys), "نعم")
 
+        # How much of the processor the reader takes while nobody does anything.
+        def busy(seconds):
+            def ticks():
+                pid = adb("shell", "pidof", "com.talkaccess.reader").split()[:1]
+                parts = adb("shell", "cat", "/proc/%s/stat" % pid[0]).rsplit(")", 1)[-1].split() if pid else []
+                return int(parts[11]) + int(parts[12]) if len(parts) > 12 else 0
+            before = ticks()
+            time.sleep(seconds)
+            return round((ticks() - before) * 1.0 / seconds, 1)
+
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(15)
+        idle = busy(30)
+        adb("shell", "input", "keyevent", "223")
+        time.sleep(8)
+        dark = busy(30)
+        adb("shell", "input", "keyevent", "224")
+        adb("shell", "wm", "dismiss-keyguard")
+        time.sleep(5)
+        sensors = [i for i in adb("shell", "dumpsys", "sensorservice").split("\n") if "talkaccess" in i.lower() and "active" in i.lower()][:3]
+        wakes = [i.strip() for i in adb("shell", "dumpsys", "power").split("\n") if "talkaccess" in i.lower() and "WAKE_LOCK" in i][:3]
+        print("دليل البطارية: المعالج بالمئة والشاشة تعمل", idle, "والشاشة مطفأة", dark, "حساسات", sensors, "منع النوم", wakes)
+        expect("الاستهلاك والجوال ساكن", yes(idle <= 3 and dark <= 1, (idle, dark)), "نعم")
+        expect("لا يمنع نوم الجوال", yes(not wakes, wakes), "نعم")
+
         # The sounds of the lock, and the news about a new version.
         adb("shell", "settings", "put", "global", "talk_access_test_update", "1")
         adb("logcat", "-c")
