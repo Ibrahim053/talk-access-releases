@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
+import android.util.Log;
 import android.view.Display;
 import com.talkaccess.ext.ui.SharedFiles;
 import java.io.ByteArrayOutputStream;
@@ -91,6 +92,10 @@ final class Describer {
         + "what is in front of them and where. No formatting. "),
     TEXT("Read all the text in this picture out exactly as it is written, in its own language and "
         + "in the right order. Add nothing else. If there is no text, only say so. "),
+    EXPLORE("Find the things in this picture that a blind person wants to touch on the screen: "
+        + "people, animals, objects, buttons and pieces of text, 25 at most. Give a JSON list and "
+        + "nothing else. Each entry is {\"box_2d\": [ymin, xmin, ymax, xmax], \"label\": \"what it "
+        + "is, in a few words\"} with numbers from 0 to 1000. "),
     QUESTION("A blind person asks about this picture. Answer in short, plain sentences without "
         + "formatting, and say so when the picture does not show it. The question: ");
 
@@ -135,6 +140,35 @@ final class Describer {
     take(area, picture -> {
       say(service.getString(R.string.describe_wait));
       say(answerOrError(picture, wish, question));
+    });
+  }
+
+  /** The phones of the tests have no key, so there the answer is always the same. */
+  static boolean isTest() {
+    return Log.isLoggable("TalkAccessPicture", Log.VERBOSE);
+  }
+
+  /** Opens the picture so that the finger can feel where each thing is. */
+  void explore(Rect area) {
+    take(area, picture -> {
+      say(service.getString(R.string.describe_wait));
+      String found;
+      try {
+        found = isTest()
+            ? "```json\n[{\"box_2d\":[0,0,500,1000],\"label\":\"a red car\"},"
+                + "{\"box_2d\":[600,100,900,500],\"label\":\"a man\"}]```"
+            : answer(picture, Wish.EXPLORE, "");
+      } catch (IOException | JSONException e) {
+        say(service.getString(R.string.describe_failed, String.valueOf(e.getMessage())));
+        return;
+      }
+      main.post(() -> {
+        if (!ExploreActivity.show(service, picture, found)) {
+          // It is a message about the key or the limit, or there is nothing to feel.
+          listener.onText(found.startsWith("[") || found.startsWith("`")
+              ? service.getString(R.string.describe_nothing) : found);
+        }
+      });
     });
   }
 
