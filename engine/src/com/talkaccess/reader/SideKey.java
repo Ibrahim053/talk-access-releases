@@ -45,13 +45,14 @@ final class SideKey {
   private static final long LOOK_MS = 40;
 
   private static final long LOOK_FOR_MS = 1200;
+  private static final long LATE_MS = 500;
 
   private final Runnable look = this::look;
 
   private void look() {
     PowerManager power = context.getSystemService(PowerManager.class);
     changed(power.isInteractive());
-    if (SystemClock.uptimeMillis() < lookUntil) {
+    if (SystemClock.uptimeMillis() < lookUntil + LATE_MS) {
       main.postDelayed(look, LOOK_MS);
     }
   }
@@ -82,8 +83,17 @@ final class SideKey {
     main.postDelayed(look, LOOK_MS);
   }
 
-  /** The screen has gone on or off, as Android tells it. */
-  void changed(boolean on) {
+  /**
+   * Android tells that the screen went on or off. This comes late, often after the next press. As
+   * long as the screen is asked for its state it would count a press twice, so it does not count.
+   */
+  void told(boolean on) {
+    if (SystemClock.uptimeMillis() >= lookUntil + LATE_MS) {
+      changed(on);
+    }
+  }
+
+  private void changed(boolean on) {
     if (on != lastOn) {
       lastOn = on;
       pressed(on);

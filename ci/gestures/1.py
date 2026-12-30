@@ -478,6 +478,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             return int(found.group(1)) if found else 0
 
         old = version()
+        # Another check has found a version already. A new process knows nothing about it.
+        adb("shell", "kill $(pidof com.talkaccess.reader)")
+        time.sleep(12)
         group(7)
         button = go_to("Check for updates", 30)
         expect("زر التحديث", button, "Check for updates")
