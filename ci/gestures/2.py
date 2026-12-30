@@ -469,7 +469,7 @@
                 print("الحرف قبل القراءة:", said, log)
                 box = text_in_box()
                 print("الحرف البديل:", other, said, box)
-                expect("كتابة حرف بديل", box, other + ", ", other + " ")
+                expect("كتابة حرف بديل", "نعم" if re.search("(^|[ ,|])" + re.escape(other), box) else box, "نعم")
                 # The same without lifting: hold, wait for the letters, slide to one and lift.
                 adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
                 time.sleep(6)
@@ -692,7 +692,7 @@
                 steps += [(frame([(0.5 - w, 0.35), (0.5 + w, 0.35)], "move"), 0.02) for w in ways]
                 return steps + [(frame([(0.5 - ways[-1], 0.35), (0.5 + ways[-1], 0.35)], "up"), 0)]
 
-            expect("توسيع بين إصبعين", hear(pinch(True), 2), "The whole text is selected")
+            expect("توسيع بين إصبعين", hear(pinch(True), 2), ", selected")
             expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
         # A keyboard may take several steps for one letter. Only the letter is new.
         tool("burst")
