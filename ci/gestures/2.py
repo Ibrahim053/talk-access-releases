@@ -291,6 +291,39 @@
         focus = re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1]
         print("المزيد:", opened, focus)
         expect("المزيد في الكابشن", "نعم" if focus and "LuaActivity" not in focus[0] else str(focus), "نعم")
+        # Several links in one text: the reader asks which one.
+        tool("posts")
+        go_to("Two links", 40)
+        asked = hear(tap(1, 2), 4)
+        first = go_to("first page", 6)
+        chosen = hear(tap(1, 2), 5)
+        focus = re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1]
+        print("الروابط:", asked, "|", first, "|", chosen, focus)
+        expect("عدة روابط", "نعم" if first and focus and "LuaActivity" not in focus[0] else str(focus), "نعم")
+
+        # Headings that the app does not mark: a large text.
+        tool("posts")
+        go_to("Comment one", 6)
+        turn_to("Headings")
+        titles = [hear(swipe(1, D), 2), hear(swipe(1, D), 2)]
+        print("العناوين:", titles)
+        expect("عناوين التطبيق", titles[0], "Part of the page")
+        expect("لا عنوان غيره", "نعم" if "Comment" not in titles[1] and "Like" not in titles[1] else titles[1], "نعم")
+
+        # At both ends the reader stops and stays there.
+        adb("shell", "setprop", "log.tag.TalkAccessWrap", "INFO")
+        ends = []
+        for way in (L, R):
+            for _ in range(40):
+                if "Nothing more" in hear(swipe(1, way), 1.2):
+                    break
+            stays = [hear(swipe(1, way), 1.5) for _ in range(3)]
+            back = hear(swipe(1, L if way == R else R), 1.5)
+            ends += [stays, back]
+        adb("shell", "setprop", "log.tag.TalkAccessWrap", "VERBOSE")
+        print("الأطراف:", ends)
+        expect("يوقف في الطرف", "نعم" if not any(ends[0] + ends[2]) and ends[1] and ends[3] else str(ends), "نعم")
+
         # Where the rotor stands in one app.
         section(3)
         go_to("Rotor for each app", 12)
@@ -411,6 +444,10 @@
 
         if len(keys) >= 20:
             def text_in_box():
+                box = text_near()
+                return box if "edit box" in box else box + " | " + go_to("edit box", 8)
+
+            def text_near():
                 if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
                     adb("shell", "input", "keyevent", "4")
                     time.sleep(2)
@@ -467,7 +504,7 @@
             go_to("Typing: ", 8)
             for _ in range(3):
                 hear(tap(1, 2), 2)
-            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08) + on_key("c", 0.05))):
+            for mode, steps in (("standard typing", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct touch typing", on_key("b", 0.08) + on_key("c", 0.05))):
                 section(4)
                 go_to("Typing on the keyboard", 6)
                 chosen = hear(tap(1, 2), 3)
@@ -480,11 +517,9 @@
                 said = hear(steps, 3)
                 print("اللوحة ظاهرة:", shown, adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 box = text_in_box()
-                if "edit box" not in box:
-                    box += " | " + go_to("edit box", 8)
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
-                expect("الحرف انكتب", box.lower(), "a, edit box" if mode[0] == "a" else "bc, edit box")
+                expect("الحرف انكتب", box.lower(), "a, edit box" if mode[0] == "s" else "bc, edit box")
             section(4)
             go_to("Typing on the keyboard", 6)
             hear(tap(1, 2), 3)
