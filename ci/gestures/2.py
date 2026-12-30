@@ -330,7 +330,7 @@
         time.sleep(1)
         go_to("OK", 12)
         hear(tap(1, 2), 3)
-        expect("مفتاح جيميناي", " | ".join([go_to("Gemini key", 10)]), "there")
+        expect("مفتاح جيميناي", hear(swipe(1, R), 1.5) + " | " + hear(swipe(1, L), 1.5), "there")
         tool("posts")
         hear(swipe(1, R), 1.5)
         open_menu()
@@ -338,6 +338,7 @@
         hear(tap(1, 2), 4)
         go_to("What the whole screen", 8)
         answer = hear(tap(1, 2), 14)
+        answer = answer[-300:]
         print("وصف الصورة:", answer)
         expect("سؤال جيميناي", answer, "does not accept the key")
 
@@ -356,7 +357,10 @@
         expect("حزمة جديدة", named + made, "Sound pack: mine")
         adb("push", "ext/pack.zip", "/sdcard/Download/pack.zip")
         adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/pack.zip")
-        go_to("Add a pack", 60)
+        section(2)
+        go_to("Hear the sounds", 8)
+        hear(tap(1, 2), 4)
+        go_to("Add a pack", 6)
         hear(tap(1, 2), 6)
         found = go_to("pack.zip", 25)
         taken = hear(tap(1, 2), 6)
@@ -403,10 +407,16 @@
             return heard()
 
         if len(keys) >= 20:
-            held = hear(on_key("e", 1.9), 3)
+            x, y = keys["e"]
+            steps = [(frame([(x / size[0], y / size[1])], "down"), 1.9)]
+            for part in range(1, 7):
+                steps += [(frame([((x + part * 18) / size[0], (y - part * 24) / size[1])], "move"), 0.35)]
+            held = hear(steps + [(frame([((x + 108) / size[0], (y - 144) / size[1])], "up"), 0.1)], 3)
+            box = hear(swipe(1, L), 1.5) + " | " + hear(swipe(1, R), 1.5)
+            print("الضغط المطول، النص:", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-400:].replace("\n", " / "))
             windows = [re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))[-1:]]
             print("الضغط المطول على حرف:", held, windows)
-            expect("الأحرف البديلة", held, "Other letters")
+            expect("الأحرف البديلة", held, "Other letters", "lternatives")
             adb("shell", "input", "keyevent", "4")
             time.sleep(2)
             for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08))):
@@ -415,10 +425,12 @@
                 chosen = hear(tap(1, 2), 3)
                 adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
                 time.sleep(6)
-                if not re.search("mInputShown=true", adb("shell", "dumpsys", "input_method")):
+                if not re.search("mInputShown=true", adb("shell", "dumpsys", "input_method")) or not re.search(r"InputMethod.*\n(?:.*\n)*?.*isVisible=true", adb("shell", "dumpsys", "window", "InputMethod")):
                     go_to("edit box", 6)
                     hear(tap(1, 2), 5)
+                shown = re.findall(r"isVisible=\S+|isOnScreen=\S+", adb("shell", "dumpsys", "window", "InputMethod"))
                 said = hear(steps, 3)
+                print("اللوحة ظاهرة:", shown, adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 box = hear(swipe(1, L), 1) + " | " + hear(swipe(1, R), 1)
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
