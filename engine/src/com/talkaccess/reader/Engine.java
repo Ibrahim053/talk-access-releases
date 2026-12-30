@@ -194,7 +194,8 @@ final class Engine {
             return;
           }
           boolean finger = canPass && node != null && Look.wantsFinger(node);
-          for (int depth = 0; !finger && node != null && depth < 20; depth++) {
+          for (int depth = 0; !finger && node != null && depth < (canPass ? 6 : 20)
+              && !node.isScrollable(); depth++) {
             if (Look.offers(node, true)) {
               click(true);
               return;
@@ -478,7 +479,7 @@ final class Engine {
     handler.removeCallbacks(tellPlace);
     if (on) {
       waits = 0;
-      handler.postDelayed(tellLock, 300);
+      handler.postDelayed(tellLock, 400);
       handler.postDelayed(enterWindow, 500);
     }
   }
@@ -627,7 +628,11 @@ final class Engine {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
     long now = SystemClock.uptimeMillis();
-    if (!title.isEmpty() && !isReturning() && !typing.isMarking() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
+    if (typing.isMarking()) {
+      // Only the small buttons that Android shows for a selected text.
+      return;
+    }
+    if (!title.isEmpty() && !isReturning() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
       speaker.play(Look.soundOf(String.valueOf(event.getClassName())));
