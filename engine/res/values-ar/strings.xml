@@ -535,6 +535,7 @@
   <string name="reset_ask">ستعود كل الاختيارات كما كانت عند التثبيت</string>
   <string name="reset_yes">استعادة</string>
   <string name="reset_done">تمت الاستعادة</string>
+  <string name="update_tests">تلقي النسخ التجريبية قبل إصدارها للجميع</string>
   <string-array name="sound_names">
     <item>نص</item>
     <item>صف يمكن الضغط عليه</item>
