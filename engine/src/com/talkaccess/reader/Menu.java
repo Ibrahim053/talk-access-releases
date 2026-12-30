@@ -114,6 +114,8 @@ final class Menu {
           () -> tell(service.getString(own.toggleOwn(app) ? R.string.own_is_on : R.string.own_is_off)));
     }
     if (!app.isEmpty() && !app.equals(service.getPackageName())) {
+      add(titles, tasks, R.string.rotor_choose,
+          () -> open(new Intent(service, RotorActivity.class)));
       add(titles, tasks, R.string.rotor_here, () -> chooseRotorStart(app));
       titles.add(service.getString(R.string.share_app, appName(app)));
       tasks.add(() -> shareText(appName(app), PLAY + app));
@@ -453,6 +455,21 @@ final class Menu {
                         () ->
                             service.perform(which == 0 ? Gesture.OCR_ITEM : Gesture.OCR_SCREEN),
                         2 * CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  void chooseLink(List<Links.Link> links) {
+    String[] names = new String[links.size()];
+    for (int i = 0; i < names.length; i++) {
+      names[i] = links.get(i).text;
+    }
+    show(
+        builder(R.string.links_choose)
+            .setItems(
+                names,
+                (window, which) ->
+                    main.postDelayed(
+                        () -> engine.onGesture(() -> links.get(which).open()), CLOSE_MS))
             .setNegativeButton(R.string.close, null));
   }
 

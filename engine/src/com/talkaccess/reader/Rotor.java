@@ -107,7 +107,7 @@ final class Rotor {
     Nodes.Filter filter() {
       switch (this) {
         case HEADINGS:
-          return Nodes::isHeading;
+          return Titles::isTitle;
         case LINKS:
           return Nodes::isLink;
         case CONTROLS:

@@ -126,7 +126,7 @@ final class Actions {
     if (item.isEditable()) {
       addEditing(context, result, item);
     } else {
-      for (Links.Link link : Links.of(item)) {
+      for (Links.Link link : Links.all(item)) {
         add(result, link.text, () -> {
           link.open();
           return true;
