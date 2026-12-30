@@ -89,6 +89,7 @@ public final class BrailleKeyboard extends InputMethodService {
     super.onStartInputView(info, restarting);
     braille.reset();
     if (!restarting) {
+      commands = false;
       say(language() + ". " + getString(PLACES.isReady() ? R.string.braille_open : R.string.braille_hold));
     }
   }
@@ -132,6 +133,11 @@ public final class BrailleKeyboard extends InputMethodService {
   // ---------------------------------------------------------------- writing
 
   private void write(int cell) {
+    better.clear();
+    if (commands) {
+      obey(cell);
+      return;
+    }
     InputConnection text = getCurrentInputConnection();
     if (text == null) {
       return;
@@ -173,28 +179,29 @@ public final class BrailleKeyboard extends InputMethodService {
       return;
     }
     braille.reset();
+    if (fingers != 1 || direction < 2) {
+      better.clear();
+    }
+    // The same swipes as with VoiceOver. 0 goes to the right, 1 to the left, 2 up and 3 down.
     if (fingers == 1) {
-      switch (direction) {
-        case 0:
-          text.commitText(" ", 1);
-          break;
-        case 1:
-          delete(text, 1);
-          break;
-        case 2:
-          enter(text);
-          break;
-        default:
-          requestHideSelf(0);
-          break;
+      if (direction == 0) {
+        text.commitText(" ", 1);
+      } else if (direction == 1) {
+        delete(text, 1);
+      } else {
+        nextBetter(text, direction == 3);
       }
     } else if (fingers == 2) {
       switch (direction) {
         case 0:
-          sayText(text);
+          text.commitText("\n", 1);
+          say(getString(R.string.new_line));
           break;
         case 1:
           delete(text, lastWord(text));
+          break;
+        case 3:
+          sayText(text);
           break;
         default:
           braille.setArabic(!braille.isArabic());
@@ -202,9 +209,121 @@ public final class BrailleKeyboard extends InputMethodService {
           say(language());
           break;
       }
+    } else if (fingers == 3 && direction < 2) {
+      commands = !commands;
+      say(getString(commands ? R.string.braille_commands : R.string.braille_writes));
+    } else if (fingers == 3 && direction == 2) {
+      enter(text);
     } else {
       leave();
     }
+  }
+
+  /** The cells are commands now, the same ones as on a braille display with VoiceOver. */
+  private boolean commands;
+
+  private static final java.util.Map<Integer, Gesture> COMMANDS = new java.util.HashMap<>();
+
+  private static void put(String dots, Gesture gesture) {
+    COMMANDS.put(Braille.cell(dots), gesture);
+  }
+
+  static {
+    put("1", Gesture.PREVIOUS);
+    put("4", Gesture.NEXT);
+    put("123", Gesture.FIRST);
+    put("456", Gesture.LAST);
+    put("24", Gesture.ITEMS);
+    put("124", Gesture.ITEMS);
+    put("234", Gesture.STATUS);
+    put("46", Gesture.NOTIFICATIONS);
+    put("25", Gesture.QUICK_SETTINGS);
+    put("12", Gesture.BACK);
+    put("125", Gesture.HOME);
+    put("36", Gesture.CLICK);
+    put("356", Gesture.LONG_CLICK);
+    put("3456", Gesture.PAGE_PREVIOUS);
+    put("1456", Gesture.PAGE_NEXT);
+    put("246", Gesture.PAGE_LEFT);
+    put("135", Gesture.PAGE_RIGHT);
+    put("34", Gesture.PLACE);
+    put("3", Gesture.ROTOR_PREVIOUS);
+    put("6", Gesture.ROTOR_NEXT);
+    put("23", Gesture.ROTOR_SETTING_BACK);
+    put("56", Gesture.ROTOR_SETTING);
+    put("1235", Gesture.READ);
+    put("2456", Gesture.READ_ALL);
+    put("1234", Gesture.PAUSE);
+    put("134", Gesture.SILENT);
+    put("123456", Gesture.CURTAIN);
+    put("156", Gesture.CALL_OR_MEDIA);
+    put("12346", Gesture.LABEL);
+    put("13", Gesture.PRACTICE);
+  }
+
+  private void obey(int cell) {
+    InputConnection text = getCurrentInputConnection();
+    int edit =
+        cell == Braille.cell("14") ? android.R.id.copy
+            : cell == Braille.cell("1346") ? android.R.id.cut
+                : cell == Braille.cell("1236") ? android.R.id.paste
+                    : cell == Braille.cell("2356") ? android.R.id.selectAll
+                        : cell == Braille.cell("1356") ? android.R.id.undo
+                            : cell == Braille.cell("2346") ? android.R.id.redo : 0;
+    if (edit != 0 && text != null) {
+      text.performContextMenuAction(edit);
+      if (edit == android.R.id.copy) {
+        say(getString(R.string.copied));
+      }
+    } else if (cell == Braille.cell("145") && text != null) {
+      delete(text, 1);
+    } else if (cell == Braille.cell("15") && text != null) {
+      enter(text);
+    } else if (COMMANDS.containsKey(cell)) {
+      ReaderService.doNow(COMMANDS.get(cell));
+    } else {
+      say(getString(R.string.braille_no_command, dots(cell)));
+    }
+  }
+
+  /** The better words for the last one, with the word itself at first, and which one stands there. */
+  private final java.util.List<String> better = new java.util.ArrayList<>();
+
+  private int betterNow;
+
+  private void nextBetter(InputConnection text, boolean forward) {
+    int length = lastWord(text);
+    CharSequence before = text.getTextBeforeCursor(200, 0);
+    if (length == 0 || before == null || Character.isWhitespace(before.charAt(before.length() - 1))) {
+      say(getString(R.string.no_text));
+      return;
+    }
+    String word = before.subSequence(before.length() - length, before.length()).toString();
+    if (!better.isEmpty() && better.get(betterNow).equals(word)) {
+      betterNow = (betterNow + (forward ? 1 : better.size() - 1)) % better.size();
+      text.deleteSurroundingText(length, 0);
+      text.commitText(better.get(betterNow), 1);
+      say(better.get(betterNow));
+      return;
+    }
+    // The words before it help the spell checker.
+    String all = before.toString();
+    Spelling.find(this, all, found -> {
+      better.clear();
+      for (Spelling.Wrong wrong : found == null ? new java.util.ArrayList<Spelling.Wrong>() : found) {
+        if (wrong.end == all.length() && !wrong.better.isEmpty()) {
+          better.add(word);
+          better.addAll(wrong.better);
+        }
+      }
+      betterNow = 0;
+      InputConnection now = getCurrentInputConnection();
+      if (better.isEmpty() || now == null) {
+        say(getString(found == null ? R.string.spelling_missing : R.string.spelling_none));
+      } else {
+        nextBetter(now, forward);
+      }
+    });
   }
 
   private void delete(InputConnection text, int count) {
@@ -311,6 +430,9 @@ public final class BrailleKeyboard extends InputMethodService {
     private final Runnable held = this::onHeld;
     private final float swipe;
     private int down;
+
+    /** How far all fingers went together. */
+    private double path;
     private boolean done;
 
     Pad(Context context) {
@@ -362,6 +484,7 @@ public final class BrailleKeyboard extends InputMethodService {
         case MotionEvent.ACTION_DOWN:
           java.util.Arrays.fill(used, false);
           down = 0;
+          path = 0;
           done = false;
           start(event);
           break;
@@ -370,6 +493,10 @@ public final class BrailleKeyboard extends InputMethodService {
           break;
         case MotionEvent.ACTION_MOVE:
           for (int i = 0; i < event.getPointerCount(); i++) {
+            int id = event.getPointerId(i);
+            if (id < MOST) {
+              path += Math.hypot(event.getX(i) - endX[id], event.getY(i) - endY[id]);
+            }
             end(event, i);
           }
           break;
@@ -440,6 +567,21 @@ public final class BrailleKeyboard extends InputMethodService {
       }
     }
 
+    /** Two fingers that go to and fro, or apart from each other, close it like on the iPhone. */
+    private boolean isLeaving(float dx, float dy) {
+      float[] fromX = list(startX);
+      float[] fromY = list(startY);
+      float[] toX = list(endX);
+      float[] toY = list(endY);
+      float x = toX[0] - fromX[0];
+      float y = toY[0] - fromY[0];
+      float x2 = toX[1] - fromX[1];
+      float y2 = toY[1] - fromY[1];
+      boolean against =
+          x * x2 + y * y2 < 0 && Math.hypot(x, y) > swipe / 2 && Math.hypot(x2, y2) > swipe / 2;
+      return against || path > 5 * swipe && path > 5 * Math.hypot(dx, dy);
+    }
+
     private void onLifted() {
       float dx = 0;
       float dy = 0;
@@ -448,6 +590,10 @@ public final class BrailleKeyboard extends InputMethodService {
           dx += (endX[id] - startX[id]) / down;
           dy += (endY[id] - startY[id]) / down;
         }
+      }
+      if (down == 2 && isLeaving(dx, dy)) {
+        leave();
+        return;
       }
       if (dx * dx + dy * dy > swipe * swipe) {
         command(down, PLACES.direction(dx, dy));

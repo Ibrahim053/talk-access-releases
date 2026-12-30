@@ -57,6 +57,7 @@ final class Speaker {
   private volatile boolean closed;
   private boolean silent;
   private int usedRate;
+  private int usedPitch = 100;
   private String waiting;
   private String waitingId;
   private int number;
@@ -175,6 +176,7 @@ final class Speaker {
           }
         });
     usedRate = 0;
+    usedPitch = 100;
     usedScript = 0;
     ready = true;
     if (waiting != null) {
@@ -211,6 +213,10 @@ final class Speaker {
     if (usedRate != settings.rate) {
       usedRate = settings.rate;
       voice.setSpeechRate(usedRate / 100f);
+    }
+    if (usedPitch != settings.pitch) {
+      usedPitch = settings.pitch;
+      voice.setPitch(usedPitch / 100f);
     }
     int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
     String part = text.length() > longest ? text.substring(0, longest) : text;

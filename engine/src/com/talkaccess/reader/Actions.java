@@ -213,8 +213,10 @@ final class Actions {
 
   /** For a picture, like on the iPhone: what it shows, a question about it, and its text. */
   private static void addPicture(ReaderService service, List<Action> result) {
-    int[] titles = {R.string.act_describe, R.string.act_ask, R.string.act_read_picture};
-    Gesture[] tasks = {Gesture.DESCRIBE, Gesture.ASK, Gesture.OCR_ITEM};
+    int[] titles = {
+      R.string.act_describe, R.string.act_explore, R.string.act_ask, R.string.act_read_picture
+    };
+    Gesture[] tasks = {Gesture.DESCRIBE, Gesture.EXPLORE, Gesture.ASK, Gesture.OCR_ITEM};
     for (int i = 0; i < titles.length; i++) {
       Gesture task = tasks[i];
       add(result, service.getString(titles[i]), () -> {

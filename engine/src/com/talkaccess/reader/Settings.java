@@ -16,6 +16,12 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   static final String RATE = "rate";
   static final String VOICE = "voice";
+
+  /** How high the voice is, in percent. */
+  static final String PITCH = "pitch";
+
+  /** Which pictures swiping stops at. 0: all, 1: the ones with a description, 2: none. */
+  static final String IMAGES = "stop_at_images";
   static final String MOVEMENT = "movement";
   static final String SOUNDS = "sounds";
 
@@ -98,6 +104,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   final SharedPreferences stored;
   volatile int rate;
+  volatile int pitch;
+  volatile int images;
   volatile int movement;
   volatile int echo;
 
@@ -193,6 +201,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     ownApps = new HashSet<>(Arrays.asList(text(OWN_APPS).split("\n")));
     ownApps.remove("");
     rate = Math.max(30, Math.min(600, number(RATE, 100)));
+    pitch = Math.max(50, Math.min(200, number(PITCH, 100)));
+    images = choice(IMAGES, 3);
     // Arabic goes from the right to the left, so the next item lies on the left.
     boolean arabic = java.util.Locale.getDefault().getLanguage().equals("ar");
     movement = arabic && !stored.contains(MOVEMENT) ? LEFT_IS_NEXT : choice(MOVEMENT, 3);
@@ -374,6 +384,11 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     } catch (ClassCastException e) {
       return usual;
     }
+  }
+
+  void setPitch(int percent) {
+    pitch = Math.max(50, Math.min(200, percent));
+    stored.edit().putInt(write(PITCH), pitch).apply();
   }
 
   void setRate(int percent) {
