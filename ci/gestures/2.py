@@ -246,6 +246,187 @@
         print("بحث الشاشة الرئيسية:", first, "|", found, "|", re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
         expect("بحث الشاشة الرئيسية", "نعم" if found and "Nothing more" not in found else found, "نعم")
         sys.exit(1 if bad else 0)
+    if "notes" in sys.argv:
+        # What the users wrote about version 169.
+        def turn_to(name, most=45):
+            for _ in range(most):
+                if name in hear(swipe(1, R, D), 1.5).split(" | "):
+                    return True
+            print("ما لقى في الدوّار:", name)
+            return False
+
+        def section(number):
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", str(number))
+            time.sleep(4)
+
+        # Turning: one step for each turn, always in the same order, and none is left out.
+        tool("posts")
+        go_to("Comment one", 6)
+        one = [hear(turn(60), 1.2) for _ in range(10)]
+        wide = hear(turn(170), 2)
+        back = [hear(turn(-60), 1.2) for _ in range(4)]
+        print("الدوّار باللف:", one, "|", wide, "|", back)
+        expect("خطوة لكل لفة", "نعم" if all(t and " | " not in t for t in one + back) and len(set(one)) == 10 else str(one + back), "نعم")
+        expect("لفة كبيرة", "نعم" if wide and wide.count(" | ") <= 1 else wide, "نعم")
+
+        # The small buttons of a comment: left out, or offered as actions.
+        turn_to("Default navigation")
+        mains = [hear(swipe(1, D), 1.5), hear(swipe(1, D), 1.5), hear(swipe(1, U), 1.5)]
+        print("التنقل الافتراضي:", mains)
+        expect("التنقل الافتراضي", "نعم" if [m[:11] for m in mains] == ["Comment two", "Comment thr", "Comment two"] else str(mains), "نعم")
+        turn_to("Actions")
+        acts = [hear(swipe(1, D), 1.5), hear(swipe(1, D), 1.5)]
+        done = hear(tap(1, 2), 3)
+        print("الإجراءات المجمعة:", acts, done)
+        expect("الإجراءات المجمعة", "نعم" if acts[0].startswith("Like") and acts[1].startswith("Reply") else str(acts), "نعم")
+        log = adb("shell", "dumpsys", "activity", "top")
+        expect("تنفيذ الإجراء", hear(swipe(1, R), 1) + go_to("pressed", 40), "pressed Reply 2")
+        # The word "more" at the end of a long text.
+        tool("posts")
+        go_to("A long caption", 40)
+        opened = hear(tap(1, 2), 5)
+        focus = re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1]
+        print("المزيد:", opened, focus)
+        expect("المزيد في الكابشن", "نعم" if focus and "LuaActivity" not in focus[0] else str(focus), "نعم")
+        # Where the rotor stands in one app.
+        section(3)
+        go_to("Rotor for each app", 12)
+        hear(tap(1, 2), 4)
+        rows = go_to("Settings: ", 60)
+        starts = [hear(tap(1, 2), 2.5), hear(tap(1, 2), 2.5)]
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
+        time.sleep(4)
+        hear(swipe(1, R), 1.5)
+        hear(swipe(1, R), 1.5)
+        moved = hear(swipe(1, D), 2)
+        print("الدوّار لكل تطبيق:", rows, starts, moved)
+        expect("الدوّار لكل تطبيق", "نعم" if "Actions" in starts[0] and "Default navigation" in starts[1] else str(starts), "نعم")
+        expect("بداية الدوّار", "نعم" if len(moved) > 3 and "Nothing" not in moved else moved, "نعم")
+
+        # The speech goes on where it was stopped.
+        tool("posts")
+        go_to("The long story", 40)
+        full = heard()[-1]
+        time.sleep(3)
+        hear(tap(2), 1.5)
+        rest = hear(tap(2), 2)
+        print("الاستئناف:", len(full), "|", rest[:80])
+        expect("يكمل من مكانه", "نعم" if rest and full.endswith(rest) and len(rest) < len(full) else rest[:120], "نعم")
+
+        # Sharing, and pictures. A wrong key shows that Gemini is asked.
+        menu = open_menu()
+        for name in ("Share Talk Access", "Describe pictures"):
+            expect("في القائمة", go_to(name, 45) if name != "Share Talk Access" else name, name)
+            break
+        go_to("Share Talk Access", 45)
+        shared = hear(tap(1, 2), 6)
+        print("المشاركة:", shared, re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1])
+        expect("مشاركة التطبيق", shared + adb("shell", "dumpsys", "window", "windows")[:200000], "Chooser", "Resolver", "haring", "Share")
+        adb("shell", "input", "keyevent", "4")
+        section(6)
+        go_to("Gemini key", 10)
+        hear(tap(1, 2), 4)
+        adb("shell", "input", "text", "wrongkey")
+        time.sleep(1)
+        go_to("OK", 12)
+        hear(tap(1, 2), 3)
+        expect("مفتاح جيميناي", " | ".join([go_to("Gemini key", 10)]), "there")
+        tool("posts")
+        hear(swipe(1, R), 1.5)
+        open_menu()
+        go_to("Describe pictures", 45)
+        hear(tap(1, 2), 4)
+        go_to("What the whole screen", 8)
+        answer = hear(tap(1, 2), 14)
+        print("وصف الصورة:", answer)
+        expect("سؤال جيميناي", answer, "does not accept the key")
+
+        # A sound pack of the user.
+        section(2)
+        go_to("Hear the sounds", 8)
+        hear(tap(1, 2), 4)
+        go_to("Make a new pack", 6)
+        hear(tap(1, 2), 4)
+        adb("shell", "input", "text", "mine")
+        time.sleep(1)
+        go_to("OK", 10)
+        made = hear(tap(1, 2), 4)
+        named = hear(swipe(1, L), 1.5) + " | " + go_to("Sound pack", 60)
+        print("حزمة الأصوات:", made, named)
+        expect("حزمة جديدة", named + made, "Sound pack: mine")
+        adb("push", "ext/pack.zip", "/sdcard/Download/pack.zip")
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/pack.zip")
+        go_to("Add a pack", 60)
+        hear(tap(1, 2), 6)
+        found = go_to("pack.zip", 25)
+        taken = hear(tap(1, 2), 6)
+        files = adb("shell", "ls", "/data/user_de/0/com.talkaccess.reader/files/sounds/pack")
+        print("حزمة من ملف:", found, taken, files.split())
+        expect("حزمة من ملف", files, "click.wav")
+        expect("ملفات غريبة ما تدخل", "نعم" if "other" not in files and "evil" not in adb("shell", "ls", "/data/user_de/0/com.talkaccess.reader/files") else files, "نعم")
+
+        # Three presses of the side button.
+        adb("shell", "settings", "put", "global", "stay_on_while_plugged_in", "0")
+        for state in ("Speech off", "Speech on"):
+            adb("logcat", "-c")
+            for _ in range(3):
+                adb("shell", "input", "keyevent", "26")
+                time.sleep(0.5)
+            time.sleep(4)
+            said = heard()
+            print("الزر الجانبي:", said, adb("logcat", "-d", "-s", "TalkAccess")[-200:])
+            expect("الزر الجانبي", " | ".join(said), state)
+            adb("shell", "input", "keyevent", "82")
+            time.sleep(3)
+
+        # The keyboard: other letters, and the three ways of typing.
+        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+        time.sleep(6)
+
+        def read_keys():
+            lines = re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))
+            return {k.lower(): (int(x), int(y)) for k, x, y in re.findall(r"(\S)(\d+),(\d+)", lines[-1] if lines else "")}
+
+        keys = read_keys()
+        if len(keys) < 20:
+            print("المربع:", go_to("edit box", 6), hear(tap(1, 2), 5))
+            keys = read_keys()
+        size = [int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
+
+        def on_key(letter, time_down, times=1):
+            x, y = keys[letter]
+            place = [(x / size[0], y / size[1])]
+            return [(frame(place, "down"), time_down), (frame(place, "up"), 0.1)] * times
+
+        def typed():
+            log = adb("shell", "dumpsys", "activity", "top")
+            return heard()
+
+        if len(keys) >= 20:
+            held = hear(on_key("e", 1.9), 3)
+            windows = [re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))[-1:]]
+            print("الضغط المطول على حرف:", held, windows)
+            expect("الأحرف البديلة", held, "Other letters")
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(2)
+            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08))):
+                section(4)
+                go_to("Typing on the keyboard", 6)
+                chosen = hear(tap(1, 2), 3)
+                adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
+                time.sleep(6)
+                if not re.search("mInputShown=true", adb("shell", "dumpsys", "input_method")):
+                    go_to("edit box", 6)
+                    hear(tap(1, 2), 5)
+                said = hear(steps, 3)
+                box = hear(swipe(1, L), 1) + " | " + hear(swipe(1, R), 1)
+                print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
+                expect("طريقة الكتابة", chosen, mode)
+                expect("الحرف انكتب", said.lower(), "a" if mode[0] == "a" else "b")
+            section(4)
+            go_to("Typing on the keyboard", 6)
+            hear(tap(1, 2), 3)
+        sys.exit(1 if bad else 0)
     if "typing" in sys.argv:
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
 
