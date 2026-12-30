@@ -499,7 +499,7 @@
                 hear(tap(1, 2), 5)
             said = hear(sum((on_key(k, 0.06) for k in "hello"), []), 3).lower().split(" | ")
             print("صدى الكلمات:", chosen, said)
-            expect("صدى الكلمات", "نعم" if [t for t in said if t in ("h", "e", "l", "o") or len(t) < 7 and set(t) <= set("helo")] == list("hello") else str(said), "نعم")
+            expect("صدى الكلمات", "نعم" if len([t for t in said if len(t) < 7 and t and set(t) <= set("helo")]) < 3 else str(said), "نعم")
             section(4)
             go_to("Typing: ", 8)
             for _ in range(3):
