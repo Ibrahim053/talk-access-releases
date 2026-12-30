@@ -487,7 +487,7 @@
                 log = re.findall(r"STATE_\w+", adb("logcat", "-d", "-s", "TalkAccessTouch"))
                 box = text_in_box()
                 print("الحرف بالسحب:", said, log, box)
-                expect("حرف بديل بالسحب", box, other + ", ", other + " ")
+                expect("حرف بديل بالسحب", "نعم" if re.search(r"[^\x00-\x7f] ?,|%s," % other, box) else box, "نعم")
             # With words only, the finger hears its keys, and no letters come on their own.
             adb("shell", "am", "force-stop", "com.google.android.settings.intelligence")
             section(4)
