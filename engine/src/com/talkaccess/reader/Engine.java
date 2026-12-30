@@ -471,6 +471,7 @@ final class Engine {
   /** The user has locked the phone, or has woken it up. */
   void onScreen(boolean on) {
     awake = on;
+    sleep.onScreen(on);
     if (!on) {
       handler.removeCallbacks(look);
       looking = false;
@@ -603,7 +604,9 @@ final class Engine {
   }
 
   private void onWindow(AccessibilityEvent event) {
-    if (Look.isBehind(service, event.getWindowId())) {
+    if (Look.isBehind(service, event.getWindowId())
+        || typing.isMarking() && Look.isSmall(event)) {
+      // The small one has only the buttons that Android shows for a selected text.
       return;
     }
     String name = String.valueOf(event.getPackageName());
@@ -613,7 +616,7 @@ final class Engine {
             android.provider.Settings.Secure.getString(
                 service.getContentResolver(),
                 android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
-    if (!typing.isKeyboard(event.getWindowId())
+    if (!typing.isKeyboard(event.getWindowId()) && !keyboard.startsWith(name + "/")
         && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
       // Our own menu lies over the app and does not count.
       front = name;
@@ -628,10 +631,6 @@ final class Engine {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
     long now = SystemClock.uptimeMillis();
-    if (typing.isMarking()) {
-      // Only the small buttons that Android shows for a selected text.
-      return;
-    }
     if (!title.isEmpty() && !isReturning() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
