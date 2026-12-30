@@ -12,11 +12,14 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** The voice and the short sounds. */
 final class Speaker {
@@ -65,6 +68,21 @@ final class Speaker {
   volatile Captions captions;
 
   private String last = "";
+
+  /** The texts that the voice has got and not ended yet, and how far it has come in the first. */
+  private final Map<String, String> open = new LinkedHashMap<>();
+
+  private int heardTo;
+  private int lastPart;
+  private long startedAt;
+
+  /** Letters in a second at the usual speed, for voices that do not tell where they are. */
+  private float pace = 14;
+
+  private boolean tellsPlace;
+
+  /** What was not spoken any more when the speech was stopped, or an empty text. */
+  private String rest = "";
 
   /** Runs after the text that asked for it was spoken to its end. */
   private Runnable afterLast;
@@ -131,12 +149,18 @@ final class Speaker {
           @Override
           public void onStart(String id) {
             Stopwatch.voiceStarted();
+            onSpoken(id, 0, false);
             measure("starts", id);
           }
 
           @Override
           public void onBeginSynthesis(String id, int rate, int format, int channels) {
             measure("answers", id);
+          }
+
+          @Override
+          public void onRangeStart(String id, int start, int end, int frame) {
+            onSpoken(id, start, true);
           }
 
           @Override
@@ -192,6 +216,7 @@ final class Speaker {
     String part = text.length() > longest ? text.substring(0, longest) : text;
     given = SystemClock.uptimeMillis();
     int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+    lastPart = 0;
     if (settings.byScript ? !speakByScript(part, mode, id)
         : voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
       // The voice was updated or closed by Android.
@@ -213,12 +238,15 @@ final class Speaker {
         continue;
       }
       boolean last = i == text.length();
+      if (last) {
+        lastPart = start;
+      }
       // A space or a mark before the other script belongs to the part that ends.
       if (now != 0 && now != usedScript) {
         usedScript = now;
         voice.setLanguage(new Locale(now == ARABIC ? "ar" : "en"));
       }
-      if (voice.speak(text.substring(start, i), first, options, last ? id : null)
+      if (voice.speak(text.substring(start, i), first, options, last ? id : id + "/" + start)
           != TextToSpeech.SUCCESS) {
         return false;
       }
@@ -281,9 +309,67 @@ final class Speaker {
     }
   }
 
+  /** The voice has come to this place of a text. Long texts have several parts. */
+  private synchronized void onSpoken(String id, int place, boolean told) {
+    if (id == null) {
+      return;
+    }
+    int mark = id.indexOf('/');
+    String text = mark < 0 ? id : id.substring(0, mark);
+    if (!open.containsKey(text)) {
+      return;
+    }
+    heardTo = place + (mark < 0 ? lastPart : Integer.parseInt(id.substring(mark + 1)));
+    tellsPlace |= told;
+    startedAt = SystemClock.uptimeMillis();
+  }
+
+  /** Keeps what the user has not heard yet. */
+  private void keepRest() {
+    StringBuilder all = new StringBuilder();
+    boolean first = true;
+    for (String text : open.values()) {
+      int from = 0;
+      if (first) {
+        from = heardTo;
+        if (!tellsPlace && startedAt > 0) {
+          float seconds = (SystemClock.uptimeMillis() - startedAt) / 1000f;
+          from += Math.round(seconds * pace * settings.rate / 100f);
+        }
+        from = Math.max(0, Math.min(from, text.length()));
+        // The word that was cut comes again as a whole.
+        while (from > 0 && from < text.length() && !Character.isWhitespace(text.charAt(from - 1))) {
+          from--;
+        }
+        first = false;
+      }
+      all.append(all.length() > 0 ? " " : "").append(text.substring(from).trim());
+    }
+    rest = all.toString().trim();
+    open.clear();
+  }
+
+  /** Goes on where the speech was stopped. Returns false when there is nothing left. */
+  synchronized boolean goOn(Runnable after) {
+    if (rest.isEmpty() || closed) {
+      return false;
+    }
+    speak(rest, true, after);
+    return true;
+  }
+
   private void finished(String id) {
     Runnable task = null;
     synchronized (this) {
+      String text = id == null ? null : open.remove(id);
+      if (text != null) {
+        long time = SystemClock.uptimeMillis() - startedAt;
+        if (!tellsPlace && heardTo == 0 && text.length() > 20 && time > 500) {
+          pace = Math.max(6, Math.min(40, text.length() * 100000f / time / settings.rate));
+        }
+        heardTo = 0;
+        startedAt = 0;
+      }
       if (id != null && id.equals(speaking)) {
         speaking = null;
         restoreLater();
@@ -356,6 +442,13 @@ final class Speaker {
       afterLast = after;
       afterId = id;
     }
+    rest = "";
+    if (now) {
+      open.clear();
+      heardTo = 0;
+      startedAt = 0;
+    }
+    open.put(id, text);
     if (now) {
       // What has not reached the voice yet is old already.
       hands.removeCallbacksAndMessages(SPEECH);
@@ -368,6 +461,7 @@ final class Speaker {
     afterId = null;
     if (speaking != null) {
       speaking = null;
+      keepRest();
       hands.removeCallbacksAndMessages(SPEECH);
       hands.post(this::stopNow);
     }
@@ -409,17 +503,31 @@ final class Speaker {
     }
   }
 
-  @SuppressWarnings("deprecation")
+  /** Light ticks, like on the iPhone. */
   private void shake(int sound) {
     Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
     if (vibrator == null) {
       return;
     }
-    if (sound == Sounds.EDGE) {
-      vibrator.vibrate(new long[] {0, 25, 60, 25}, -1);
+    boolean strong = sound == Sounds.EDGE || sound == Sounds.HOLD || sound == Sounds.ERROR;
+    int tick = VibrationEffect.Composition.PRIMITIVE_TICK;
+    if (vibrator.areAllPrimitivesSupported(tick)) {
+      VibrationEffect.Composition light =
+          VibrationEffect.startComposition().addPrimitive(tick, strong ? 0.6f : 0.3f);
+      if (sound == Sounds.EDGE) {
+        light.addPrimitive(tick, 0.6f, 60);
+      }
+      vibrator.vibrate(light.compose());
+    } else if (vibrator.hasAmplitudeControl()) {
+      vibrator.vibrate(VibrationEffect.createOneShot(strong ? 12 : 7, strong ? 90 : 45));
     } else {
-      vibrator.vibrate(sound == Sounds.CLICK ? 30 : sound == Sounds.WINDOW ? 40 : sound == Sounds.HOLD ? 60 : 12);
+      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
     }
+  }
+
+  /** After the user has chosen other sounds. */
+  void usePack() {
+    hands.post(effects::usePack);
   }
 
   /** Android 11 throws when the voice has lost its connection already. */

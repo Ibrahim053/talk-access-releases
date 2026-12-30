@@ -412,6 +412,50 @@
   <string name="spelling_missing">المدقق الإملائي في الجوال مو مشغل أو ما يرد</string>
   <string name="spelling_none">ما فيه كلمات غلط ثانية</string>
   <string name="spelling_better">يمكن %1$s</string>
+  <string name="more_letters">أحرف ثانية: %1$s</string>
+  <string name="keys_direct">مباشر، الكيبورد يحس بإصبعك بنفسه</string>
+  <string name="rotor_main">التنقل الافتراضي</string>
+  <string name="rotor_here">الدوّار في هذا التطبيق</string>
+  <string name="rotor_starts">الدوّار في كل تطبيق</string>
+  <string name="start_usual">حسب آخر اختيار</string>
+  <string name="share_app">مشاركة %1$s</string>
+  <string name="share_reader">مشاركة توك اكسس</string>
+  <string name="side_key">ثلاث ضغطات على الزر الجانبي توقف النطق وترجعه</string>
+  <string name="describe">وصف الصور</string>
+  <string name="describe_item">وصف هذا العنصر بجيميناي</string>
+  <string name="describe_screen">وصف الشاشة كلها بجيميناي</string>
+  <string name="describe_eyes_item">إرسال صورة العنصر إلى بي ماي آيز</string>
+  <string name="describe_eyes_screen">إرسال صورة الشاشة إلى بي ماي آيز</string>
+  <string name="describe_send">إرسال صورة العنصر إلى تطبيق ثاني</string>
+  <string name="describe_wait">جيميناي يشوف الصورة</string>
+  <string name="describe_failed">ما ضبط الوصف: %1$s</string>
+  <string name="describe_no_app">هذا التطبيق مو موجود في الجوال</string>
+  <string name="describe_no_key">جيميناي يحتاج مفتاح مجاني خاص فيك. حطه هنا</string>
+  <string name="describe_nothing">جيميناي ما عطى وصف</string>
+  <string name="describe_limit">وصلت حد جيميناي الحين، جرب بعدين</string>
+  <string name="describe_bad_key">جيميناي ما قبل المفتاح</string>
+  <string name="gemini_key">مفتاح جيميناي لوصف الصور: %1$s</string>
+  <string name="gemini_there">موجود</string>
+  <string name="gemini_none">مو موجود</string>
+  <string name="gemini_page">جيب مفتاح جيميناي من قوقل</string>
+  <string name="gemini_hint">المفتاح</string>
+  <string name="gemini_note">الصورة ما تنرسل لقوقل إلا إذا طلبت وصفها. والمفتاح يبقى في جوالك بس</string>
+  <string name="spack_now">حزمة الأصوات: %1$s</string>
+  <string name="spack_usual">أصوات توك اكسس</string>
+  <string name="spack_new">إنشاء حزمة جديدة</string>
+  <string name="spack_take">إضافة حزمة من ملف</string>
+  <string name="spack_share">مشاركة هذي الحزمة</string>
+  <string name="spack_delete">حذف هذي الحزمة</string>
+  <string name="spack_sure">تحذف %1$s؟</string>
+  <string name="spack_name">اسم الحزمة</string>
+  <string name="spack_made">الحزمة جاهزة. اضغط على أي صوت واختر له صوت من عندك</string>
+  <string name="spack_hear">اسمعه</string>
+  <string name="spack_choose">اختيار ملف صوت ثاني</string>
+  <string name="spack_reset">رجوع للصوت الأصلي</string>
+  <string name="spack_own">%1$s، من عندك</string>
+  <string name="spack_empty">ما فيه أصوات بأسماء معروفة في هذا الملف</string>
+  <string name="spack_taken">انضافت %1$s، وفيها %2$d صوت</string>
+  <string name="spack_bad">هذا الملف ما ينفع. لازم الصوت يكون قصير</string>
   <string-array name="sound_names">
     <item>نص</item>
     <item>سطر ينضغط</item>
@@ -447,6 +491,7 @@
     <item>ما ضبط</item>
     <item>الشاشة انطفت</item>
     <item>الشاشة اشتغلت</item>
+    <item>حرف انكتب</item>
   </string-array>
   <string-array name="action_names">
     <item>العنصر التالي</item>
@@ -504,6 +549,7 @@
     <item>التطبيق التالي</item>
     <item>الدخول في المجموعة</item>
     <item>الخروج من المجموعة</item>
+    <item>وصف صورة العنصر بجيميناي</item>
     <item>بدون عمل</item>
   </string-array>
   <string-array name="gesture_names">
@@ -591,6 +637,9 @@
     <item>في لوحة برايل: أول شي ثبت ست أصابع. إصبع لليمين مسافة، لليسار حذف، لفوق إدخال، لتحت إغلاق. إصبعين لليسار حذف كلمة، لليمين سماع النص، لفوق أو لتحت عربي أو إنجليزي. ثلاث أصابع ترجع للوحتك</item>
     <item>تحديد النص في الدوّار داخل مربع الكتابة: لفوق أو لتحت تختار أحرف أو كلمات أو أسطر أو الكل، وبعدها يمين أو يسار يحدد. والتنقل بالمجموعات من الإعدادات: السحب ينقلك من مجموعة لمجموعة، وإصبعين لليمين تدخلها، ولليسار تطلع منها</item>
     <item>ثلاث أصابع لتحت في الشاشة الرئيسية: البحث في الجوال. والإعدادات الخاصة لتطبيق واحد موجودة في قائمة القارئ</item>
+    <item>في الكيبورد، خل إصبعك على الحرف وتطلع لك أحرفه الثانية، اسحب للي تبغاه وارفع. والكتابة لها ثلاث طرق: رفع الإصبع أو نقرتين أو مباشر، تختارها من الدوّار من وضع الكتابة أو من الإعدادات</item>
+    <item>التنقل الافتراضي في الدوّار ينقلك من منشور لمنشور ومن تعليق لتعليق بدون الأزرار الصغيرة. والأزرار تلقاها في الدوّار تحت الإجراءات. ومن قائمة القارئ تختار لكل تطبيق وين يوقف الدوّار</item>
+    <item>ثلاث ضغطات على الزر الجانبي: إيقاف النطق أو رجوعه</item>
   </string-array>
   <string-array name="symbol_names">
     <item>نقطة</item>
