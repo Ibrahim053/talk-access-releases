@@ -43,7 +43,7 @@ final class Engine {
   private static final long QUIET_LOOK_MS = 5000;
 
   private static final long PRESS_ANSWER_MS = 2000;
-  private static final long NEW_WINDOW_MS = 250;
+  private static final long NEW_WINDOW_MS = 150;
   static final long TYPING_MS = 200;
   private static final long OWN_MOVE_MS = 600;
   private static final long LETTER_MS = 900;
@@ -106,6 +106,7 @@ final class Engine {
   private volatile boolean inText;
   private final Typing typing;
   final GroupWalk groups;
+  final Pieces pieces;
   private final Sleep sleep;
 
   /** For the lists that the user scrolls with two fingers. */
@@ -141,6 +142,7 @@ final class Engine {
     sleep = new Sleep(service);
     notices = new Notices(service, speaker, second, history, sleep);
     groups = new GroupWalk(service, this, speaker);
+    pieces = new Pieces(service, this, speaker, rotor);
     typing = new Typing(service, speaker, rotor);
     thread = new HandlerThread("engine", Process.THREAD_PRIORITY_URGENT_DISPLAY);
     thread.start();
@@ -200,7 +202,7 @@ final class Engine {
             Rect place = new Rect();
             window.getBoundsInScreen(place);
             AccessibilityNodeInfo root = place.contains(x, y) ? window.getRoot() : null;
-            AccessibilityNodeInfo item = root == null ? null : itemAt(root, x, y, 0);
+            AccessibilityNodeInfo item = root == null ? null : Look.itemAt(root, x, y, 0);
             if (item == null) {
               continue;
             }
@@ -217,23 +219,6 @@ final class Engine {
           }
           speaker.play(Sounds.EDGE);
         });
-  }
-
-  /** The item that lies on top at this place. */
-  private static AccessibilityNodeInfo itemAt(AccessibilityNodeInfo node, int x, int y, int depth) {
-    Rect place = new Rect();
-    node.getBoundsInScreen(place);
-    if (!place.contains(x, y) || !Nodes.isVisible(node) || depth > 60) {
-      return null;
-    }
-    for (int i = node.getChildCount() - 1; i >= 0; i--) {
-      AccessibilityNodeInfo child = node.getChild(i);
-      AccessibilityNodeInfo item = child == null ? null : itemAt(child, x, y, depth + 1);
-      if (item != null) {
-        return item;
-      }
-    }
-    return Nodes.isStop(node) ? node : null;
   }
 
   /** What the last finger has stopped, so that a gesture can tell pausing from going on. */
@@ -277,18 +262,9 @@ final class Engine {
     String app = item == null ? "" : notices.appName(item.getPackageName());
     String row = item == null ? "" : Nodes.row(service, item);
     String text = row.isEmpty() ? app : row + ", " + app;
+    String cursor = item != null && item.isEditable() ? typing.edits.describe(item) : "";
+    text = cursor.isEmpty() ? text : cursor + ", " + text;
     speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
-  }
-
-  void changeVolume(boolean more) {
-    AudioManager audio = (AudioManager) service.getSystemService(AccessibilityService.AUDIO_SERVICE);
-    int stream =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ? AudioManager.STREAM_ACCESSIBILITY : AudioManager.STREAM_MUSIC;
-    audio.adjustStreamVolume(
-        stream, more ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
-    int percent = 100 * audio.getStreamVolume(stream) / Math.max(1, audio.getStreamMaxVolume(stream));
-    speaker.say(service.getString(R.string.percent, percent), true);
   }
 
   /** The next page to the side, for example of the home screen. */
@@ -436,6 +412,7 @@ final class Engine {
       case AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED:
       case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
       case AccessibilityEvent.TYPE_ANNOUNCEMENT:
+      case AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY:
         break;
       default:
         return;
@@ -472,7 +449,7 @@ final class Engine {
     handler.removeCallbacks(tellPlace);
     if (on) {
       waits = 0;
-      handler.postDelayed(tellLock, 400);
+      handler.postDelayed(tellLock, 300);
       handler.postDelayed(enterWindow, 500);
     }
   }
@@ -527,10 +504,16 @@ final class Engine {
         typing.onCursor(event, current);
         break;
       case AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED:
-        notices.onEvent(event, join(event));
+        notices.onEvent(event, Look.join(event));
+        break;
+      case AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY:
+        if (!event.getText().isEmpty()) {
+          rotor.onPassed(
+              String.valueOf(event.getText().get(0)), event.getFromIndex(), event.getToIndex());
+        }
         break;
       case AccessibilityEvent.TYPE_ANNOUNCEMENT:
-        String said = join(event);
+        String said = Look.join(event);
         if (!typing.isSpoken(event.getPackageName(), said)) {
           speaker.say(said, false);
         }
@@ -538,17 +521,6 @@ final class Engine {
       default:
         break;
     }
-  }
-
-  private static String join(AccessibilityEvent event) {
-    StringBuilder text = new StringBuilder();
-    for (CharSequence part : event.getText()) {
-      String clean = Nodes.clean(part);
-      if (!clean.isEmpty()) {
-        text.append(text.length() > 0 ? ", " : "").append(clean);
-      }
-    }
-    return text.length() > 0 ? text.toString() : Nodes.clean(event.getContentDescription());
   }
 
   private void onTouched(AccessibilityNodeInfo touched) {
@@ -600,11 +572,6 @@ final class Engine {
     }
   }
 
-  private static int soundOf(String window) {
-    return window.contains("Dialog") ? Sounds.DIALOG
-        : window.contains("Popup") || window.contains("Menu") ? Sounds.POPUP : Sounds.WINDOW;
-  }
-
   private void onWindow(AccessibilityEvent event) {
     if (isBehind(event.getWindowId())) {
       return;
@@ -626,7 +593,7 @@ final class Engine {
     }
     // The lock screen calls itself the notifications. Its name is said by sayLock.
     boolean lock = Sleep.isSystem(event) && sleep.isWaking();
-    String title = lock || isPictureOfApp(event) ? "" : join(event);
+    String title = lock || isPictureOfApp(event) ? "" : Look.join(event);
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
@@ -634,7 +601,7 @@ final class Engine {
     if (!title.isEmpty() && (!title.equals(windowTitle) || now - windowTime > 1500)) {
       windowTitle = title;
       windowTime = now;
-      speaker.play(soundOf(String.valueOf(event.getClassName())));
+      speaker.play(Look.soundOf(String.valueOf(event.getClassName())));
       speaker.say(title, true);
     }
     waits = 0;
@@ -653,7 +620,7 @@ final class Engine {
       return "android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()));
     }
     AccessibilityNodeInfo item = Order.edge(source, true, Nodes::isStop);
-    return item != null && isOpening(item) && Nodes.name(item).equals(join(event));
+    return item != null && Look.isOpening(item) && Nodes.name(item).equals(Look.join(event));
   }
 
   /** The status bar tells about itself while the user works in an app. */
@@ -691,10 +658,10 @@ final class Engine {
     if (item == null) {
       item = Order.edge(root, true, Nodes::isStop);
     }
-    if (item == null && waits == 2) {
+    if (item == null && waits == 3) {
       forgetScreenSlowly();
     }
-    if (waits < 6 && (item == null || isOpening(item))) {
+    if (waits < 10 && (item == null || Look.isOpening(item))) {
       // The app shows only its picture at first.
       waits++;
       handler.postDelayed(enterWindow, NEW_WINDOW_MS);
@@ -709,10 +676,6 @@ final class Engine {
     } else {
       focus(item, false);
     }
-  }
-
-  private static boolean isOpening(AccessibilityNodeInfo item) {
-    return !Nodes.isActionable(item) && Order.next(item, true, Nodes::isStop) == null;
   }
 
   private void onWindows() {
@@ -995,8 +958,12 @@ final class Engine {
     return Nodes.isStop(node) && !(Settings.get(service).skipNameless && Names.isNameless(node));
   }
 
-  void select(boolean all) {
-    typing.select(here(), all);
+  void select(boolean more) {
+    AccessibilityNodeInfo box = here();
+    String said = box == null || !box.isEditable() || box.isPassword()
+        ? service.getString(R.string.no_text) : typing.edits.grow(box, more);
+    speaker.play(said == null ? Sounds.ERROR : Sounds.COPY);
+    speaker.say(said == null ? service.getString(R.string.act_failed) : said, true);
   }
 
   private void remember(AccessibilityNodeInfo item) {
@@ -1021,6 +988,7 @@ final class Engine {
       lastItems.remove(lastItems.keySet().iterator().next());
     }
     atEdge = false;
+    pieces.onItem(item);
     rotor.onNewItem();
   }
 
@@ -1040,7 +1008,7 @@ final class Engine {
         && item.refresh()) {
       item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
     }
-    AccessibilityNodeInfo list = listAround(item);
+    AccessibilityNodeInfo list = Look.listAround(item);
     if (list != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
         && Nodes.isCut(item, list)) {
       item.performAction(
@@ -1131,6 +1099,16 @@ final class Engine {
     goOrStop(byGroups ? Groups.next(item, forward, this::isItem) : Groups.straight(root, item, forward));
   }
 
+  /** Begins to go through the parts of one item, or ends it. */
+  void splitItem() {
+    pieces.toggle(textBox());
+  }
+
+  /** Goes back to the item without a word. */
+  void showAgain(AccessibilityNodeInfo item) {
+    show(item);
+  }
+
   void goOrStop(AccessibilityNodeInfo item) {
     if (item == null) {
       speaker.play(Sounds.EDGE);
@@ -1142,8 +1120,14 @@ final class Engine {
   }
 
   void move(boolean forward) {
-    if (inText && rotor.isSelecting()) {
-      rotor.extend(here(), forward);
+    if (pieces.isOn() && pieces.move(forward)) {
+      return;
+    }
+    if (rotor.isSelecting()) {
+      rotor.extend(textBox(), forward);
+      return;
+    }
+    if (rotor.chooseBetter(forward)) {
       return;
     }
     if (groups.move(forward)) {
@@ -1173,7 +1157,7 @@ final class Engine {
     }
     String text = Nodes.name(from);
     AccessibilityNodeInfo found = Order.next(from, forward, filter);
-    if (passed[0] != null && isEmptyList(passed[0], from)) {
+    if (passed[0] != null && Look.isEmptyList(passed[0], from)) {
       // Android may have looked at the list before the app has put its rows there.
       forgetScreenSlowly();
       found = Order.next(from, forward, filter);
@@ -1190,7 +1174,7 @@ final class Engine {
       }
       if (inList != null) {
         found = inList;
-        if (isIncomplete(found)) {
+        if (Look.isIncomplete(found)) {
           // The row at the edge can be the old one, which lost some of its texts there.
           showWhole(found);
           AccessibilityNodeInfo after =
@@ -1276,40 +1260,9 @@ final class Engine {
     return true;
   }
 
-  private static boolean isIncomplete(AccessibilityNodeInfo item) {
-    if (item.getChildCount() == 0) {
-      return false;
-    }
-    AccessibilityNodeInfo list = listAround(item);
-    if (list == null || !Nodes.isCut(item, list)) {
-      return false;
-    }
-    for (int i = 0; i < item.getChildCount() && i < 8; i++) {
-      AccessibilityNodeInfo child = item.getChild(i);
-      if (child != null && !Nodes.isVisible(child) && !Nodes.ownText(child).isEmpty()) {
-        return true;
-      }
-    }
-    return Nodes.name(item).isEmpty();
-  }
-
-  /** A list on the screen in which the reader finds nothing at all. */
-  private static boolean isEmptyList(AccessibilityNodeInfo list, AccessibilityNodeInfo from) {
-    return Nodes.isVisible(list) && !list.equals(from) && !Order.isInside(from, list)
-        && Order.edge(list, true, Nodes::isStop) == null;
-  }
-
-  private static AccessibilityNodeInfo listAround(AccessibilityNodeInfo item) {
-    AccessibilityNodeInfo list = item.getParent();
-    while (list != null && !list.isScrollable()) {
-      list = list.getParent();
-    }
-    return list;
-  }
-
   /** The texts of a row that is cut at the edge of its list are missing, so it moves first. */
   private void showWhole(AccessibilityNodeInfo item) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !isIncomplete(item)) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !Look.isIncomplete(item)) {
       return;
     }
     int before;
@@ -1428,7 +1381,7 @@ final class Engine {
     long start = SystemClock.uptimeMillis();
     int seen = before;
     long moved = start;
-    String old = sight(list, forward);
+    String old = Look.sight(list, forward);
     String last = old;
     long still = start;
     while (waitForNextScroll(seen)) {
@@ -1451,7 +1404,7 @@ final class Engine {
           fresh ? nextInList(list, from, text, forward, filter, ended) : null;
       if (found == null && fresh && !ended) {
         // A new page that does not move any more is ready, also when Android has not said so.
-        String sight = sight(list, forward);
+        String sight = Look.sight(list, forward);
         now = SystemClock.uptimeMillis();
         if (!sight.equals(last)) {
           last = sight;
@@ -1469,17 +1422,6 @@ final class Engine {
       }
     }
     return null;
-  }
-
-  /** The first row and its place. */
-  private static String sight(AccessibilityNodeInfo list, boolean forward) {
-    AccessibilityNodeInfo row = Order.edge(list, forward, Nodes::isStop);
-    if (row == null) {
-      return "";
-    }
-    Rect place = new Rect();
-    row.getBoundsInScreen(place);
-    return Nodes.name(row) + place.toShortString();
   }
 
   private AccessibilityNodeInfo nextInList(
@@ -1572,13 +1514,43 @@ final class Engine {
 
   void rotor(boolean forward) {
     // A swipe up means more. With the movement up and down, a swipe to the right does.
+    if (pieces.isOn() && pieces.resize(forward)) {
+      return;
+    }
     boolean sideways = Settings.get(service).movement == Settings.DOWN_IS_NEXT;
-    rotor.move(here(), forward, forward == sideways);
+    rotor.move(textBox(), forward, forward == sideways);
+  }
+
+  /**
+   * The item for the rotor. While the user looks for a key on the keyboard, the rotor works on the
+   * text that he writes.
+   */
+  private AccessibilityNodeInfo textBox() {
+    AccessibilityNodeInfo item = here();
+    if (item != null && typing.isKeyboard(item.getWindowId())) {
+      AccessibilityNodeInfo box = editor();
+      return box == null ? item : box;
+    }
+    return item;
+  }
+
+  /** Goes to the next thing of this kind, whatever the rotor stands on. For a keyboard. */
+  void jump(Rotor.Setting kind, boolean forward) {
+    rotor.use(kind, here(), forward, forward);
+  }
+
+  /** Takes back the last change of the text, or does it again. */
+  void undo(boolean back) {
+    AccessibilityNodeInfo box = editor();
+    String said =
+        box == null ? service.getString(R.string.assistant_no_box) : typing.edits.undo(box, back);
+    speaker.play(said == null || box == null ? Sounds.ERROR : Sounds.DONE);
+    speaker.say(said == null ? service.getString(R.string.act_failed) : said, true);
   }
 
   void chooseRotor(int step) {
     speaker.play(Sounds.ROTOR);
-    rotor.choose(here(), step);
+    rotor.choose(textBox(), step);
   }
 
   void slide(AccessibilityNodeInfo item, boolean more) {
@@ -1720,25 +1692,7 @@ final class Engine {
 
   /** Writes at the end of the box where the user is writing. */
   void type(String text) {
-    post(
-        () -> {
-          AccessibilityNodeInfo box = editor();
-          if (box == null) {
-            speaker.say(service.getString(R.string.assistant_no_box), true);
-            return;
-          }
-          CharSequence old = box.getText();
-          boolean isHint =
-              Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && box.isShowingHintText();
-          Bundle arguments = new Bundle();
-          arguments.putCharSequence(
-              AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-              old == null || old.length() == 0 || isHint ? text : old + " " + text);
-          boolean done = box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments);
-          typing.expectText();
-          speaker.play(done ? Sounds.DONE : Sounds.ERROR);
-          speaker.say(done ? text : service.getString(R.string.act_failed), true);
-        });
+    post(() -> typing.append(editor(), text));
   }
 
   /** Looks for an item by a part of its name, also further down in the list. */
@@ -1838,7 +1792,25 @@ final class Engine {
 
   void click(boolean isLong) {
     AccessibilityNodeInfo node = here();
-    if (rotor.act(node) || !isLong && Links.open(service, node, this::touch)) {
+    if (rotor.act(textBox())) {
+      return;
+    }
+    Pieces.Part part = pieces.isOn() ? pieces.part() : null;
+    if (part != null) {
+      ((ReaderService) service).showPart(part);
+      return;
+    }
+    if (!isLong && node != null && node.isEditable() && node.isFocused() && typing.window() >= 0
+        && !Edits.text(node).isEmpty() && !typing.isKeyboard(node.getWindowId())) {
+      // The keyboard is there already, so this is for the cursor.
+      String place = typing.edits.jump(node);
+      if (place != null) {
+        speaker.play(Sounds.CLICK);
+        speaker.say(place, true);
+        return;
+      }
+    }
+    if (!isLong && Links.open(service, node, this::touch)) {
       return;
     }
     int action =
