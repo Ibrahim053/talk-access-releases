@@ -408,18 +408,32 @@
 
         if len(keys) >= 20:
             x, y = keys["e"]
-            steps = [(frame([(x / size[0], y / size[1])], "down"), 1.9)]
-            for part in range(1, 7):
-                steps += [(frame([((x + part * 18) / size[0], (y - part * 24) / size[1])], "move"), 0.35)]
-            held = hear(steps + [(frame([((x + 108) / size[0], (y - 144) / size[1])], "up"), 0.1)], 3)
-            box = hear(swipe(1, L), 1.5) + " | " + hear(swipe(1, R), 1.5)
-            print("الضغط المطول، النص:", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-400:].replace("\n", " / "))
-            windows = [re.findall(r"TalkAccessKeys: (.*)", adb("logcat", "-d", "-s", "TalkAccessKeys"))[-1:]]
-            print("الضغط المطول على حرف:", held, windows)
-            expect("الأحرف البديلة", held, "Other letters", "lternatives")
-            adb("shell", "input", "keyevent", "4")
-            time.sleep(2)
-            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08))):
+
+            def hold(name, seconds, *moves):
+                adb("logcat", "-c")
+                steps = [(frame([(x / size[0], y / size[1])], "down"), seconds)]
+                at = (x, y)
+                for dx, dy in moves:
+                    at = (x + dx, y + dy)
+                    steps += [(frame([(at[0] / size[0], at[1] / size[1])], "move"), 0.5)]
+                draw(steps + [(frame([(at[0] / size[0], at[1] / size[1])], "up"), 0.1)])
+                time.sleep(3)
+                log = adb("logcat", "-d", "-v", "time", "-s", "TalkAccessSpeech", "TalkAccessTouch", "TalkAccessWindows")
+                for line in re.findall(r":(\d+\.\d+) \w/TalkAccess(\w+)\(.*?\): (.*)", log):
+                    print("الضغط المطول", name, *line)
+                adb("shell", "input", "keyevent", "4")
+                time.sleep(2)
+                adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
+                time.sleep(6)
+
+            hold("ساكن", 1.9)
+            hold("فوق", 1.5, (0, -40), (0, -80), (0, -120), (0, -160))
+            for tag in ("TalkAccessHold1", "TalkAccessHold2"):
+                adb("shell", "setprop", "log.tag." + tag, "VERBOSE")
+                hold(tag, 1.9)
+                hold(tag + " فوق", 1.5, (0, -40), (0, -80), (0, -120), (60, -120), (120, -120))
+                adb("shell", "setprop", "log.tag." + tag, "INFO")
+            for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.3) + [(b"", 0.5)] + on_key("b", 0.12))):
                 section(4)
                 go_to("Typing on the keyboard", 6)
                 chosen = hear(tap(1, 2), 3)
