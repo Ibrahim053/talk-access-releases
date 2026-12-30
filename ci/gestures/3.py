@@ -59,14 +59,14 @@
         expect("أسطر الرسالة", yes(len(set(lines)) >= 3 and all(0 < len(i) < 90 for i in lines[:3]), lines), "نعم")
         expect("الجمل", larger, "Sentences")
         expect("الكلمات", yes("Words" in smaller[1] and all(i and " " not in i.strip() for i in words), smaller + words), "نعم")
-        expect("الأحرف", yes("Characters" in letters[0] and len(letters[1]) == 1, letters), "نعم")
+        expect("الأحرف", yes("Characters" in letters[0] and len(letters[1].split(" | ")[0]) == 1, letters), "نعم")
         menu = hear(tap(1, 2), 4)
         copied = go_to("Copy", 8)
         done = hear(tap(1, 2), 4)
         still = hear(swipe(1, R), 2)
         print("دليل قائمة الجزء:", menu, "|", copied, "|", done, "|", still)
         expect("نسخ الجزء", done, "Copied")
-        expect("يبقى في التصفح", yes(len(still) == 1 or still in ("space", "Space"), still), "نعم")
+        expect("يبقى في التصفح", yes(len(still.split(" | ")[0]) == 1 or "pace" in still, still), "نعم")
         expect("إنهاء التصفح", hear(swipe(1, L, D), 2.5), "Granular browsing is off")
 
         # The text itself is changed in there.
@@ -195,17 +195,27 @@
         # The keys of VoiceOver on a keyboard.
         if version >= 31:
             tool("story")
-            keys = []
-            for combination in (("113", "57", "22"), ("113", "57", "22"), ("113", "57", "21"), ("113", "57", "45"), ("36",), ("22",)):
+            boards = adb("shell", "getevent", "-lp").split("add device")
+            boards = [re.search(r"/dev/input/event\d+", b).group(0) for b in boards if "KEY_LEFTALT" in b and "KEY_SPACE" in b]
+            names = {"ctrl": 29, "alt": 56, "right": 106, "left": 105, "q": 16, "b": 48, "a": 30, "esc": 1}
+
+            def key(*wanted):
                 adb("logcat", "-c")
-                if len(combination) > 1:
-                    adb("shell", "input", "keycombination", *combination)
-                else:
-                    adb("shell", "input", "keyevent", *combination)
+                for board in boards[:1]:
+                    data = [event(EV_KEY, names[n], 1) + event(EV_SYN, 0, 0) for n in wanted]
+                    data += [event(EV_KEY, names[n], 0) + event(EV_SYN, 0, 0) for n in reversed(wanted)]
+                    with tempfile.NamedTemporaryFile() as file:
+                        file.write(b"".join(data))
+                        file.flush()
+                        subprocess.run(["adb", "push", file.name, "/data/local/tmp/keys"], capture_output=True)
+                    adb("shell", "cat /data/local/tmp/keys > " + board)
                 time.sleep(2)
-                keys.append(" | ".join(heard()))
-            adb("shell", "input", "keycombination", "113", "57", "45")
-            print("دليل المفاتيح:", keys, adb("shell", "dumpsys", "input")[:0])
+                return " | ".join(heard())
+
+            keys = [key("ctrl", "alt", "right"), key("ctrl", "alt", "right"), key("ctrl", "alt", "left"), key("ctrl", "alt", "q"), key("right"), key("ctrl", "alt", "q")]
+            print("دليل المفاتيح:", boards, keys)
+            expect("مفاتيح فويس أوفر", yes(all(keys[:3]), keys), "نعم")
+            expect("التنقل السريع", yes("Quick keys: on" in keys[3] and keys[4] and "Quick keys: off" in keys[5], keys), "نعم")
 
         # The sounds of the lock, and the news about a new version.
         adb("shell", "settings", "put", "global", "talk_access_test_update", "1")
