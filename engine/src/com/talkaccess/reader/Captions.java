@@ -43,7 +43,8 @@ final class Captions {
     TextView text = new TextView(service);
     text.setTextSize(20);
     text.setTextColor(Color.WHITE);
-    text.setBackgroundColor(0xE0000000);
+    // Not black, because many screens are black.
+    text.setBackgroundColor(0xF0263850);
     text.setGravity(Gravity.CENTER);
     text.setMaxLines(4);
     int space = Math.round(8 * service.getResources().getDisplayMetrics().density);
