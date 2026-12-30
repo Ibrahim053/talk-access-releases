@@ -535,6 +535,7 @@
   <string name="reset_ask">All choices will be as they were at first</string>
   <string name="reset_yes">Reset</string>
   <string name="reset_done">It is reset</string>
+  <string name="update_tests">Get test versions before they are for all</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>

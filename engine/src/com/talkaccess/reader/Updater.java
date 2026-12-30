@@ -182,7 +182,7 @@ final class Updater {
   boolean isDue() {
     long now = System.currentTimeMillis();
     long next = stored.getLong("next", 0);
-    return now >= next || next - now > EVERY_MS;
+    return isTest(context) || now >= next || next - now > EVERY_MS;
   }
 
   private void lookAgainAfter(long time) {
@@ -270,11 +270,19 @@ final class Updater {
   private JSONObject findBest() throws IOException, JSONException {
     JSONArray releases = new JSONArray(read(isTest(context) ? TEST_PLACE + "releases.json" : ADDRESS));
     JSONObject best = null;
+    boolean tests = Settings.get(context).isOn(Settings.TESTS);
+    for (int i = 0; i < releases.length(); i++) {
+      JSONObject release = releases.getJSONObject(i);
+      // Whoever has a test version goes on with them until the next one for all.
+      tests |= release.optBoolean("prerelease")
+          && release.optString("tag_name").equals(TAG_START + Errors.version(context));
+    }
     for (int i = 0; i < releases.length(); i++) {
       JSONObject release = releases.getJSONObject(i);
       String tag = release.optString("tag_name");
       JSONArray files = release.optJSONArray("assets");
-      if (release.optBoolean("draft") || !tag.matches(TAG_START + "\\d{1,9}") || files == null) {
+      if (release.optBoolean("draft") || release.optBoolean("prerelease") && !tests
+          || !tag.matches(TAG_START + "\\d{1,9}") || files == null) {
         continue;
       }
       int build = Integer.parseInt(tag.substring(TAG_START.length()));
