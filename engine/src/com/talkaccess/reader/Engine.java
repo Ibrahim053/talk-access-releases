@@ -549,7 +549,8 @@ final class Engine {
   private void onTouched(AccessibilityNodeInfo touched) {
     AccessibilityNodeInfo item = touched == null ? null : Nodes.stopFor(touched);
     boolean onKeys = item != null && typing.isKeyboard(item.getWindowId());
-    touchedKey = onKeys && Settings.get(service).keys == Settings.KEYS_LIFT ? item : null;
+    touchedKey =
+        onKeys && Settings.get(service).keys == Settings.KEYS_LIFT && !typing.others ? item : null;
     if (item == null) {
       return;
     }
@@ -589,6 +590,7 @@ final class Engine {
   private void onLifted() {
     AccessibilityNodeInfo key = touchedKey;
     touchedKey = null;
+    typing.others = false;
     if (key != null) {
       key.performAction(AccessibilityNodeInfo.ACTION_CLICK);
     }
@@ -752,10 +754,10 @@ final class Engine {
   }
 
   /** The finger stays on the key: the keyboard shows the other letters. */
-  void holdKey(Typing.Key key, Runnable none) {
+  void holdKey(Typing.Key key, Runnable none, Runnable look) {
     onGesture(() -> {
       if (typing.hold(key)) {
-        handler.postDelayed(() -> guard(typing::sayMore), 260);
+        handler.postDelayed(() -> guard(() -> typing.sayMore(look)), 260);
       } else {
         none.run();
       }
