@@ -165,7 +165,13 @@ final class Writing {
           AccessibilityNodeInfo box = engine.editor();
           if (box == null) {
             // No text is written here, so the letter looks for an item.
-            engine.search(letter, false, () -> speaker.play(Sounds.EDGE));
+            String wanted = Menu.simple(letter);
+            if (!wanted.isEmpty()) {
+              engine.moveTo(
+                  node -> engine.isItem(node)
+                      && Menu.simple(Nodes.name(node)).startsWith(wanted),
+                  true);
+            }
           } else if (box.isPassword()) {
             main.post(
                 () -> {

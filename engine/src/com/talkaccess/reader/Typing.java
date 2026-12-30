@@ -547,6 +547,11 @@ final class Typing {
     cursorAt = SystemClock.uptimeMillis();
   }
 
+  /** The reader selects a text now. Android shows a small window with its own buttons for it. */
+  boolean isMarking() {
+    return SystemClock.uptimeMillis() - cursorAt < 1500;
+  }
+
   boolean isBusy() {
     return SystemClock.uptimeMillis() - typedAt < 2 * KEY_MS;
   }

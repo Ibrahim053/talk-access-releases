@@ -437,6 +437,8 @@ test_on() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   adb shell dumpsys window | grep mCurrentFocus | grep -q "Not Responding" && { adb reboot; adb wait-for-device; sleep 90; adb root > /dev/null; sleep 5; adb wait-for-device; }
   adb shell setprop log.tag.TalkAccessSpeech VERBOSE
+  # The question about notifications would lie over the checks.
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2> /dev/null
   # The checks look for items in circles. The users get the end of the screen as an end.
   adb shell setprop log.tag.TalkAccessWrap VERBOSE
   adb logcat -G 4M
