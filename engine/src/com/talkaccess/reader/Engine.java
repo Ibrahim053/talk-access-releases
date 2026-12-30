@@ -262,8 +262,11 @@ final class Engine {
       speaker.stop();
     } else if (pausedReading) {
       pausedReading = false;
-      readFromHere();
-    } else {
+      reading = speaker.goOn(() -> post(this::readNext));
+      if (!reading) {
+        readFromHere();
+      }
+    } else if (!speaker.goOn(null)) {
       speaker.say(speaker.last(), true);
     }
   }
@@ -496,7 +499,9 @@ final class Engine {
         onWindows();
         break;
       case AccessibilityEvent.TYPE_VIEW_CLICKED:
-        speaker.play(Sounds.CLICK);
+        if (!typing.isFrom(event)) {
+          speaker.play(Sounds.CLICK);
+        }
         handler.postDelayed(() -> guard(this::sayNewState), 120);
         break;
       case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
@@ -744,6 +749,17 @@ final class Engine {
           // Many keyboards show other letters after this one.
           readKeysSoon(80);
         });
+  }
+
+  /** The finger stays on the key: the keyboard shows the other letters. */
+  void holdKey(Typing.Key key, Runnable none) {
+    onGesture(() -> {
+      if (typing.hold(key)) {
+        handler.postDelayed(() -> guard(typing::sayMore), 260);
+      } else {
+        none.run();
+      }
+    });
   }
 
   /** Copies, cuts or pastes in the box where the user writes. */
@@ -1807,7 +1823,7 @@ final class Engine {
 
   void click(boolean isLong) {
     AccessibilityNodeInfo node = here();
-    if (rotor.act(node)) {
+    if (rotor.act(node) || !isLong && Links.open(service, node, this::touch)) {
       return;
     }
     int action =
