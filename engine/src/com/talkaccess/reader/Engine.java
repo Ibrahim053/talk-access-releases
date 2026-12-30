@@ -101,6 +101,12 @@ final class Engine {
   private int waits;
   private long movedAt;
   private volatile boolean looking;
+
+  /** Whether the screen is on. */
+  private volatile boolean awake = true;
+
+  private volatile boolean keysChanged = true;
+  private long keysReadAt;
   private long lookedAt;
   private volatile boolean holdable;
   private volatile boolean inText;
@@ -234,6 +240,7 @@ final class Engine {
       stoppedAt = now;
     }
     reading = false;
+    awake = true;
     touches++;
     touchAt = now;
     speaker.stop();
@@ -256,15 +263,10 @@ final class Engine {
     }
   }
 
-  /** Where the item is in its list, and in which app. */
   void sayWhere() {
     AccessibilityNodeInfo item = here();
-    String app = item == null ? "" : notices.appName(item.getPackageName());
-    String row = item == null ? "" : Nodes.row(service, item);
-    String text = row.isEmpty() ? app : row + ", " + app;
-    String cursor = item != null && item.isEditable() ? typing.edits.describe(item) : "";
-    text = cursor.isEmpty() ? text : cursor + ", " + text;
-    speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
+    Look.sayWhere(
+        service, speaker, item, item == null ? "" : notices.appName(item.getPackageName()), typing);
   }
 
   /** The next page to the side, for example of the home screen. */
@@ -370,9 +372,15 @@ final class Engine {
   // ---------------------------------------------------------------- events, on the main thread
 
   void onEvent(AccessibilityEvent event) {
+    if (!awake && Sleep.isQuiet(event.getEventType())) {
+      // Nobody uses the phone, so this must not cost any battery.
+      changes++;
+      return;
+    }
     switch (event.getEventType()) {
       case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
         changes++;
+        keysChanged |= typing.isKeyboard(event.getWindowId());
         lookSoon();
         int types = event.getContentChangeTypes();
         // Most changes are only about the structure. They cost nothing here.
@@ -445,6 +453,11 @@ final class Engine {
 
   /** The user has locked the phone, or has woken it up. */
   void onScreen(boolean on) {
+    awake = on;
+    if (!on) {
+      handler.removeCallbacks(look);
+      looking = false;
+    }
     handler.removeCallbacks(enterWindow);
     handler.removeCallbacks(tellPlace);
     if (on) {
@@ -757,7 +770,9 @@ final class Engine {
   private void lookSoon() {
     if (!looking) {
       looking = true;
-      handler.postDelayed(look, LOOK_MS);
+      // Many screens change all the time. While the user only listens, looking less saves battery.
+      boolean idle = SystemClock.uptimeMillis() - Math.max(gestureAt, touchAt) > 8000;
+      handler.postDelayed(look, idle ? 3 * LOOK_MS : LOOK_MS);
     }
   }
 
@@ -768,7 +783,12 @@ final class Engine {
   private void lookAfterCurrent() {
     looking = false;
     typing.checkApp();
-    readKeysSoon(0);
+    if (keysChanged || SystemClock.uptimeMillis() - keysReadAt > 4000) {
+      // All keys are asked for again only when the keyboard has changed.
+      keysChanged = false;
+      keysReadAt = SystemClock.uptimeMillis();
+      readKeysSoon(0);
+    }
     if (current == null || reading || sleep.isAsleep() || sleep.isWaking()
         || current.refresh() && Nodes.isVisible(current)) {
       return;
