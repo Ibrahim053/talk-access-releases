@@ -19,6 +19,11 @@ final class Actions {
   /** Not an action of Android: moving in the text selects it, until it is chosen again. */
   static final int SELECT = -7;
 
+  /** Returns the text to speak after it, an empty text for nothing, or null when it failed. */
+  interface Task {
+    String run();
+  }
+
   static final class Action {
     final String title;
     final int id;
@@ -27,7 +32,7 @@ final class Actions {
     private final boolean copy;
 
     /** Opens a link or presses a button that belongs to the item, or null. */
-    private java.util.function.BooleanSupplier task;
+    private Task task;
 
     private Action(String title, int id, int start, int end, boolean copy) {
       this.title = title;
@@ -44,7 +49,7 @@ final class Actions {
     /** Returns the text to speak after it, an empty text for nothing, or null when it failed. */
     String run(Context context, AccessibilityNodeInfo item) {
       if (task != null) {
-        return task.getAsBoolean() ? "" : null;
+        return task.run();
       }
       if (copy) {
         boolean copied = Clips.get(context).copy(Nodes.name(item));
@@ -86,34 +91,67 @@ final class Actions {
   }
 
   /** What the rotor offers for editing. The first one is the usual double tap. */
-  static List<Action> toEdit(Context context, AccessibilityNodeInfo item) {
+  static List<Action> toEdit(Context context, AccessibilityNodeInfo item, Typing typing) {
     List<Action> result = new ArrayList<>();
     result.add(
         new Action(context.getString(R.string.act_press), AccessibilityNodeInfo.ACTION_CLICK));
-    addEditing(context, result, item);
+    addEditing(context, result, item, typing);
     return result;
   }
 
-  /** The order of the iPhone: copying and pasting come first. */
+  /** All that can be done with a text is always here, and works also when nothing is selected. */
   private static void addEditing(
-      Context context, List<Action> result, AccessibilityNodeInfo item) {
-    List<AccessibilityAction> given = item.getActionList();
-    add(context, result, given, AccessibilityAction.ACTION_COPY, R.string.act_copy);
-    add(context, result, given, AccessibilityAction.ACTION_CUT, R.string.act_cut);
-    add(context, result, given, AccessibilityAction.ACTION_PASTE, R.string.act_paste);
-    CharSequence text = item.getText();
-    boolean hint = android.os.Build.VERSION.SDK_INT >= 26 && item.isShowingHintText();
-    int length = text == null || hint ? 0 : text.length();
+      Context context, List<Action> result, AccessibilityNodeInfo box, Typing typing) {
+    ReaderService service = (ReaderService) context;
+    Edits edits = typing.edits;
+    int length = Edits.text(box).length();
+    if (length > 0 && !box.isPassword()) {
+      boolean part = Typing.isSelected(box);
+      add(result, context.getString(part ? R.string.act_copy : R.string.act_copy_all),
+          () -> edit(typing, box, AccessibilityNodeInfo.ACTION_COPY));
+      add(result, context.getString(part ? R.string.act_cut : R.string.act_cut_all),
+          () -> edit(typing, box, AccessibilityNodeInfo.ACTION_CUT));
+    }
+    add(result, context.getString(R.string.act_paste),
+        () -> edit(typing, box, AccessibilityNodeInfo.ACTION_PASTE));
+    if (length > 0) {
+      if (!box.isPassword()) {
+        add(result, context.getString(R.string.act_select_word), () -> edits.selectWord(box));
+      }
+      add(result, context.getString(R.string.act_select_all), () -> {
+        typing.select(box, true);
+        return "";
+      });
+      result.add(new Action(context.getString(R.string.act_select), SELECT));
+      add(result, context.getString(R.string.act_delete), () -> edits.delete(box));
+    }
+    if (edits.canUndo(box)) {
+      add(result, context.getString(R.string.act_undo), () -> edits.undo(box, true));
+    }
+    if (edits.canRedo(box)) {
+      add(result, context.getString(R.string.act_redo), () -> edits.undo(box, false));
+    }
     if (length > 0) {
       int select = AccessibilityNodeInfo.ACTION_SET_SELECTION;
-      result.add(new Action(context.getString(R.string.act_select_all), select, 0, length, false));
-      result.add(new Action(context.getString(R.string.act_select), SELECT));
       result.add(new Action(context.getString(R.string.act_start), select, 0, 0, false));
       result.add(new Action(context.getString(R.string.act_end), select, length, length, false));
     }
+    if (!box.isPassword()) {
+      add(result, context.getString(R.string.act_dictate), () -> {
+        service.dictate();
+        return "";
+      });
+    }
+    add(context, result, box.getActionList(), AccessibilityAction.ACTION_IME_ENTER,
+        R.string.act_enter);
   }
 
-  static List<Action> of(Context context, AccessibilityNodeInfo item) {
+  private static String edit(Typing typing, AccessibilityNodeInfo box, int action) {
+    typing.edit(box, action);
+    return "";
+  }
+
+  static List<Action> of(Context context, AccessibilityNodeInfo item, Typing typing) {
     List<Action> result = new ArrayList<>();
     List<AccessibilityAction> given = item.getActionList();
     result.add(
@@ -124,12 +162,15 @@ final class Actions {
       }
     }
     if (item.isEditable()) {
-      addEditing(context, result, item);
+      addEditing(context, result, item, typing);
     } else {
+      if (Sounds.of(item) == Sounds.IMAGE) {
+        addPicture((ReaderService) context, result);
+      }
       for (Links.Link link : Links.all(item)) {
         add(result, link.text, () -> {
           link.open();
-          return true;
+          return "";
         });
       }
       for (AccessibilityNodeInfo button : new Loose().of(item)) {
@@ -138,7 +179,7 @@ final class Actions {
         name = name.isEmpty() ? Names.find(button) : name;
         if (!name.isEmpty()) {
           add(result, state.isEmpty() ? name : name + ", " + state,
-              () -> button.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+              () -> button.performAction(AccessibilityNodeInfo.ACTION_CLICK) ? "" : null);
         }
       }
     }
@@ -152,8 +193,21 @@ final class Actions {
     return result;
   }
 
+  /** For a picture, like on the iPhone: what it shows, a question about it, and its text. */
+  private static void addPicture(ReaderService service, List<Action> result) {
+    int[] titles = {R.string.act_describe, R.string.act_ask, R.string.act_read_picture};
+    Gesture[] tasks = {Gesture.DESCRIBE, Gesture.ASK, Gesture.OCR_ITEM};
+    for (int i = 0; i < titles.length; i++) {
+      Gesture task = tasks[i];
+      add(result, service.getString(titles[i]), () -> {
+        service.perform(task);
+        return "";
+      });
+    }
+  }
+
   private static void add(
-      List<Action> result, String title, java.util.function.BooleanSupplier task) {
+      List<Action> result, String title, Task task) {
     Action action = new Action(title, 0);
     action.task = task;
     result.add(action);

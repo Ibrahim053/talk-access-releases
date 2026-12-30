@@ -57,7 +57,8 @@ final class Describer {
     void onText(String text);
   }
 
-  private final AccessibilityService service;
+  private final AccessibilityService shooter;
+  private final Context service;
   private final Curtain curtain;
   private final Listener listener;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -66,8 +67,38 @@ final class Describer {
   /** @param listener gets what the user shall hear, on the main thread */
   Describer(AccessibilityService service, Curtain curtain, Listener listener) {
     this.service = service;
+    shooter = service;
     this.curtain = curtain;
     this.listener = listener;
+  }
+
+  /** Only for pictures that are there already. */
+  Describer(Context context, Listener listener) {
+    service = context;
+    shooter = null;
+    curtain = null;
+    this.listener = listener;
+  }
+
+  /** What the user wants to know about a picture. */
+  enum Wish {
+    ALL("Describe this picture for a blind person: first what it shows as a whole, then the "
+        + "important details and any text in it. Use short, plain sentences without formatting. "),
+    AROUND("This is what the camera of a blind person sees now. Say what is in front of them: the "
+        + "place, the people, the things and where they are (left, right, near, far), and anything "
+        + "they could bump into. Use short, plain sentences without formatting. "),
+    SHORT("This is what the camera of a blind person sees now. Say in one or two short sentences "
+        + "what is in front of them and where. No formatting. "),
+    TEXT("Read all the text in this picture out exactly as it is written, in its own language and "
+        + "in the right order. Add nothing else. If there is no text, only say so. "),
+    QUESTION("A blind person asks about this picture. Answer in short, plain sentences without "
+        + "formatting, and say so when the picture does not show it. The question: ");
+
+    final String text;
+
+    Wish(String text) {
+      this.text = text;
+    }
   }
 
   // The key is a secret of the user. It is not in the settings, so it does not get into a backup.
@@ -97,16 +128,26 @@ final class Describer {
 
   /** Says what is in the picture. The whole screen when the area is null. */
   void ask(Rect area) {
+    ask(area, Wish.ALL, "");
+  }
+
+  void ask(Rect area, Wish wish, String question) {
     take(area, picture -> {
       say(service.getString(R.string.describe_wait));
-      String text;
-      try {
-        text = answer(picture);
-      } catch (IOException | JSONException e) {
-        text = service.getString(R.string.describe_failed, String.valueOf(e.getMessage()));
-      }
-      say(text);
+      say(answerOrError(picture, wish, question));
     });
+  }
+
+  void ask(byte[] picture, Wish wish, String question) {
+    worker.execute(() -> say(answerOrError(picture, wish, question)));
+  }
+
+  private String answerOrError(byte[] picture, Wish wish, String question) {
+    try {
+      return answer(picture, wish, question);
+    } catch (IOException | JSONException e) {
+      return service.getString(R.string.describe_failed, String.valueOf(e.getMessage()));
+    }
   }
 
   /** Gives the picture to another app. An empty name lets the user choose one. */
@@ -160,7 +201,7 @@ final class Describer {
   }
 
   private void shoot(Rect area, Taker taker) {
-    service.takeScreenshot(
+    shooter.takeScreenshot(
         Display.DEFAULT_DISPLAY,
         worker,
         new AccessibilityService.TakeScreenshotCallback() {
@@ -219,12 +260,11 @@ final class Describer {
 
   // ---------------------------------------------------------------- Gemini
 
-  private String answer(byte[] picture) throws IOException, JSONException {
-    String wish =
-        "Describe this picture for a blind person: first what it shows as a whole, then the "
-            + "important details and any text in it. Use short, plain sentences without formatting. "
-            + "Answer only with the description, in this language: "
-            + Locale.getDefault().getDisplayLanguage(Locale.ENGLISH);
+  private String answer(byte[] picture, Wish asked, String question)
+      throws IOException, JSONException {
+    String language = Locale.getDefault().getDisplayLanguage(Locale.ENGLISH);
+    String wish = asked.text + (asked == Wish.QUESTION ? question + "\n" : "")
+        + (asked == Wish.TEXT ? "" : "Answer only with that, in this language: " + language);
     JSONObject image =
         new JSONObject()
             .put("mime_type", "image/jpeg")

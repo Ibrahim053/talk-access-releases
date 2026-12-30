@@ -10,7 +10,7 @@ fi
 PKG=com.talkaccess.reader
 SERVICE="$PKG/$PKG.ReaderService"
 # الفحص في جزأين، لأن الملف كبير على الرفع
-cat ci/gestures/1.py ci/gestures/2.py > ci/gestures.py
+cat ci/gestures/1.py ci/gestures/3.py ci/gestures/2.py > ci/gestures.py
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
@@ -147,7 +147,7 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell ext/tools/posts
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell ext/tools/posts ext/tools/story
   (cd ext && python3 - <<'P'
 import struct, wave, zipfile
 with wave.open("click.wav", "wb") as f:
@@ -201,6 +201,32 @@ local scroll = ScrollView(activity)
 scroll.addView(rows)
 activity.setTitle("posts")
 activity.setContentView(scroll)
+L
+  cat > ext/tools/story/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local message = LinearLayout(activity)
+message.setOrientation(1)
+message.onClick = function(view) view.announceForAccessibility("message pressed") end
+for _, part in ipairs({"Sara", "Hello my friend. We meet tomorrow at the old station near the river, and then we walk to the market together. Bring the blue book please.", "9:41"}) do
+  local text = TextView(activity)
+  text.setText(part)
+  text.setTextSize(20)
+  message.addView(text)
+end
+rows.addView(message)
+local box = EditText(activity)
+box.setText("first line here\nsecond line there\nthird one")
+box.setTextSize(20)
+rows.addView(box)
+local picture = ImageView(activity)
+picture.setImageResource(17301651)
+picture.setContentDescription("small picture")
+picture.setMinimumHeight(200)
+rows.addView(picture)
+activity.setTitle("story")
+activity.setContentView(rows)
 L
   cat > ext/tools/spell/main.lua <<'L'
 import "android.widget.*"
@@ -426,6 +452,7 @@ test_on() {
   parts=$(git log -1 --format=%B | grep -o "\[جزء [a-z ]*\]" | tr -dc 'a-z ')
   if [ -n "$parts" ]; then
     put_extensions
+    [[ " $parts " != *" apple "* ]] || serve_update
     for part in $parts; do
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" $part $several || BAD=1
     done
@@ -473,6 +500,10 @@ test_on() {
       check "أندرويد $api: مزايا الآيفون"
       timeout 1200 python3 -I ci/gestures.py "أندرويد $api" notes $several || BAD=1
       check "أندرويد $api: ملاحظات المستخدمين"
+      serve_update
+      timeout 1500 python3 -I ci/gestures.py "أندرويد $api" apple $several || BAD=1
+      kill "$SERVER" 2> /dev/null
+      check "أندرويد $api: دليل فويس أوفر"
     fi
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" form $several || BAD=1
     check "أندرويد $api: التسمية والتحديد"

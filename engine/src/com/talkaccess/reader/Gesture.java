@@ -64,6 +64,14 @@ enum Gesture {
   GROUP_IN,
   GROUP_OUT,
   DESCRIBE,
+  ASK,
+  SURROUNDINGS,
+  WRITE,
+  UNDO,
+  REDO,
+  STATUS,
+  DICTATE,
+  PIECES,
   NOTHING;
 
   private static final boolean NEW = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
@@ -85,7 +93,7 @@ enum Gesture {
     if (this == CURTAIN) {
       return Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1;
     }
-    if (this == PASS) {
+    if (this == PASS || this == WRITE) {
       return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
     }
     return this != LOCK && this != SCREENSHOT || Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
@@ -147,6 +155,8 @@ enum Gesture {
       case AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP:
         return PRACTICE;
       case AccessibilityService.GESTURE_4_FINGER_TRIPLE_TAP:
+        return SURROUNDINGS;
+      case AccessibilityService.GESTURE_4_FINGER_DOUBLE_TAP_AND_HOLD:
         return OCR_SCREEN;
       case AccessibilityService.GESTURE_4_FINGER_SWIPE_DOWN:
         return ASSISTANT;
@@ -188,6 +198,8 @@ enum Gesture {
         return BACK;
       case AccessibilityService.GESTURE_SWIPE_LEFT_AND_UP:
         return NOTIFICATIONS;
+      case AccessibilityService.GESTURE_SWIPE_LEFT_AND_DOWN:
+        return PIECES;
       case AccessibilityService.GESTURE_SWIPE_RIGHT_AND_UP:
         return READ;
       case AccessibilityService.GESTURE_SWIPE_RIGHT_AND_DOWN:

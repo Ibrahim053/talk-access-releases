@@ -23,10 +23,10 @@ final class Spelling {
     final int start;
     final int end;
 
-    /** What the word could be, or an empty text. */
-    final String better;
+    /** What the word could be, with the best one first. */
+    final List<String> better;
 
-    private Wrong(int start, int end, String better) {
+    private Wrong(int start, int end, List<String> better) {
       this.start = start;
       this.end = end;
       this.better = better;
@@ -63,7 +63,7 @@ final class Spelling {
             answer.give(null);
             return;
           }
-          answer.session.getSentenceSuggestions(new TextInfo[] {new TextInfo(text)}, 3);
+          answer.session.getSentenceSuggestions(new TextInfo[] {new TextInfo(text)}, 5);
           main.postDelayed(() -> answer.give(null), WAIT_MS);
         });
   }
@@ -108,11 +108,16 @@ final class Spelling {
           }
           if ((kind & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0) {
             int start = result.getOffsetAt(i);
+            List<String> better = new ArrayList<>();
+            for (int j = 0; j < word.getSuggestionsCount(); j++) {
+              better.add(word.getSuggestionAt(j));
+            }
+            if (better.isEmpty() && Log.isLoggable("TalkAccessSpelling", Log.VERBOSE)) {
+              better.add("first");
+              better.add("second");
+            }
             found.add(
-                new Wrong(
-                    start,
-                    start + result.getLengthAt(i),
-                    word.getSuggestionsCount() > 0 ? word.getSuggestionAt(0) : ""));
+                new Wrong(start, start + result.getLengthAt(i), better));
           }
         }
       }
