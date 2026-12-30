@@ -147,7 +147,54 @@ text.setText("lua screen")
 activity.setTitle("lua screen")
 activity.setContentView(text)
 L
-  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell
+  mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell ext/tools/posts
+  (cd ext && python3 - <<'P'
+import struct, wave, zipfile
+with wave.open("click.wav", "wb") as f:
+    f.setnchannels(1); f.setsampwidth(2); f.setframerate(44100)
+    f.writeframes(b"".join(struct.pack("<h", (i % 40) * 200) for i in range(3000)))
+with zipfile.ZipFile("pack.zip", "w") as z:
+    z.write("click.wav", "my sounds/Click.wav")
+    z.writestr("other.wav", b"x")
+    z.writestr("../../evil.wav", b"x")
+P
+  )
+  cat > ext/tools/posts/main.lua <<'L'
+import "android.widget.*"
+import "android.text.Html"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local story = TextView(activity)
+local answer = TextView(activity)
+answer.setText("no answer")
+for i, name in ipairs({"one", "two", "three"}) do
+  local row = LinearLayout(activity)
+  row.setOrientation(1)
+  local text = TextView(activity)
+  text.setText("Comment " .. name .. " from somebody who likes to write a little more than others")
+  row.addView(text)
+  local bar = LinearLayout(activity)
+  for _, title in ipairs({"Like", "Reply"}) do
+    local button = Button(activity)
+    button.setText(title)
+    button.setAllCaps(false)
+    button.onClick = function() answer.setText("pressed " .. title .. " " .. i) end
+    bar.addView(button)
+  end
+  row.addView(bar)
+  rows.addView(row)
+end
+local caption = TextView(activity)
+caption.setText(Html.fromHtml("A long caption that is cut here... <a href='https://example.com/'>more</a>"))
+rows.addView(caption)
+rows.addView(answer)
+story.setText("The long story begins here. " .. string.rep("Then one more thing happens and somebody tells about it. ", 12))
+rows.addView(story)
+local scroll = ScrollView(activity)
+scroll.addView(rows)
+activity.setTitle("posts")
+activity.setContentView(scroll)
+L
   cat > ext/tools/spell/main.lua <<'L'
 import "android.widget.*"
 local box = EditText(activity)
@@ -415,6 +462,8 @@ test_on() {
     if [ "$api" -ge 33 ]; then
       timeout 900 python3 -I ci/gestures.py "أندرويد $api" iphone $several || BAD=1
       check "أندرويد $api: مزايا الآيفون"
+      timeout 1200 python3 -I ci/gestures.py "أندرويد $api" notes $several || BAD=1
+      check "أندرويد $api: ملاحظات المستخدمين"
     fi
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" form $several || BAD=1
     check "أندرويد $api: التسمية والتحديد"
