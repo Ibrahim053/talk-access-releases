@@ -65,6 +65,7 @@ public final class SharedFiles extends ContentProvider {
   public String getType(Uri uri) {
     String name = String.valueOf(uri.getLastPathSegment());
     return name.endsWith(".jpg") ? "image/jpeg"
+        : name.endsWith(".apk") ? "application/vnd.android.package-archive"
         : name.endsWith(".zip") ? "application/zip" : "application/octet-stream";
   }
 

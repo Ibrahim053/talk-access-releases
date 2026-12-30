@@ -13,7 +13,10 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * The apps in the order in which they were used, to go from one to the next with four fingers like
@@ -70,6 +73,42 @@ final class Apps {
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                 PackageManager.MATCH_DEFAULT_ONLY);
     return home != null && home.activityInfo.packageName.equals(name);
+  }
+
+  /** The names of the apps in small letters, to know them on the home screen. */
+  private volatile Map<String, String> names;
+
+  private volatile long namedAt;
+
+  /** The app of this icon, or null. An icon can also say how many messages are new. */
+  String ofIcon(AccessibilityNodeInfo item) {
+    if (!item.isClickable() || !isHome(String.valueOf(item.getPackageName()))) {
+      return null;
+    }
+    Map<String, String> known = names;
+    if (known == null || SystemClock.uptimeMillis() - namedAt > 120_000) {
+      known = new HashMap<>();
+      PackageManager all = context.getPackageManager();
+      for (ResolveInfo app : all.queryIntentActivities(
+          new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+        known.put(
+            String.valueOf(app.loadLabel(all)).trim().toLowerCase(Locale.ROOT),
+            app.activityInfo.packageName);
+      }
+      names = known;
+      namedAt = SystemClock.uptimeMillis();
+    }
+    String said = Nodes.name(item).trim().toLowerCase(Locale.ROOT);
+    String best = "";
+    for (String name : known.keySet()) {
+      boolean fits = said.startsWith(name)
+          && (said.length() == name.length()
+              || !Character.isLetterOrDigit(said.charAt(name.length())));
+      if (fits && name.length() > best.length()) {
+        best = name;
+      }
+    }
+    return best.isEmpty() ? null : known.get(best);
   }
 
   /** The app before or after this one, or null at the end. */

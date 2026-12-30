@@ -37,8 +37,60 @@ final class SideKey {
     this.task = task;
   }
 
-  /** The screen has gone on or off. */
-  void pressed(boolean on) {
+  private boolean lastOn = true;
+  private long cameraAt = -10_000;
+  private long lookUntil;
+
+  /** How often the screen is asked for after the first press. Android tells about it late. */
+  private static final long LOOK_MS = 40;
+
+  private static final long LOOK_FOR_MS = 1200;
+
+  private final Runnable look = this::look;
+
+  private void look() {
+    PowerManager power = context.getSystemService(PowerManager.class);
+    changed(power.isInteractive());
+    if (SystemClock.uptimeMillis() < lookUntil) {
+      main.postDelayed(look, LOOK_MS);
+    }
+  }
+
+  /**
+   * On many phones two fast presses open the camera and leave the screen as it is, so the camera
+   * stands for the presses that nobody can see.
+   */
+  void camera() {
+    long now = SystemClock.uptimeMillis();
+    if (Settings.get(context).sideKey && now - ended >= REST_MS && now - cameraAt > BETWEEN_MS) {
+      cameraAt = now;
+      count = now - last <= BETWEEN_MS ? Math.min(2, count + 1) : 2;
+      last = now;
+      Log.i("TalkAccess", "side button and camera " + count);
+      begin();
+    }
+  }
+
+  /** The third press comes soon. Until then the phone must not fall asleep. */
+  @SuppressWarnings("deprecation")
+  private void begin() {
+    lookUntil = SystemClock.uptimeMillis() + LOOK_FOR_MS;
+    context.getSystemService(PowerManager.class)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "talkaccess:side")
+        .acquire(LOOK_FOR_MS + 100);
+    main.removeCallbacks(look);
+    main.postDelayed(look, LOOK_MS);
+  }
+
+  /** The screen has gone on or off, as Android tells it. */
+  void changed(boolean on) {
+    if (on != lastOn) {
+      lastOn = on;
+      pressed(on);
+    }
+  }
+
+  private void pressed(boolean on) {
     long now = SystemClock.uptimeMillis();
     main.removeCallbacks(end);
     if (now - ended < REST_MS || !Settings.get(context).sideKey) {
@@ -48,6 +100,9 @@ final class SideKey {
     count = now - last <= BETWEEN_MS ? count + 1 : 1;
     last = now;
     Log.i("TalkAccess", "side button " + count);
+    if (count < 3) {
+      begin();
+    }
     if (count == 3) {
       // With the screen off the phone would fall asleep before the time is over.
       context.getSystemService(PowerManager.class)

@@ -71,7 +71,7 @@ public final class ReaderService extends AccessibilityService {
   private Curtain curtain;
   private Upright upright;
   private Captions captions;
-  private final SideKey sideKey = new SideKey(this, () -> perform(Gesture.SILENT));
+  private final SideKey sideKey = new SideKey(this, this::turnRest);
   private int frameWidth;
   private boolean bigFrame;
   private Apps apps;
@@ -114,6 +114,12 @@ public final class ReaderService extends AccessibilityService {
             return;
           }
           String action = String.valueOf(intent.getAction());
+          if (resting) {
+            if (action.equals(Intent.ACTION_SCREEN_ON) || action.equals(Intent.ACTION_SCREEN_OFF)) {
+              sideKey.changed(action.equals(Intent.ACTION_SCREEN_ON));
+            }
+            return;
+          }
           if (action.equals(Intent.ACTION_TIME_CHANGED)
               || action.equals(Intent.ACTION_TIMEZONE_CHANGED)) {
             timers.planClock();
@@ -138,7 +144,7 @@ public final class ReaderService extends AccessibilityService {
             if (engine != null) {
               engine.onScreen(true);
             }
-            sideKey.pressed(true);
+            sideKey.changed(true);
           } else if (action.equals(Intent.ACTION_POWER_CONNECTED)) {
             sayStatus(R.string.power_on);
           } else if (action.equals(Intent.ACTION_POWER_DISCONNECTED)) {
@@ -146,7 +152,7 @@ public final class ReaderService extends AccessibilityService {
           } else if (action.equals(Intent.ACTION_BATTERY_LOW)) {
             sayStatus(R.string.power_low);
           } else {
-            sideKey.pressed(false);
+            sideKey.changed(false);
             motion.end();
             if (engine != null) {
               engine.onScreen(false);
@@ -198,6 +204,9 @@ public final class ReaderService extends AccessibilityService {
       return;
     }
     settings.reload();
+    if (resting) {
+      return;
+    }
     useOwnTouch(settings.ownTouch && !left);
     keepUpright();
     captions.set(settings.captions);
@@ -331,6 +340,7 @@ public final class ReaderService extends AccessibilityService {
       registerReceiver(screen, filter);
     }
     running = true;
+    resting = false;
     current = this;
     main.removeCallbacks(lookForUpdate);
     main.postDelayed(lookForUpdate, UPDATE_FIRST_MS);
@@ -414,7 +424,7 @@ public final class ReaderService extends AccessibilityService {
       return;
     }
     int flags =
-        Keys.isConnected()
+        resting || Keys.isConnected()
             ? info.flags | AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
             : info.flags & ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
     if (flags != info.flags) {
@@ -426,6 +436,10 @@ public final class ReaderService extends AccessibilityService {
   @Override
   protected boolean onKeyEvent(KeyEvent event) {
     if (engine == null) {
+      return false;
+    }
+    if (resting) {
+      watchVolume(event);
       return false;
     }
     boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
@@ -465,6 +479,86 @@ public final class ReaderService extends AccessibilityService {
       perform(action);
     }
     return true;
+  }
+
+  // ---------------------------------------------------------------- resting
+
+  /**
+   * After three presses of the side button the phone behaves as if the reader was off. It is still
+   * there, because an app that is off could not hear the next three presses.
+   */
+  private volatile boolean resting;
+
+  private final Runnable beSilent =
+      () -> {
+        if (resting && speaker != null) {
+          speaker.setOff(true);
+        }
+      };
+
+  private void turnRest() {
+    rest(!resting);
+  }
+
+  private boolean louder;
+  private boolean quieter;
+
+  /** Both volume keys together always bring the reader back, also when the side button does not. */
+  private void watchVolume(KeyEvent event) {
+    boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+    if (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP) {
+      louder = down;
+    } else if (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN) {
+      quieter = down;
+    }
+    if (louder && quieter) {
+      louder = false;
+      quieter = false;
+      main.post(() -> rest(false));
+    }
+  }
+
+  private void rest(boolean on) {
+    if (engine == null || on == resting) {
+      return;
+    }
+    resting = on;
+    Log.i("TalkAccess", "resting " + on);
+    main.removeCallbacks(beSilent);
+    if (on) {
+      hush();
+      writing.end();
+      menu.close();
+      motion.end();
+      if (curtain.isOn()) {
+        curtain.toggle();
+      }
+      captions.set(false);
+      speaker.sayAlways(getString(R.string.reader_rests));
+      main.postDelayed(beSilent, 6000);
+    } else {
+      speaker.setOff(false);
+      captions.set(settings.captions);
+      motion.start();
+    }
+    useOwnTouch(!on && settings.ownTouch && !left);
+    synchronized (this) {
+      AccessibilityServiceInfo info = getServiceInfo();
+      if (info != null) {
+        int touch = AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        info.flags = on ? info.flags & ~touch : info.flags | touch;
+        if (on) {
+          info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        }
+        setServiceInfo(info);
+      }
+    }
+    if (!on) {
+      askForKeys();
+      speaker.play(Sounds.ON);
+      speaker.sayAlways(getString(R.string.welcome));
+      engine.onScreen(true);
+    }
   }
 
   // ---------------------------------------------------------------- the braille keyboard
@@ -751,6 +845,7 @@ public final class ReaderService extends AccessibilityService {
           && schemes.find(engine.app(), gesture, 0) == null) {
         Log.i("TalkAccessGesture", String.valueOf(Gesture.LONG_CLICK));
         engine.hold(
+            canPass(),
             place ->
                 main.post(
                     () -> {
@@ -800,6 +895,17 @@ public final class ReaderService extends AccessibilityService {
 
     private static final long KEY_HOLD_MS = 700;
 
+    private static final long KEY_SAY_MS = 180;
+
+    private Typing.Key keyToSay;
+
+    private final Runnable sayKey =
+        () -> {
+          if (engine != null && keyToSay != null) {
+            engine.typing().say(keyToSay);
+          }
+        };
+
     /** The key that was held in this touch, or NO_KEY when the finger has left it. */
     private Object heldKey;
 
@@ -831,6 +937,8 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public void onKeysEnd() {
       main.removeCallbacks(holdKey);
+      main.removeCallbacks(sayKey);
+      keyToSay = null;
       heldKey = null;
       lastKey = null;
     }
@@ -843,7 +951,18 @@ public final class ReaderService extends AccessibilityService {
       }
       Typing.Key key = engine.typing().at(x, y);
       if (key != null && key != lastKey) {
-        engine.typing().say(key);
+        main.removeCallbacks(sayKey);
+        boolean letters =
+            settings.echo == Settings.ECHO_LETTERS || settings.echo == Settings.ECHO_BOTH;
+        if (letters || lastKey != null) {
+          engine.typing().say(key);
+        } else {
+          // Who does not want letters hears a key only when the finger stays on it. In fast typing
+          // some of them would be cut off and others not.
+          engine.typing().expect(key);
+          keyToSay = key;
+          main.postDelayed(sayKey, KEY_SAY_MS);
+        }
       }
       if (key != lastKey) {
         // After another key was held, the finger looks for one of its letters.
@@ -1045,7 +1164,11 @@ public final class ReaderService extends AccessibilityService {
 
   @Override
   public void onAccessibilityEvent(AccessibilityEvent event) {
-    if (engine != null) {
+    if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        && String.valueOf(event.getPackageName()).toLowerCase(Locale.ROOT).contains("camera")) {
+      sideKey.camera();
+    }
+    if (engine != null && !resting) {
       engine.onEvent(event);
       if (event.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
         main.removeCallbacks(lookForWriting);
@@ -1172,7 +1295,7 @@ public final class ReaderService extends AccessibilityService {
 
   /** Does what a gesture, the menu or a spoken sentence asks for. */
   boolean perform(Gesture action) {
-    if (engine == null || action == Gesture.NOTHING) {
+    if (engine == null || resting || action == Gesture.NOTHING) {
       return true;
     }
     if (action.global == 0) {
@@ -1466,6 +1589,15 @@ public final class ReaderService extends AccessibilityService {
     main.post(() -> menu.chooseLink(links));
   }
 
+  /** The app that an icon on the home screen stands for, or null. */
+  String appOf(AccessibilityNodeInfo item) {
+    return apps == null ? null : apps.ofIcon(item);
+  }
+
+  void shareApp(String app, boolean file) {
+    main.post(() -> menu.shareApp(app, file));
+  }
+
   /** What can be done with a piece of a text. */
   void showPart(Pieces.Part part) {
     main.post(() -> menu.showPart(part));
@@ -1527,6 +1659,9 @@ public final class ReaderService extends AccessibilityService {
   }
 
   void sayTime() {
+    if (resting) {
+      return;
+    }
     if (speaker != null) {
       speaker.play(Sounds.CLOCK);
     }
