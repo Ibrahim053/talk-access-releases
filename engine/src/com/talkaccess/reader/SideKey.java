@@ -47,7 +47,12 @@ final class SideKey {
     }
     count = now - last <= BETWEEN_MS ? count + 1 : 1;
     last = now;
+    Log.i("TalkAccess", "side button " + count);
     if (count == 3) {
+      // With the screen off the phone would fall asleep before the time is over.
+      context.getSystemService(PowerManager.class)
+          .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "talkaccess:side")
+          .acquire(3 * AFTER_MS);
       main.postDelayed(end, AFTER_MS);
     }
   }

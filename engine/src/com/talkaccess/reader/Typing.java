@@ -4,6 +4,8 @@
 package com.talkaccess.reader;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -249,8 +251,33 @@ final class Typing {
         + Math.abs(one.place.centerY() - other.place.centerY());
   }
 
-  /** Types the key. Runs on the thread of the engine. */
-  void press(Key key) {
+  /** Where the other letter is that was pressed last. */
+  private Rect otherAt = new Rect();
+
+  /** Some keyboards type their other letters only for a finger. */
+  void touchOther() {
+    boolean typed = typedAt >= pressedAt;
+    Log.i("TalkAccess", "other letter typed by its action: " + typed);
+    if (typed || otherAt.isEmpty()) {
+      return;
+    }
+    Path finger = new Path();
+    finger.moveTo(otherAt.centerX(), otherAt.centerY());
+    service.dispatchGesture(
+        new GestureDescription.Builder()
+            .addStroke(new GestureDescription.StrokeDescription(finger, 0, 60))
+            .build(),
+        null,
+        null);
+  }
+
+  /**
+   * Types the key. Returns whether it is one of the other letters of a held key. Runs on the thread
+   * of the engine.
+   */
+  boolean press(Key key) {
+    boolean isOther = key.onTop;
+    otherAt = key.place;
     if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
       pressed = 0;
     }
@@ -274,6 +301,7 @@ final class Typing {
     boolean done = now != null && now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
     others = new HashSet<>();
     speaker.play(done ? Sounds.KEY : Sounds.ERROR);
+    return isOther && done;
   }
 
   /** The names of the other letters that the keyboard shows for a held key. */

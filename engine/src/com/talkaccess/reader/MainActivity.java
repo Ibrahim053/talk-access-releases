@@ -242,7 +242,8 @@ public final class MainActivity extends Activity {
           settings.setRotorStart(name, (settings.rotorStart(name) + 1) % 3);
           String row = rows.get(place);
           rows.set(place, rotorRow(row.substring(0, row.lastIndexOf(": ")), name));
-          list.notifyDataSetChanged();
+          // Only this row changes, so the reader stays on it.
+          ((TextView) view).setText(rows.get(place));
           content.announceForAccessibility(rows.get(place));
         });
     dialog.show();
