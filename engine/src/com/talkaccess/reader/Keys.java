@@ -23,8 +23,145 @@ final class Keys {
     return false;
   }
 
+  /** Letters alone move on a page, like with VoiceOver. Null while it is off. */
+  private static boolean quick;
+
+  private static long homeAt;
+
+  static boolean toggleQuick() {
+    quick = !quick;
+    return quick;
+  }
+
+  static boolean isQuick() {
+    return quick;
+  }
+
+  /** To which kind of item a letter alone goes, or null. */
+  static Rotor.Setting kind(KeyEvent event) {
+    if (!quick || event.isAltPressed() || event.isCtrlPressed() || event.isMetaPressed()) {
+      return null;
+    }
+    switch (event.getKeyCode()) {
+      case KeyEvent.KEYCODE_H:
+        return Rotor.Setting.HEADINGS;
+      case KeyEvent.KEYCODE_L:
+        return Rotor.Setting.LINKS;
+      case KeyEvent.KEYCODE_R:
+        return Rotor.Setting.FIELDS;
+      case KeyEvent.KEYCODE_B:
+        return Rotor.Setting.BUTTONS;
+      case KeyEvent.KEYCODE_C:
+        return Rotor.Setting.CONTROLS;
+      case KeyEvent.KEYCODE_I:
+        return Rotor.Setting.IMAGES;
+      case KeyEvent.KEYCODE_T:
+        return Rotor.Setting.TABLES;
+      case KeyEvent.KEYCODE_S:
+        return Rotor.Setting.TEXTS;
+      case KeyEvent.KEYCODE_W:
+        return Rotor.Setting.LANDMARKS;
+      case KeyEvent.KEYCODE_X:
+        return Rotor.Setting.LISTS;
+      case KeyEvent.KEYCODE_M:
+        return Rotor.Setting.SAME;
+      case KeyEvent.KEYCODE_1:
+        return Rotor.Setting.HEADING_1;
+      case KeyEvent.KEYCODE_2:
+        return Rotor.Setting.HEADING_2;
+      case KeyEvent.KEYCODE_3:
+        return Rotor.Setting.HEADING_3;
+      case KeyEvent.KEYCODE_4:
+        return Rotor.Setting.HEADING_4;
+      case KeyEvent.KEYCODE_5:
+        return Rotor.Setting.HEADING_5;
+      case KeyEvent.KEYCODE_6:
+        return Rotor.Setting.HEADING_6;
+      default:
+        return null;
+    }
+  }
+
+  /** The arrows alone, while the quick keys are on. */
+  private static Gesture quick(KeyEvent event) {
+    boolean ctrl = event.isCtrlPressed();
+    boolean alt = event.isAltPressed();
+    switch (event.getKeyCode()) {
+      case KeyEvent.KEYCODE_DPAD_RIGHT:
+        return ctrl ? null : alt ? Gesture.PAGE_RIGHT : Gesture.NEXT;
+      case KeyEvent.KEYCODE_DPAD_LEFT:
+        return ctrl ? null : alt ? Gesture.PAGE_LEFT : Gesture.PREVIOUS;
+      case KeyEvent.KEYCODE_DPAD_UP:
+        return ctrl ? Gesture.FIRST : alt ? Gesture.PAGE_PREVIOUS : Gesture.ROTOR_PREVIOUS;
+      case KeyEvent.KEYCODE_DPAD_DOWN:
+        return ctrl ? Gesture.LAST : alt ? Gesture.PAGE_NEXT : Gesture.ROTOR_NEXT;
+      case KeyEvent.KEYCODE_SPACE:
+        return ctrl || alt ? null : Gesture.CLICK;
+      default:
+        return null;
+    }
+  }
+
+  /** The keys of VoiceOver: Ctrl and Alt together with another key. */
+  private static Gesture likeIphone(KeyEvent event) {
+    boolean shift = event.isShiftPressed();
+    boolean wide = shift || event.isMetaPressed();
+    switch (event.getKeyCode()) {
+      case KeyEvent.KEYCODE_DPAD_RIGHT:
+        return wide ? Gesture.ROTOR_SETTING : Gesture.NEXT;
+      case KeyEvent.KEYCODE_DPAD_LEFT:
+        return wide ? Gesture.ROTOR_SETTING_BACK : Gesture.PREVIOUS;
+      case KeyEvent.KEYCODE_DPAD_UP:
+        return Gesture.ROTOR_PREVIOUS;
+      case KeyEvent.KEYCODE_DPAD_DOWN:
+        return Gesture.ROTOR_NEXT;
+      case KeyEvent.KEYCODE_SPACE:
+        return Gesture.CLICK;
+      case KeyEvent.KEYCODE_M:
+        return shift ? Gesture.LONG_CLICK : Gesture.STATUS;
+      case KeyEvent.KEYCODE_A:
+        return Gesture.READ;
+      case KeyEvent.KEYCODE_B:
+        return Gesture.READ_ALL;
+      case KeyEvent.KEYCODE_C:
+        return shift ? Gesture.COPY_SPOKEN : Gesture.COPY;
+      case KeyEvent.KEYCODE_F:
+      case KeyEvent.KEYCODE_I:
+        return Gesture.ITEMS;
+      case KeyEvent.KEYCODE_S:
+        return Gesture.SILENT;
+      case KeyEvent.KEYCODE_H:
+        boolean twice = event.getEventTime() - homeAt < 600;
+        homeAt = event.getAction() == KeyEvent.ACTION_DOWN ? event.getEventTime() : homeAt;
+        return twice ? Gesture.RECENTS : Gesture.HOME;
+      case KeyEvent.KEYCODE_K:
+        return Gesture.PRACTICE;
+      case KeyEvent.KEYCODE_N:
+        return Gesture.NOTIFICATIONS;
+      case KeyEvent.KEYCODE_P:
+        return Gesture.PIECES;
+      case KeyEvent.KEYCODE_SLASH:
+        return Gesture.LABEL;
+      case KeyEvent.KEYCODE_MINUS:
+        return shift ? Gesture.CURTAIN : Gesture.CALL_OR_MEDIA;
+      case KeyEvent.KEYCODE_ESCAPE:
+        return Gesture.BACK;
+      default:
+        return null;
+    }
+  }
+
   /** What the key does together with Alt, or null when the app gets it. */
   static Gesture find(KeyEvent event) {
+    if (event.isAltPressed() && event.isCtrlPressed()) {
+      return likeIphone(event);
+    }
+    if (quick && !event.isMetaPressed()) {
+      Gesture fast = quick(event);
+      if (fast != null) {
+        return fast;
+      }
+    }
     if (!event.isAltPressed() || event.isCtrlPressed() || event.isMetaPressed()) {
       return null;
     }

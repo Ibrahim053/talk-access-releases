@@ -46,6 +46,10 @@ final class Notices {
       return;
     }
     Notification notification = (Notification) event.getParcelableData();
+    if (service.getPackageName().contentEquals(String.valueOf(event.getPackageName()))) {
+      // The reader has said it itself.
+      return;
+    }
     if (Notification.CATEGORY_ALARM.equals(notification.category)) {
       alarm = notification;
     }

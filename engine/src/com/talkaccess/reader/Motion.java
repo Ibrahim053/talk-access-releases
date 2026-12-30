@@ -29,7 +29,22 @@ final class Motion implements SensorEventListener {
   private boolean near;
   private long shakenAt;
 
-  Motion(Context context, Runnable stop) {
+  private final Runnable undo;
+
+  /** The keyboard is there, so shaking the phone asks about taking back the last change. */
+  private boolean writing;
+
+  void setWriting(boolean on) {
+    if (on != writing) {
+      writing = on;
+      if (settings.shakeUndo) {
+        start();
+      }
+    }
+  }
+
+  Motion(Context context, Runnable stop, Runnable undo) {
+    this.undo = undo;
     sensors = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
     settings = Settings.get(context);
     this.stop = stop;
@@ -43,7 +58,7 @@ final class Motion implements SensorEventListener {
     if (settings.coverStops) {
       listen(Sensor.TYPE_PROXIMITY);
     }
-    if (settings.shakeStops) {
+    if (settings.shakeStops || writing && settings.shakeUndo) {
       listen(Sensor.TYPE_ACCELEROMETER);
     }
   }
@@ -79,7 +94,12 @@ final class Motion implements SensorEventListener {
     long time = SystemClock.uptimeMillis();
     if (force > SHAKE && time - shakenAt > BETWEEN_MS) {
       shakenAt = time;
-      stop.run();
+      if (settings.shakeStops) {
+        stop.run();
+      }
+      if (writing && settings.shakeUndo) {
+        undo.run();
+      }
     }
   }
 

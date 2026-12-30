@@ -11,6 +11,7 @@ import android.app.KeyguardManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.Path;
+import android.hardware.camera2.CameraManager;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.telecom.TelecomManager;
@@ -57,7 +58,7 @@ public final class ReaderService extends AccessibilityService {
   private static final float EDGE = 0.07f;
 
   private static final long UPDATE_FIRST_MS = 60_000;
-  private static final long UPDATE_EVERY_MS = 24L * 60 * 60 * 1000;
+  private static final long UPDATE_EVERY_MS = 60L * 60 * 1000;
 
   static volatile boolean running;
 
@@ -76,6 +77,7 @@ public final class ReaderService extends AccessibilityService {
   private Apps apps;
   private String spoken = "";
   private Timers timers;
+  private Writing writing;
 
   private static final long TAP_ANSWER_MS = 220;
 
@@ -115,9 +117,16 @@ public final class ReaderService extends AccessibilityService {
           if (action.equals(Intent.ACTION_TIME_CHANGED)
               || action.equals(Intent.ACTION_TIMEZONE_CHANGED)) {
             timers.planClock();
+          } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
+            speaker.play(Sounds.UNLOCK);
+            lookForUpdate();
           } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
             motion.start();
-            speaker.play(Sounds.UNLOCK);
+            KeyguardManager lock = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            boolean locked = lock != null && lock.isKeyguardLocked();
+            // Without a lock the phone is open at once.
+            speaker.play(locked ? Sounds.WAKE : Sounds.UNLOCK);
+            lookForUpdate();
             second.say(
                 SecondVoice.FOR_STATUS,
                 DateFormat.getTimeFormat(context).format(new Date()),
@@ -138,8 +147,12 @@ public final class ReaderService extends AccessibilityService {
             if (engine != null) {
               engine.onScreen(false);
             }
+            writing.end();
+            speaker.stop();
             speaker.play(Sounds.LOCK);
-            speaker.say(getString(R.string.screen_off), true);
+            // The sound comes first, so that it is heard.
+            Speaker used = speaker;
+            main.postDelayed(() -> used.say(getString(R.string.screen_off), true), 260);
           }
         }
       };
@@ -188,6 +201,20 @@ public final class ReaderService extends AccessibilityService {
 
   private final Runnable lookForUpdate = this::lookForUpdate;
 
+  /** Nobody who does not see knows that the light of the camera is on. */
+  private final CameraManager.TorchCallback torch =
+      new CameraManager.TorchCallback() {
+        private boolean lit;
+
+        @Override
+        public void onTorchModeChanged(String camera, boolean on) {
+          if (on != lit && speaker != null && settings.status) {
+            speaker.say(getString(on ? R.string.light_on : R.string.light_off), false);
+          }
+          lit = on;
+        }
+      };
+
   private void sayStatus(int text) {
     if (settings.status) {
       BatteryManager battery = (BatteryManager) getSystemService(BATTERY_SERVICE);
@@ -216,10 +243,12 @@ public final class ReaderService extends AccessibilityService {
     main.removeCallbacks(lookForUpdate);
     main.postDelayed(lookForUpdate, UPDATE_EVERY_MS);
     Updater updater = Updater.get(this);
-    if (settings.autoUpdate) {
+    // Asked often, but it goes to the network only some times a day.
+    if (settings.autoUpdate && updater.isDue()) {
       updater.checkQuietly(
           () -> {
             if (speaker != null) {
+              speaker.play(Sounds.ALERT);
               speaker.say(getString(R.string.update_new, updater.build()), false);
             }
           });
@@ -255,7 +284,11 @@ public final class ReaderService extends AccessibilityService {
     }
     timers = new Timers(this, new TimerSpeech());
     usedTime = settings.sayTime;
-    motion = new Motion(this, this::hush);
+    motion = new Motion(this, this::hush, () -> menu.askUndo());
+    writing = new Writing(this, speaker, engine, apps);
+    CameraManager cameras = (CameraManager) getSystemService(CAMERA_SERVICE);
+    cameras.unregisterTorchCallback(torch);
+    cameras.registerTorchCallback(torch, main);
     useChoices();
     settings.stored.registerOnSharedPreferenceChangeListener(choices);
     InputManager input = (InputManager) getSystemService(INPUT_SERVICE);
@@ -274,6 +307,7 @@ public final class ReaderService extends AccessibilityService {
     if (!running) {
       IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
       filter.addAction(Intent.ACTION_SCREEN_OFF);
+      filter.addAction(Intent.ACTION_USER_PRESENT);
       filter.addAction(Intent.ACTION_POWER_CONNECTED);
       filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
       filter.addAction(Intent.ACTION_BATTERY_LOW);
@@ -285,6 +319,7 @@ public final class ReaderService extends AccessibilityService {
     current = this;
     main.removeCallbacks(lookForUpdate);
     main.postDelayed(lookForUpdate, UPDATE_FIRST_MS);
+    speaker.play(Sounds.WAKE);
     speaker.say(getString(R.string.welcome), true);
   }
 
@@ -298,6 +333,7 @@ public final class ReaderService extends AccessibilityService {
     }
     timers.close();
     motion.end();
+    ((CameraManager) getSystemService(CAMERA_SERVICE)).unregisterTorchCallback(torch);
     useOwnTouch(false);
     main.removeCallbacks(lookForVoice);
     if (voiceTest != null) {
@@ -383,6 +419,27 @@ public final class ReaderService extends AccessibilityService {
     if (down && (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT)) {
       hush();
       return false;
+    }
+    if (event.isCtrlPressed() && event.isAltPressed() && code == KeyEvent.KEYCODE_Q) {
+      if (down && event.getRepeatCount() == 0) {
+        boolean on = Keys.toggleQuick();
+        speaker.play(on ? Sounds.ON : Sounds.OFF);
+        speaker.say(getString(on ? R.string.quick_on : R.string.quick_off), true);
+      }
+      return true;
+    }
+    if (Keys.isQuick() && engine.isInText() && !event.isAltPressed() && !event.isCtrlPressed()) {
+      // The user writes.
+      return false;
+    }
+    Rotor.Setting kind = Keys.kind(event);
+    if (kind != null) {
+      if (down) {
+        Engine used = engine;
+        boolean forward = !event.isShiftPressed();
+        used.onGesture(() -> used.jump(kind, forward));
+      }
+      return true;
     }
     Gesture action = Keys.find(event);
     if (action == null) {
@@ -632,6 +689,16 @@ public final class ReaderService extends AccessibilityService {
     }
 
     @Override
+    public boolean isWriting() {
+      return writing.isOn();
+    }
+
+    @Override
+    public void onLine(List<float[]> line) {
+      writing.onLine(line);
+    }
+
+    @Override
     public boolean wantsThird() {
       return settings.thirdTap && settings.layout == Settings.LIKE_IPHONE && engine != null
           && (engine.isHoldable() || PracticeActivity.open);
@@ -655,6 +722,10 @@ public final class ReaderService extends AccessibilityService {
 
     @Override
     public void onGesture(int gesture, float startX) {
+      if (writing.isOn() && !PracticeActivity.open && writing.onGesture(gesture)) {
+        Log.i("TalkAccessGesture", "writing " + gesture);
+        return;
+      }
       int edge = 0;
       if (gesture == GESTURE_SWIPE_RIGHT && startX < EDGE) {
         edge = Schemes.EDGE_LEFT;
@@ -790,6 +861,7 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public void onFirstFinger() {
       onKeysEnd();
+      writing.onFinger();
       if (engine != null) {
         engine.fingerLanded();
       }
@@ -960,6 +1032,10 @@ public final class ReaderService extends AccessibilityService {
   public void onAccessibilityEvent(AccessibilityEvent event) {
     if (engine != null) {
       engine.onEvent(event);
+      if (event.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+        main.removeCallbacks(lookForWriting);
+        main.postDelayed(lookForWriting, 400);
+      }
       if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
         // Another app may be in front now.
         main.removeCallbacks(keepUpright);
@@ -967,6 +1043,14 @@ public final class ReaderService extends AccessibilityService {
       }
     }
   }
+
+  /** Shaking the phone takes back a change only while a keyboard is there. */
+  private final Runnable lookForWriting =
+      () -> {
+        if (engine != null && motion != null) {
+          motion.setWriting(engine.typing().window() >= 0);
+        }
+      };
 
   @Override
   public void onInterrupt() {
@@ -1080,6 +1164,10 @@ public final class ReaderService extends AccessibilityService {
       Stopwatch.gesture();
     }
     if (action == Gesture.BACK) {
+      if (engine.pieces.isOn()) {
+        engine.onGesture(() -> engine.pieces.end());
+        return true;
+      }
       speaker.play(Sounds.BACK);
     }
     second.stop();
@@ -1224,6 +1312,39 @@ public final class ReaderService extends AccessibilityService {
                   });
             });
         break;
+      case ASK:
+        Menu asking = menu;
+        used.onGesture(
+            () -> {
+              Rect place = used.itemPlace();
+              main.post(() -> asking.askAbout(place));
+            });
+        break;
+      case SURROUNDINGS:
+        if (CameraActivity.open) {
+          performGlobalAction(GLOBAL_ACTION_BACK);
+        } else {
+          menu.openCamera();
+        }
+        return true;
+      case WRITE:
+        main.post(writing::toggle);
+        return true;
+      case UNDO:
+        used.onGesture(() -> used.undo(true));
+        break;
+      case REDO:
+        used.onGesture(() -> used.undo(false));
+        break;
+      case DICTATE:
+        dictate();
+        return true;
+      case STATUS:
+        used.onGesture(() -> used.goOrStop(Look.statusBar(this)));
+        break;
+      case PIECES:
+        used.onGesture(used::splitItem);
+        break;
       case EXTENSIONS:
         menu.openExtensions();
         return true;
@@ -1328,6 +1449,15 @@ public final class ReaderService extends AccessibilityService {
   /** A double tap on a text with several links. */
   void chooseLink(java.util.List<Links.Link> links) {
     main.post(() -> menu.chooseLink(links));
+  }
+
+  /** What can be done with a piece of a text. */
+  void showPart(Pieces.Part part) {
+    main.post(() -> menu.showPart(part));
+  }
+
+  void dictate() {
+    main.post(() -> assistant.dictate());
   }
 
   Curtain curtain() {
