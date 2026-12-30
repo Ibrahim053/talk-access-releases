@@ -4,8 +4,6 @@
 package com.talkaccess.reader;
 
 import android.accessibilityservice.AccessibilityService;
-import android.accessibilityservice.GestureDescription;
-import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -191,6 +189,13 @@ final class Typing {
     partial = 0;
     if (id == window) {
       keys = found;
+      boolean open = false;
+      for (Key key : found) {
+        open |= key.onTop;
+      }
+      if (!open) {
+        others = new HashSet<>();
+      }
       if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
         StringBuilder all = new StringBuilder();
         for (Key key : found) {
@@ -251,33 +256,17 @@ final class Typing {
         + Math.abs(one.place.centerY() - other.place.centerY());
   }
 
-  /** Where the other letter is that was pressed last. */
-  private Rect otherAt = new Rect();
-
-  /** Some keyboards type their other letters only for a finger. */
-  void touchOther() {
-    boolean typed = typedAt >= pressedAt;
-    Log.i("TalkAccess", "other letter typed by its action: " + typed);
-    if (typed || otherAt.isEmpty()) {
-      return;
+  /** Whether one of the other letters of a held key is at this place. Only a finger types them. */
+  boolean isOther(int x, int y) {
+    if (others.isEmpty()) {
+      return false;
     }
-    Path finger = new Path();
-    finger.moveTo(otherAt.centerX(), otherAt.centerY());
-    service.dispatchGesture(
-        new GestureDescription.Builder()
-            .addStroke(new GestureDescription.StrokeDescription(finger, 0, 60))
-            .build(),
-        null,
-        null);
+    Key key = at(x, y);
+    return key != null && key.onTop;
   }
 
-  /**
-   * Types the key. Returns whether it is one of the other letters of a held key. Runs on the thread
-   * of the engine.
-   */
-  boolean press(Key key) {
-    boolean isOther = key.onTop;
-    otherAt = key.place;
+  /** Types the key. Runs on the thread of the engine. */
+  void press(Key key) {
     if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
       pressed = 0;
     }
@@ -300,14 +289,7 @@ final class Typing {
     }
     boolean done = now != null && now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
     others = new HashSet<>();
-    if (isOther && Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
-      Log.i("TalkAccess", "other letter " + done + " " + (now == null ? "gone"
-          : now.node.getClassName() + " t=" + now.node.getText() + " d="
-              + now.node.getContentDescription() + " " + now.place.toShortString() + " "
-              + now.node.getActionList()));
-    }
-    speaker.play(done || isOther ? Sounds.KEY : Sounds.ERROR);
-    return isOther;
+    speaker.play(done ? Sounds.KEY : Sounds.ERROR);
   }
 
   /** The names of the other letters that the keyboard shows for a held key. */
