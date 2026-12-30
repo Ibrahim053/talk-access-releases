@@ -5,6 +5,8 @@ package com.talkaccess.reader;
 
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 /** The keys of a keyboard that is connected to the phone. Alt with another key is for the reader. */
 final class Keys {
@@ -28,9 +30,85 @@ final class Keys {
 
   private static long homeAt;
 
+  /** The arrows that are down now, and the ones that the app does not get. */
+  private static final List<Integer> held = new ArrayList<>();
+
+  private static final List<Integer> taken = new ArrayList<>();
+  private static boolean together;
+  private static long heldAt;
+
+  /** After the key for the status bar, Alt with an arrow opens what lies behind it. */
+  private static boolean inStatus;
+
+  static boolean isArrow(int code) {
+    return code >= KeyEvent.KEYCODE_DPAD_UP && code <= KeyEvent.KEYCODE_DPAD_RIGHT;
+  }
+
+  /** What two arrows together do: like VoiceOver, left and right turn the quick keys on or off. */
+  interface Pair {
+    void turnQuick();
+
+    void perform(Gesture gesture);
+
+    /** Waits a moment, because a second arrow can follow. Null takes back what waits. */
+    void later(Gesture gesture);
+  }
+
+  /** Returns whether the reader keeps the arrow for itself. */
+  static boolean arrow(KeyEvent event, boolean writing, Pair pair) {
+    int code = event.getKeyCode();
+    if (event.getAction() == KeyEvent.ACTION_UP) {
+      held.remove((Integer) code);
+      together = together && !held.isEmpty();
+      return taken.remove((Integer) code);
+    }
+    if (event.getEventTime() - heldAt > 3000 && event.getRepeatCount() == 0) {
+      // A key that was lifted unseen.
+      held.clear();
+      taken.clear();
+      together = false;
+    }
+    heldAt = event.getEventTime();
+    boolean used = quick && !writing;
+    if (event.getRepeatCount() > 0) {
+      if (used && !together) {
+        pair.perform(quick(event));
+      }
+      return taken.contains(code);
+    }
+    held.add(code);
+    if (held.size() == 2) {
+      boolean up = held.contains(KeyEvent.KEYCODE_DPAD_UP);
+      boolean left = held.contains(KeyEvent.KEYCODE_DPAD_LEFT);
+      boolean right = held.contains(KeyEvent.KEYCODE_DPAD_RIGHT);
+      if (left && right || used && up) {
+        together = true;
+        taken.add(code);
+        pair.later(null);
+        if (left && right) {
+          pair.turnQuick();
+        } else {
+          pair.perform(
+              left ? Gesture.ROTOR_SETTING_BACK : right ? Gesture.ROTOR_SETTING : Gesture.CLICK);
+        }
+        return true;
+      }
+    }
+    if (used && !together) {
+      taken.add(code);
+      pair.later(quick(event));
+      return true;
+    }
+    return false;
+  }
+
   static boolean toggleQuick() {
     quick = !quick;
     return quick;
+  }
+
+  static boolean isInStatus() {
+    return inStatus;
   }
 
   static boolean isQuick() {
@@ -143,7 +221,7 @@ final class Keys {
       case KeyEvent.KEYCODE_SLASH:
         return Gesture.LABEL;
       case KeyEvent.KEYCODE_MINUS:
-        return shift ? Gesture.CURTAIN : Gesture.CALL_OR_MEDIA;
+        return wide || event.isFunctionPressed() ? Gesture.CURTAIN : Gesture.CALL_OR_MEDIA;
       case KeyEvent.KEYCODE_ESCAPE:
         return Gesture.BACK;
       default:
@@ -154,7 +232,19 @@ final class Keys {
   /** What the key does together with Alt, or null when the app gets it. */
   static Gesture find(KeyEvent event) {
     if (event.isAltPressed() && event.isCtrlPressed()) {
-      return likeIphone(event);
+      Gesture like = likeIphone(event);
+      inStatus = like == null ? inStatus
+          : like == Gesture.STATUS
+              || inStatus && (like == Gesture.NEXT || like == Gesture.PREVIOUS);
+      return like;
+    }
+    if (inStatus && event.isAltPressed()) {
+      if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
+        return Gesture.NOTIFICATIONS;
+      }
+      if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN) {
+        return Gesture.QUICK_SETTINGS;
+      }
     }
     if (quick && !event.isMetaPressed()) {
       Gesture fast = quick(event);

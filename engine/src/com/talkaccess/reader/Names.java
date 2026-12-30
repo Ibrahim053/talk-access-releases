@@ -78,6 +78,16 @@ final class Names {
         && Nodes.name(node).isEmpty();
   }
 
+  /** What swiping goes over, because the user wants it so. */
+  static boolean isSkipped(Settings settings, AccessibilityNodeInfo node) {
+    if (settings.images > 0 && !node.isEditable() && !node.isCheckable()
+        && Sounds.of(node) == Sounds.IMAGE
+        && (settings.images == 2 ? !Nodes.isActionable(node) : Nodes.name(node).isEmpty())) {
+      return true;
+    }
+    return settings.skipNameless && isNameless(node);
+  }
+
   static String fromView(String view) {
     if (view == null) {
       return "";

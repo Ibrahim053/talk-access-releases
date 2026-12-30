@@ -84,6 +84,24 @@
   <string name="place">%1$d to %2$d of %3$d</string>
   <string name="lock_screen">Lock screen</string>
   <string name="screen_off">Screen off</string>
+  <string name="pitch_now">Voice pitch: %1$d percent</string>
+  <string name="pitch_up">Higher voice</string>
+  <string name="pitch_down">Lower voice</string>
+  <string name="rotor_pitch">Voice pitch</string>
+  <string name="rotor_echo">Typing echo</string>
+  <string name="rotor_searches">Search boxes</string>
+  <string name="rotor_in_page">Links in this page</string>
+  <string name="stop_images">Pictures while swiping: %1$s</string>
+  <string name="images_all">all</string>
+  <string name="images_named">only the ones with a description</string>
+  <string name="images_none">skipped</string>
+  <string name="act_explore">Explore the picture with the finger</string>
+  <string name="braille_commands">Commands</string>
+  <string name="braille_writes">Writing</string>
+  <string name="braille_no_command">No command has the dots %1$s</string>
+  <string name="new_line">New line</string>
+  <string name="act_ask_screen">Ask Gemini about the whole screen</string>
+  <string name="act_explore_screen">Explore the whole screen with the finger</string>
   <string name="echo">Typing: %1$s</string>
   <string name="echo_letters">letters</string>
   <string name="echo_words">words</string>
@@ -645,6 +663,7 @@
     <item>The status bar</item>
     <item>Dictate</item>
     <item>Granular browsing: split the item into lines, words or letters</item>
+    <item>Explore the picture of the item with the finger</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -729,7 +748,7 @@
     <item>In a text box, copy, cut, paste and select are in the rotor under Edit. Move two fingers apart: select the whole text. Together: select nothing. Also three fingers one tap and hold: paste. Two taps and hold: cut. Two fingers three taps and hold: add the item to the last copied text. Three fingers three taps and hold: the clipboard</item>
     <item>In the clipboard: double tap to paste or copy, long press to delete or keep</item>
     <item>With a keyboard, together with Alt: right and left move, up and down use the rotor, Enter activates, Space opens the menu, Backspace goes back, H next heading, F search on the screen, A read from here, C copy, V clipboard, M home, N notifications, R recent apps, B time and battery, Q speech off or on. Ctrl alone stops the speech</item>
-    <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up: enter, down: close. Two fingers to the left: delete a word, to the right: hear the text, up or down: Arabic or English. Three fingers: the usual keyboard</item>
+    <item>On the braille keyboard: first hold six fingers. One finger to the right: space, to the left: delete, up or down: better spelling. Two fingers to the right: new line, to the left: delete a word, up: Arabic or English, down: hear the text. Three fingers up: enter or send, right or left: writing or commands, down: the usual keyboard. Commands are the ones of VoiceOver, for example dot 4 for the next item and dot 1 for the one before</item>
     <item>Text selection in the rotor of a text box: up or down chooses characters, words, lines or all. Then left or right selects. Group navigation in the settings: a swipe goes from group to group, two fingers to the right go into a group, and to the left out of it</item>
     <item>Three fingers down on the home screen: search the phone. Settings only for one app are in the menu of the reader</item>
     <item>On the keyboard, keep the finger on a key: the other letters of it appear. Slide to one and lift. Typing can work by lifting, by a double tap or directly: choose it in the rotor under Typing mode or in the settings</item>
@@ -738,7 +757,7 @@
     <item>Granular browsing: left, then down. The item is split into lines. Swipe to the side to go from part to part, up or down for letters, words, lines, sentences or paragraphs, and tap twice to copy, change or delete a part. The same gesture ends it</item>
     <item>Handwriting in the menu, or in the rotor when you add it (Android 13 and later): draw a letter with one finger. Two fingers to the right: space, to the left: delete, up or down: another letter that looks like it. Three fingers up or down: the kind of letters. A scrub with two fingers ends it</item>
     <item>Misspelled words in the rotor: swipe to the side to choose a better word, and tap twice to use it</item>
-    <item>On a keyboard, Ctrl and Alt together work like the VO keys of VoiceOver. With Q, letters alone move: H for headings, L for links, B for buttons</item>
+    <item>On a keyboard, Ctrl and Alt together work like the VO keys of VoiceOver. With Q, or with the right and the left arrow together, letters alone move: H for headings, L for links, B for buttons. Then the up and down arrows together activate</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>
