@@ -205,4 +205,22 @@ final class Look {
                 ? AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK
                 : AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
   }
+
+  /** Where a link leads, when the browser tells it. */
+  static String target(AccessibilityNodeInfo link) {
+    CharSequence target = link.getExtras().getCharSequence("AccessibilityNodeInfo.targetUrl");
+    return target == null ? "" : target.toString();
+  }
+
+  /** A box to search in: its name, its hint or its id says so. */
+  static boolean isSearch(AccessibilityNodeInfo node) {
+    if (!node.isEditable()) {
+      return false;
+    }
+    String text = (Nodes.name(node) + " " + node.getViewIdResourceName() + " "
+        + (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? node.getHintText() : "")
+        + " " + node.getExtras().getCharSequence("AccessibilityNodeInfo.roleDescription"))
+        .toLowerCase(java.util.Locale.ROOT);
+    return text.contains("search") || text.contains("\u0628\u062d\u062b");
+  }
 }

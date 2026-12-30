@@ -451,9 +451,17 @@ public final class ReaderService extends AccessibilityService {
     }
     if (event.isCtrlPressed() && event.isAltPressed() && code == KeyEvent.KEYCODE_Q) {
       if (down && event.getRepeatCount() == 0) {
-        boolean on = Keys.toggleQuick();
-        speaker.play(on ? Sounds.ON : Sounds.OFF);
-        speaker.say(getString(on ? R.string.quick_on : R.string.quick_off), true);
+        arrows.turnQuick();
+      }
+      return true;
+    }
+    if (Keys.isArrow(code) && event.hasNoModifiers()) {
+      return Keys.arrow(event, engine.isInText(), arrows);
+    }
+    if (code == KeyEvent.KEYCODE_DPAD_UP && event.hasModifiers(KeyEvent.META_ALT_ON)
+        && !Keys.isInStatus() && apps.isHome(engine.front())) {
+      if (down && event.getRepeatCount() == 0) {
+        engine.onGesture(this::openSearch);
       }
       return true;
     }
@@ -479,6 +487,44 @@ public final class ReaderService extends AccessibilityService {
       perform(action);
     }
     return true;
+  }
+
+  private final Keys.Pair arrows =
+      new Keys.Pair() {
+        private Runnable waiting;
+
+        @Override
+        public void turnQuick() {
+          boolean on = Keys.toggleQuick();
+          speaker.play(on ? Sounds.ON : Sounds.OFF);
+          speaker.say(getString(on ? R.string.quick_on : R.string.quick_off), true);
+        }
+
+        @Override
+        public void perform(Gesture gesture) {
+          if (gesture != null && speaker != null) {
+            Log.i("TalkAccessGesture", "key " + gesture);
+            ReaderService.this.perform(gesture);
+          }
+        }
+
+        @Override
+        public void later(Gesture gesture) {
+          if (waiting != null) {
+            main.removeCallbacks(waiting);
+          }
+          waiting = gesture == null ? null : () -> perform(gesture);
+          if (waiting != null) {
+            main.postDelayed(waiting, 60);
+          }
+        }
+      };
+
+  /** For the commands of the braille keyboard. */
+  static void doNow(Gesture gesture) {
+    if (current != null && current.engine != null) {
+      current.perform(gesture);
+    }
   }
 
   // ---------------------------------------------------------------- resting
@@ -1448,6 +1494,14 @@ public final class ReaderService extends AccessibilityService {
                       describing.describe(place);
                     }
                   });
+            });
+        break;
+      case EXPLORE:
+        Menu exploring = menu;
+        used.onGesture(
+            () -> {
+              Rect place = used.itemPlace();
+              main.post(() -> exploring.explore(place));
             });
         break;
       case ASK:
