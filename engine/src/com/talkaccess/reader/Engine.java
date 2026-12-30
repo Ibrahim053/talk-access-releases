@@ -746,9 +746,7 @@ final class Engine {
   void press(Typing.Key key) {
     onGesture(
         () -> {
-          if (typing.press(key)) {
-            handler.postDelayed(() -> guard(typing::touchOther), 400);
-          }
+          typing.press(key);
           // Many keyboards show other letters after this one.
           readKeysSoon(80);
         });
