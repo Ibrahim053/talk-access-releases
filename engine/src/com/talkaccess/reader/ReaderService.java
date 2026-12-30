@@ -606,8 +606,23 @@ public final class ReaderService extends AccessibilityService {
         return false;
       }
       // The keyboard has its own setting, also over a game.
-      return engine.isTyping(x, y)
-          ? settings.keys == Settings.KEYS_DIRECT : settings.isDirect(engine.front());
+      return !engine.isTyping(x, y) && settings.isDirect(engine.front());
+    }
+
+    @Override
+    public boolean isDirectKey(int x, int y) {
+      return engine != null && settings.keys == Settings.KEYS_DIRECT && engine.isTyping(x, y)
+          && !menu.isShowing();
+    }
+
+    @Override
+    public void onDirectKey(int x, int y, boolean held) {
+      Typing.Key key = engine == null ? null : engine.typing().at(x, y);
+      if (key != null && held) {
+        engine.holdKey(key, () -> speaker.play(Sounds.ERROR));
+      } else if (key != null) {
+        engine.press(key);
+      }
     }
 
     @Override
@@ -706,19 +721,17 @@ public final class ReaderService extends AccessibilityService {
             return;
           }
           heldKey = key;
-          engine.holdKey(key, () -> passKey(key, false), () -> passKey(key, true));
+          engine.holdKey(key, () -> passKey(key));
         };
 
     /** Only the keyboard knows the other letters, so it gets the finger that is still there. */
-    private void passKey(Typing.Key key, boolean look) {
+    private void passKey(Typing.Key key) {
       main.post(
           () -> {
             if (heldKey == key || heldKey == NO_KEY) {
-              if (!look) {
-                speaker.play(Sounds.HOLD);
-              }
+              speaker.play(Sounds.HOLD);
               onKeysEnd();
-              ((Fingers) fingers).passKey(look);
+              ((Fingers) fingers).passKey();
             }
           });
     }

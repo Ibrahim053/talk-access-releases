@@ -6,6 +6,7 @@ package com.talkaccess.reader;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.TouchInteractionController;
 import android.annotation.TargetApi;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
@@ -18,6 +19,8 @@ import android.util.Log;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.WindowManager;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Takes the fingers from Android, which knows no turning of two fingers, and gives them to {@link
@@ -51,6 +54,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
     /** Whether the app in front gets the fingers as they are, like a game. */
     boolean isDirect(int x, int y);
+
+    /** Whether a key here types at once, without being heard first. */
+    boolean isDirectKey(int x, int y);
+
+    /** A finger has pressed the key at this place, or stays on it. */
+    void onDirectKey(int x, int y, boolean held);
 
     boolean wantsThird();
 
@@ -178,6 +187,20 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       slide(event);
       return;
     }
+    if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+      endDirect();
+      direct =
+          owner.isDirectKey(Math.round(event.getX()), Math.round(event.getY())) && !passNext;
+      if (direct) {
+        measure();
+        owner.onFirstFinger();
+        touches.reset();
+      }
+    }
+    if (direct) {
+      type(event);
+      return;
+    }
     long time = event.getEventTime();
     int index = event.getActionIndex();
     switch (event.getActionMasked()) {
@@ -223,6 +246,60 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     }
   }
 
+  private boolean direct;
+
+  /** Where each finger that types has landed, by its number. */
+  private final Map<Integer, Point> typing = new HashMap<>();
+
+  private static final long HOLD_KEY_MS = 700;
+
+  private final Runnable holdKey = () -> guard(this::holdDirect);
+
+  private void holdDirect() {
+    if (typing.size() == 1) {
+      Point place = typing.values().iterator().next();
+      typing.clear();
+      owner.onDirectKey(place.x, place.y, true);
+    }
+  }
+
+  private void endDirect() {
+    typing.clear();
+    main.removeCallbacks(holdKey);
+  }
+
+  /** Fingers that type without being told first: each one types where it landed. */
+  private void type(MotionEvent event) {
+    int index = event.getActionIndex();
+    int id = event.getPointerId(index);
+    Point place = new Point(Math.round(event.getX(index)), Math.round(event.getY(index)));
+    switch (event.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN:
+      case MotionEvent.ACTION_POINTER_DOWN:
+        main.removeCallbacks(holdKey);
+        typing.put(id, place);
+        if (typing.size() == 1) {
+          main.postDelayed(holdKey, HOLD_KEY_MS);
+        }
+        break;
+      case MotionEvent.ACTION_POINTER_UP:
+      case MotionEvent.ACTION_UP:
+        main.removeCallbacks(holdKey);
+        Point landed = typing.remove(id);
+        // A finger that went far away did not mean a key.
+        if (landed != null
+            && Math.hypot(place.x - landed.x, place.y - landed.y) < 1.2f * perCm) {
+          owner.onDirectKey(landed.x, landed.y, false);
+        }
+        break;
+      case MotionEvent.ACTION_CANCEL:
+        endDirect();
+        break;
+      default:
+        break;
+    }
+  }
+
   /** Says each key that the finger reaches, and types the one where it is lifted. */
   private void slide(MotionEvent event) {
     switch (event.getActionMasked()) {
@@ -257,16 +334,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   }
 
   /** The keyboard feels the finger that stays on the key, and shows the other letters itself. */
-  void passKey(boolean look) {
+  void passKey() {
     if (started && sliding
         && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
       sliding = false;
       touches.reset();
-      if (look) {
-        controller.requestTouchExploration();
-      } else {
-        controller.requestDelegating();
-      }
+      controller.requestDelegating();
     }
   }
 
