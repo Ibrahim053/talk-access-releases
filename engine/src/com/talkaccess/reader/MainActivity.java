@@ -146,6 +146,9 @@ public final class MainActivity extends Activity {
     TextView rate = addText(getString(R.string.rate_now, settings.rate));
     addButton(getString(R.string.rate_up), () -> changeRate(rate, 10));
     addButton(getString(R.string.rate_down), () -> changeRate(rate, -10));
+    TextView pitch = addText(getString(R.string.pitch_now, settings.pitch));
+    addButton(getString(R.string.pitch_up), () -> changePitch(pitch, 10));
+    addButton(getString(R.string.pitch_down), () -> changePitch(pitch, -10));
     Button voice = addButton("", null);
     voice.setText(getString(R.string.voice, voiceName()));
     voice.setOnClickListener(view -> chooseVoice(voice));
@@ -192,6 +195,10 @@ public final class MainActivity extends Activity {
         },
         settings.selectDelay);
     addSwitch(Settings.WRAP, R.string.wrap);
+    addChoice(
+        Settings.IMAGES, R.string.stop_images,
+        new int[] {R.string.images_all, R.string.images_named, R.string.images_none},
+        settings.images);
     addSwitch(Settings.SIDE_KEY, R.string.side_key);
     addSwitch(Settings.GROUPED, R.string.grouped);
     addSwitch(Settings.CAPTIONS, R.string.captions);
@@ -495,6 +502,13 @@ public final class MainActivity extends Activity {
     } catch (ActivityNotFoundException | SecurityException e) {
       Toast.makeText(this, String.valueOf(intent.getAction()), Toast.LENGTH_LONG).show();
     }
+  }
+
+  private void changePitch(TextView text, int step) {
+    settings.setPitch(settings.pitch + step);
+    String now = getString(R.string.pitch_now, settings.pitch);
+    text.setText(now);
+    content.announceForAccessibility(now);
   }
 
   private void changeRate(TextView text, int step) {

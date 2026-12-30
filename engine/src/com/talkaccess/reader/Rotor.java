@@ -65,7 +65,13 @@ final class Rotor {
     DUCKING(R.string.lower_others),
     DIRECT(R.string.rotor_direct),
     BRAILLE(R.string.braille),
-    WRITING(R.string.writing);
+    WRITING(R.string.writing),
+    SEARCHES(R.string.rotor_searches),
+    IN_PAGE(R.string.rotor_in_page),
+    LIVE(R.string.camera),
+    PITCH(R.string.rotor_pitch),
+    ECHO(R.string.rotor_echo),
+    PHONETIC(R.string.say_phonetic);
 
     final int title;
 
@@ -82,6 +88,7 @@ final class Rotor {
         case ARTICLES:
         case VISITED:
         case UNVISITED:
+        case IN_PAGE:
         case HEADING_1:
         case HEADING_2:
         case HEADING_3:
@@ -125,6 +132,10 @@ final class Rotor {
           return AccessibilityNodeInfo::isCheckable;
         case TEXTS:
           return node -> !Nodes.isActionable(node);
+        case SEARCHES:
+          return Look::isSearch;
+        case IN_PAGE:
+          return node -> Nodes.isLink(node) && Look.target(node).indexOf('#') >= 0;
         default:
           return null;
       }
@@ -370,6 +381,23 @@ final class Rotor {
       case WRITING:
         ((ReaderService) context).perform(Gesture.WRITE);
         break;
+      case LIVE:
+        ((ReaderService) context).perform(Gesture.SURROUNDINGS);
+        break;
+      case PITCH:
+        Settings high = Settings.get(context);
+        high.setPitch(high.pitch + (more ? 10 : -10));
+        speaker.say(context.getString(R.string.pitch_now, high.pitch), true);
+        break;
+      case ECHO:
+        Settings echoes = Settings.get(context);
+        int echo = (echoes.echo + (forward ? 1 : 3)) % 4;
+        echoes.stored.edit().putInt(echoes.write(Settings.ECHO), echo).apply();
+        speaker.say(context.getString(R.string.echo, context.getString(ECHOES[echo])), true);
+        break;
+      case PHONETIC:
+        turnOver(Settings.PHONETIC, now);
+        break;
       case ROWS:
         engine.moveInTable(item, true, forward);
         break;
@@ -385,10 +413,20 @@ final class Rotor {
         engine.sayRate();
         break;
       default:
-        engine.moveTo(now.web(), now.filter() == null ? node -> false : now.filter(), forward);
+        Nodes.Filter wanted = now.filter() == null ? node -> false : now.filter();
+        if (now.web() == null) {
+          // A browser has no name for this kind, so the reader looks for it itself.
+          engine.moveTo(wanted, forward);
+        } else {
+          engine.moveTo(now.web(), wanted, forward);
+        }
         break;
     }
   }
+
+  private static final int[] ECHOES = {
+    R.string.echo_letters, R.string.echo_words, R.string.echo_both, R.string.echo_nothing
+  };
 
   static final int[] KEY_MODES = {
     R.string.keys_lift, R.string.keys_double, R.string.keys_direct
