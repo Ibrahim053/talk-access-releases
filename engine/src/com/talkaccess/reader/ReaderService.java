@@ -70,6 +70,7 @@ public final class ReaderService extends AccessibilityService {
   private Curtain curtain;
   private Upright upright;
   private Captions captions;
+  private final SideKey sideKey = new SideKey(this, () -> perform(Gesture.SILENT));
   private int frameWidth;
   private boolean bigFrame;
   private Apps apps;
@@ -124,6 +125,7 @@ public final class ReaderService extends AccessibilityService {
             if (engine != null) {
               engine.onScreen(true);
             }
+            sideKey.pressed(true);
           } else if (action.equals(Intent.ACTION_POWER_CONNECTED)) {
             sayStatus(R.string.power_on);
           } else if (action.equals(Intent.ACTION_POWER_DISCONNECTED)) {
@@ -131,6 +133,7 @@ public final class ReaderService extends AccessibilityService {
           } else if (action.equals(Intent.ACTION_BATTERY_LOW)) {
             sayStatus(R.string.power_low);
           } else {
+            sideKey.pressed(false);
             motion.end();
             if (engine != null) {
               engine.onScreen(false);
@@ -171,6 +174,7 @@ public final class ReaderService extends AccessibilityService {
     useOwnTouch(settings.ownTouch && !left);
     keepUpright();
     captions.set(settings.captions);
+    speaker.usePack();
     drawFrame();
     if (usedTime != settings.sayTime) {
       usedTime = settings.sayTime;
@@ -597,8 +601,13 @@ public final class ReaderService extends AccessibilityService {
 
   private final class FingerOwner implements Fingers.Owner {
     @Override
-    public boolean isDirect() {
-      return engine != null && settings.isDirect(engine.front()) && !menu.isShowing();
+    public boolean isDirect(int x, int y) {
+      if (engine == null || menu.isShowing()) {
+        return false;
+      }
+      // The keyboard has its own setting, also over a game.
+      return engine.isTyping(x, y)
+          ? settings.keys == Settings.KEYS_DIRECT : settings.isDirect(engine.front());
     }
 
     @Override
@@ -654,7 +663,7 @@ public final class ReaderService extends AccessibilityService {
         return;
       }
       Typing.Key key = lastKey;
-      lastKey = null;
+      onKeysEnd();
       if (key != null) {
         engine.press(key);
         return;
@@ -682,6 +691,41 @@ public final class ReaderService extends AccessibilityService {
 
     private Typing.Key lastKey;
 
+    private static final long KEY_HOLD_MS = 700;
+
+    /** The key that was held in this touch, or NO_KEY when the finger has left it. */
+    private Object heldKey;
+
+    private final Object NO_KEY = new Object();
+
+    private final Runnable holdKey =
+        () -> {
+          Typing.Key key = lastKey;
+          if (key == null || engine == null || !(fingers instanceof Fingers)
+              || !((Fingers) fingers).isSliding()) {
+            return;
+          }
+          heldKey = key;
+          engine.holdKey(
+              key,
+              () ->
+                  main.post(
+                      () -> {
+                        if (heldKey == key) {
+                          speaker.play(Sounds.HOLD);
+                          onKeysEnd();
+                          ((Fingers) fingers).passKey();
+                        }
+                      }));
+        };
+
+    @Override
+    public void onKeysEnd() {
+      main.removeCallbacks(holdKey);
+      heldKey = null;
+      lastKey = null;
+    }
+
     @Override
     public boolean onKey(int x, int y) {
       if (engine == null || settings.keys != Settings.KEYS_LIFT || !engine.isTyping(x, y)) {
@@ -692,6 +736,14 @@ public final class ReaderService extends AccessibilityService {
       if (key != null && key != lastKey) {
         engine.typing().say(key);
       }
+      if (key != lastKey) {
+        // After another key was held, the finger looks for one of its letters.
+        heldKey = heldKey == null ? null : NO_KEY;
+        main.removeCallbacks(holdKey);
+        if (key != null && heldKey == null) {
+          main.postDelayed(holdKey, KEY_HOLD_MS);
+        }
+      }
       lastKey = key;
       return key != null;
     }
@@ -699,8 +751,10 @@ public final class ReaderService extends AccessibilityService {
     @Override
     public void onKeyLeft() {
       Typing.Key key = lastKey;
-      lastKey = null;
-      if (key != null && engine != null) {
+      boolean stays = key != null && key == heldKey;
+      onKeysEnd();
+      // A finger that is lifted from the held key leaves the other letters open.
+      if (key != null && engine != null && !stays) {
         engine.press(key);
       }
     }
@@ -712,6 +766,7 @@ public final class ReaderService extends AccessibilityService {
 
     @Override
     public void onFirstFinger() {
+      onKeysEnd();
       if (engine != null) {
         engine.fingerLanded();
       }
@@ -1131,6 +1186,21 @@ public final class ReaderService extends AccessibilityService {
               main.post(() -> reading.readPicture(place));
             });
         break;
+      case DESCRIBE:
+        Menu describing = menu;
+        used.onGesture(
+            () -> {
+              Rect place = used.itemPlace();
+              main.post(
+                  () -> {
+                    if (place == null) {
+                      speaker.say(getString(R.string.no_text), true);
+                    } else {
+                      describing.describe(place);
+                    }
+                  });
+            });
+        break;
       case EXTENSIONS:
         menu.openExtensions();
         return true;
@@ -1230,6 +1300,10 @@ public final class ReaderService extends AccessibilityService {
         },
         STUCK_MS);
     return true;
+  }
+
+  Curtain curtain() {
+    return curtain;
   }
 
   void turnCurtain() {

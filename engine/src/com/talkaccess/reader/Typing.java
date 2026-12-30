@@ -25,8 +25,12 @@ final class Typing {
     final AccessibilityNodeInfo node;
     final String name;
 
-    private Key(AccessibilityNodeInfo node) {
+    /** A small window over the keys, with the other letters of a key that is held. */
+    final boolean onTop;
+
+    private Key(AccessibilityNodeInfo node, boolean onTop) {
       this.node = node;
+      this.onTop = onTop;
       name = Nodes.name(node);
       node.getBoundsInScreen(place);
     }
@@ -43,6 +47,9 @@ final class Typing {
 
   /** Where the keyboard is. */
   private volatile Rect area = new Rect();
+
+  /** Also the places of the small windows above the keys. */
+  private volatile List<Rect> areas = new ArrayList<>();
 
   private volatile int window = -1;
   private volatile List<Key> keys = new ArrayList<>();
@@ -100,6 +107,7 @@ final class Typing {
   /** Finds the keyboard. Returns whether it has come or gone. */
   boolean lookForKeyboard() {
     List<Integer> found = new ArrayList<>();
+    List<Rect> places = new ArrayList<>();
     Rect largest = new Rect();
     int id = -1;
     for (AccessibilityWindowInfo one : service.getWindows()) {
@@ -109,6 +117,7 @@ final class Typing {
       found.add(one.getId());
       Rect place = new Rect();
       one.getBoundsInScreen(place);
+      places.add(place);
       if (id < 0 || (long) place.width() * place.height()
           > (long) largest.width() * largest.height()) {
         largest = place;
@@ -118,6 +127,7 @@ final class Typing {
     boolean was = window >= 0;
     windows = found;
     area = largest;
+    areas = places;
     if (id != window) {
       keys = new ArrayList<>();
     }
@@ -126,7 +136,15 @@ final class Typing {
   }
 
   boolean isOn(int x, int y) {
-    return window >= 0 && area.contains(x, y);
+    if (window < 0) {
+      return false;
+    }
+    for (Rect place : areas) {
+      if (place.contains(x, y)) {
+        return true;
+      }
+    }
+    return area.contains(x, y);
   }
 
   /**
@@ -138,37 +156,45 @@ final class Typing {
     if (id < 0) {
       return false;
     }
+    List<Key> found = new ArrayList<>();
+    boolean read = false;
     for (AccessibilityWindowInfo one : service.getWindows()) {
-      AccessibilityNodeInfo root = one.getId() == id ? one.getRoot() : null;
-      if (root != null) {
+      AccessibilityNodeInfo root = windows.contains(one.getId()) ? one.getRoot() : null;
+      if (root == null) {
+        continue;
+      }
+      if (one.getId() == id) {
         keyboard = String.valueOf(root.getPackageName());
-        List<Key> found = new ArrayList<>();
-        AccessibilityNodeInfo node = Order.edge(root, true, Nodes::isStop);
-        while (node != null && found.size() < MOST_KEYS) {
-          Key key = new Key(node);
-          if (!key.name.isEmpty() && !key.place.isEmpty()) {
-            found.add(key);
+        read = true;
+      }
+      AccessibilityNodeInfo node = Order.edge(root, true, Nodes::isStop);
+      while (node != null && found.size() < MOST_KEYS) {
+        Key key = new Key(node, one.getId() != id);
+        if (!key.name.isEmpty() && !key.place.isEmpty()) {
+          found.add(key);
+        }
+        node = Order.next(node, true, Nodes::isStop);
+      }
+    }
+    if (!read) {
+      return false;
+    }
+    if (found.size() * 10 < keys.size() * 7 && partial < 3) {
+      partial++;
+      return true;
+    }
+    partial = 0;
+    if (id == window) {
+      keys = found;
+      if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+        StringBuilder all = new StringBuilder();
+        for (Key key : found) {
+          if (key.name.length() == 1) {
+            all.append(key.name).append(key.place.centerX()).append(',')
+                .append(key.place.centerY()).append(' ');
           }
-          node = Order.next(node, true, Nodes::isStop);
         }
-        if (found.size() * 10 < keys.size() * 7 && partial < 3) {
-          partial++;
-          return true;
-        }
-        partial = 0;
-        if (id == window) {
-          keys = found;
-          if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
-            StringBuilder all = new StringBuilder();
-            for (Key key : found) {
-              if (key.name.length() == 1) {
-                all.append(key.name).append(key.place.centerX()).append(',')
-                    .append(key.place.centerY()).append(' ');
-              }
-            }
-            Log.v("TalkAccessKeys", all.toString());
-          }
-        }
+        Log.v("TalkAccessKeys", all.toString());
       }
     }
     return false;
@@ -179,6 +205,9 @@ final class Typing {
     Key best = null;
     long nearest = Long.MAX_VALUE;
     for (Key key : keys) {
+      if (key.onTop && key.place.contains(x, y)) {
+        return key;
+      }
       long aside = Math.max(0, Math.max(key.place.left - x, x - key.place.right));
       long above = Math.max(0, Math.max(key.place.top - y, y - key.place.bottom));
       long away = aside * aside + above * above;
@@ -239,9 +268,48 @@ final class Typing {
         }
       }
     }
-    if (now == null || !now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-      speaker.play(Sounds.ERROR);
+    boolean done = now != null && now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    speaker.play(done ? Sounds.KEY : Sounds.ERROR);
+  }
+
+  /** The names of the keys before one was held. */
+  private final List<String> before = new ArrayList<>();
+
+  /** Holds the key. Returns false when the keyboard knows this only from a finger. */
+  boolean hold(Key key) {
+    before.clear();
+    for (Key known : keys) {
+      before.add(known.name);
     }
+    if (!key.node.refresh()
+        || !key.node.getActionList()
+            .contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
+        || !key.node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) {
+      return false;
+    }
+    speaker.play(Sounds.HOLD);
+    return true;
+  }
+
+  /** Says the other letters that the keyboard shows now. */
+  void sayMore() {
+    lookForKeyboard();
+    partial = 3;
+    readKeys();
+    StringBuilder more = new StringBuilder();
+    for (Key key : keys) {
+      if (!before.contains(key.name)) {
+        more.append(more.length() > 0 ? ", " : "").append(key.name);
+      }
+    }
+    if (more.length() > 0) {
+      speaker.say(service.getString(R.string.more_letters, more), true);
+    }
+  }
+
+  /** Whether the keyboard tells about a key that was pressed. */
+  boolean isFrom(AccessibilityEvent event) {
+    return !keyboard.isEmpty() && keyboard.contentEquals(String.valueOf(event.getPackageName()));
   }
 
   // ---------------------------------------------------------------- a keyboard inside an app
@@ -392,9 +460,12 @@ final class Typing {
       }
     }
     String letters = now.substring(start, end);
+    // With words only, a letter is never spoken, also when several come late together. A whole word
+    // that no finger has typed, like a correction or a pasted text, is spoken.
+    boolean byKeys = typedAt - pressedAt < 3 * KEY_MS && !letters.trim().contains(" ");
     String word =
-        echo == Settings.ECHO_LETTERS || letters.length() != 1 && !heard ? "" : wordBefore(now, end);
-    boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1;
+        echo == Settings.ECHO_LETTERS || letters.length() != 1 && !heard && !byKeys ? "" : wordBefore(now, end);
+    boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1 && !byKeys;
     if (says && !heard) {
       speaker.say(rotor.spell(letters), true);
     }
