@@ -476,7 +476,8 @@ final class Rotor {
 
   private void chooseAction(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
-      speaker.play(Sounds.EDGE);
+      // Nothing is chosen on this screen yet, so it begins with the first item.
+      engine.first(true);
       return;
     }
     List<Actions.Action> all = actionsOf(item);
@@ -668,7 +669,8 @@ final class Rotor {
 
   private void moveInText(AccessibilityNodeInfo item, boolean forward) {
     if (item == null) {
-      speaker.play(Sounds.EDGE);
+      // Nothing is chosen on this screen yet, so it begins with the first item.
+      engine.first(true);
       return;
     }
     boolean editable = item.isEditable() && !item.isPassword();

@@ -51,6 +51,15 @@ final class Sleep {
     return !isAsleep() && SystemClock.uptimeMillis() - wokeAt < WAKING_MS && isLocked();
   }
 
+  /** Android tells it here. While the screen is off nothing asks, so it must be noted at once. */
+  synchronized void onScreen(boolean on) {
+    if (on) {
+      isAsleep();
+    } else {
+      asleep = true;
+    }
+  }
+
   /** Returns true once each time the phone wakes up. */
   synchronized boolean tellLock() {
     boolean first = !told;

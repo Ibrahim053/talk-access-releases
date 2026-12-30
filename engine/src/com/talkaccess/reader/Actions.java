@@ -63,7 +63,10 @@ final class Actions {
         place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start);
         place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end);
       }
-      if (!item.performAction(id, place)) {
+      if (!item.performAction(id, place)
+          // Android says no when the cursor is there already.
+          && !(place != null && item.refresh() && item.getTextSelectionStart() == start
+              && item.getTextSelectionEnd() == end)) {
         return null;
       }
       // The app answers by itself to its own actions.

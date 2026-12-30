@@ -84,6 +84,9 @@ final class Touches {
   private static final long LONGEST_SWIPE_MS = 600;
 
   private static final float START = 0.75f;
+
+  /** A tapping hand slips a little. */
+  private static final float SEVERAL_START = 1.1f;
   private static final float REST = 0.3f;
   private static final float SAMPLE = 0.2f;
   private static final float LEG = 0.7f;
@@ -314,7 +317,7 @@ final class Touches {
         beginStroke(time);
       } else if (most == 2) {
         beginTwo(time);
-      } else if (distance() > START) {
+      } else if (distance() > SEVERAL_START) {
         mode = Mode.STROKE;
       }
     }
@@ -691,9 +694,10 @@ final class Touches {
 
   private long pause() {
     long usual = BETWEEN_TAPS_MS[slow];
-    // A whole hand needs longer to land again than one finger.
+    // A whole hand needs longer to land again than one finger, and longer still after some taps.
+    // Otherwise four taps become two times two.
     return tapFingers == 1 && taps == 2 && slow == 0 ? THIRD_TAP_MS
-        : tapFingers >= 3 ? usual + 90 : usual;
+        : tapFingers >= 3 ? usual + (taps >= 2 ? 260 : 170) : usual;
   }
 
   private void endTaps() {
