@@ -155,8 +155,9 @@
         # Handwriting.
         tool("spell")
         go_to("edit box", 5)
-        turn_to("Handwriting")
-        on = hear(swipe(1, D), 3)
+        open_menu()
+        go_to("Handwriting", 40)
+        on = hear(tap(1, 2), 4)
         drawn = [hear(line((0.5, 0.3), (0.5, 0.6)), 3)]
         drawn += [hear(line((0.3, 0.35), (0.7, 0.35), (0.3, 0.6), (0.7, 0.6)), 3)]
         other = hear(swipe(2, D), 2)
@@ -291,6 +292,6 @@
         print("دليل القفل:", locked, opened, said, [n for n in notice if "ersion" in n])
         expect("صوت القفل", " ".join(locked), "lock")
         expect("صوت فتح القفل", yes("unlock" in opened, opened), "نعم")
-        expect("خبر التحديث", said, "new version")
+        expect("خبر التحديث", said, "There is a new Talk Access")
         expect("إشعار التحديث", " | ".join(notice), "There is a new version")
         sys.exit(1 if bad else 0)
