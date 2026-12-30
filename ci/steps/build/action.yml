@@ -30,7 +30,15 @@ runs:
         fi
         KEYSTORE_PASSWORD=$(tr -d '[:space:]' <<< "${KEYSTORE_PASSWORD:-}")
         export KEYSTORE_PASSWORD
-        bash ci/build.sh "$NUMBER" app.apk 2>&1 | tee logs/00-build.txt
+        # A download can stand still for an hour. Then the whole build starts again.
+        export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+        for try in 1 2 3; do
+          code=0
+          timeout -k 10 420 bash ci/build.sh "$NUMBER" app.apk 2>&1 | tee logs/00-build.txt || code=$?
+          [ "$code" = 124 ] || [ "$code" = 137 ] || break
+          echo "The build stood still, try $try"
+        done
+        exit "$code"
     - uses: actions/upload-artifact@v4
       if: always()
       with:

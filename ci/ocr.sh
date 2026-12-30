@@ -41,11 +41,11 @@ package androidx.annotation;
 public @interface IntDef { int[] value() default {}; boolean flag() default false; boolean open() default false; }
 J
 cd "$O/ocr"
-curl -fsSL --retry 5 -o t.aar \
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 90 -o t.aar \
   "https://jitpack.io/cz/adaptech/tesseract4android/tesseract4android/$TAG/tesseract4android-$TAG.aar"
 sha256sum t.aar
-curl -fsSL --retry 5 -o ara.traineddata "$DATA/ara.traineddata"
-curl -fsSL --retry 5 -o eng.traineddata "$DATA/eng.traineddata"
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 90 -o ara.traineddata "$DATA/ara.traineddata"
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 90 -o eng.traineddata "$DATA/eng.traineddata"
 echo 'e3206d3dc87fd50c24a0fb9f01838615911d25168f4e64415244b67d2bb3e729  ara.traineddata
 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  eng.traineddata' | sha256sum -c
 unzip -q t.aar 'jni/*'
