@@ -340,6 +340,11 @@ final class Engine {
     onFinger();
   }
 
+  /** The keys of a keyboard move the focus too. */
+  void onKey() {
+    touchAt = SystemClock.uptimeMillis();
+  }
+
   void stopReading() {
     reading = false;
     speaker.stop();
@@ -865,7 +870,7 @@ final class Engine {
 
   private void onInputFocus(AccessibilityNodeInfo source) {
     // Only text boxes: other views take the input focus without the user.
-    if (source != null && source.isEditable() && !source.equals(current)) {
+    if (source != null && source.isEditable() && !source.equals(current) && !isByItself(source)) {
       focus(source, true);
     }
   }
@@ -888,6 +893,12 @@ final class Engine {
       handler.postDelayed(backToText, 400);
       return;
     }
+    if (isByItself(source)) {
+      // Nobody has touched the phone, so the reader stays where the user has left it.
+      handler.removeCallbacks(backToText);
+      handler.postDelayed(backToText, 100);
+      return;
+    }
     // During fast swipes the event of an older item comes after the reader has moved on. An item
     // where the reader has not been was chosen by the app, for example after a dialog.
     if (SystemClock.uptimeMillis() - movedAt < OWN_MOVE_MS && isOwn(source)
@@ -897,6 +908,12 @@ final class Engine {
     remember(source);
     speaker.say(describe(source) + tables.place(source), true);
     Log.i("TalkAccessWindow", "the app moved the reader");
+  }
+
+  /** Whether an app moves the focus in its window, while the user does nothing. */
+  private boolean isByItself(AccessibilityNodeInfo source) {
+    return SystemClock.uptimeMillis() - Math.max(gestureAt, touchAt) > 3000 && current != null
+        && source.getWindowId() == currentWindow && current.refresh() && Nodes.isVisible(current);
   }
 
   private boolean isOwn(AccessibilityNodeInfo item) {
@@ -1207,8 +1224,10 @@ final class Engine {
     }
     speaker.play(Sounds.EDGE);
     if (atEdge) {
-      // The second swipe at the end starts again at the other end.
-      first(forward);
+      // Only when the user wants it, the second swipe at the end starts again at the other end.
+      if (Settings.get(service).wrap || Log.isLoggable("TalkAccessWrap", Log.VERBOSE)) {
+        first(forward);
+      }
       return;
     }
     atEdge = true;
@@ -1221,22 +1240,7 @@ final class Engine {
     if (root == null || root.getWindowId() != currentWindow || currentPlace.isEmpty()) {
       return null;
     }
-    AccessibilityNodeInfo best = null;
-    long distance = Long.MAX_VALUE;
-    Rect place = new Rect();
-    AccessibilityNodeInfo item = Order.edge(root, true, Nodes::isStop);
-    for (int i = 0; item != null && i < 200 && gestures.isEmpty(); i++) {
-      item.getBoundsInScreen(place);
-      // The height counts more, because lists go from the top to the bottom.
-      long away = 4L * Math.abs(place.centerY() - currentPlace.centerY())
-          + Math.abs(place.centerX() - currentPlace.centerX());
-      if (away < distance) {
-        distance = away;
-        best = item;
-      }
-      item = Order.next(item, true, Nodes::isStop);
-    }
-    return best;
+    return Order.nearest(root, currentPlace, gestures::isEmpty);
   }
 
   /** Gets the neighbours of the item from the app now, so that the next swipe does not wait. */
