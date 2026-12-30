@@ -184,6 +184,8 @@ public final class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
       addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     }
+    addButton(getString(R.string.rotor_starts), this::showRotorStarts);
+    addSwitch(Settings.SIDE_KEY, R.string.side_key);
     addSwitch(Settings.GROUPED, R.string.grouped);
     addSwitch(Settings.CAPTIONS, R.string.captions);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -210,10 +212,55 @@ public final class MainActivity extends Activity {
     }
   }
 
+  /** Lists the apps. Pressing one changes where the rotor stands in it. */
+  private void showRotorStarts() {
+    List<ResolveInfo> apps =
+        getPackageManager()
+            .queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
+    apps.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+    List<String> names = new ArrayList<>();
+    List<String> rows = new ArrayList<>();
+    for (ResolveInfo app : apps) {
+      String name = app.activityInfo.packageName;
+      if (!names.contains(name) && !name.equals(getPackageName())) {
+        names.add(name);
+        rows.add(rotorRow(String.valueOf(app.loadLabel(getPackageManager())), name));
+      }
+    }
+    android.widget.ArrayAdapter<String> list =
+        new android.widget.ArrayAdapter<>(this, android.R.layout.simple_list_item_1, rows);
+    AlertDialog dialog =
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.rotor_starts)
+            .setAdapter(list, null)
+            .setNegativeButton(R.string.close, null)
+            .create();
+    dialog.getListView().setOnItemClickListener(
+        (parent, view, place, id) -> {
+          String name = names.get(place);
+          settings.setRotorStart(name, (settings.rotorStart(name) + 1) % 3);
+          String row = rows.get(place);
+          rows.set(place, rotorRow(row.substring(0, row.lastIndexOf(": ")), name));
+          list.notifyDataSetChanged();
+          content.announceForAccessibility(rows.get(place));
+        });
+    dialog.show();
+  }
+
+  static final int[] STARTS = {
+    R.string.start_usual, R.string.rotor_actions, R.string.rotor_main
+  };
+
+  private String rotorRow(String title, String name) {
+    return title + ": " + getString(STARTS[settings.rotorStart(name)]);
+  }
+
   private void addTyping() {
     addChoice(
-        Settings.KEYS, R.string.key_mode, new int[] {R.string.keys_lift, R.string.keys_double},
-        settings.keys);
+        Settings.KEYS, R.string.key_mode, Build.VERSION.SDK_INT >= 33
+            ? Rotor.KEY_MODES : java.util.Arrays.copyOf(Rotor.KEY_MODES, 2),
+        Math.min(settings.keys, Build.VERSION.SDK_INT >= 33 ? 2 : 1));
     addChoice(Settings.ECHO, R.string.echo, ECHOES, settings.echo);
     addButton(
         getString(R.string.braille),
@@ -230,6 +277,12 @@ public final class MainActivity extends Activity {
     addButton(
         getString(R.string.extensions),
         () -> startActivity(new Intent(this, ExtensionsActivity.class)));
+    Button gemini = addButton("", null);
+    gemini.setText(geminiState());
+    gemini.setOnClickListener(view -> askForKey(gemini));
+    addButton(
+        getString(R.string.gemini_page),
+        () -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(Describer.KEY_PAGE))));
     if (!Assistant.isAllowed(this)) {
       microphone =
           addButton(
@@ -242,6 +295,44 @@ public final class MainActivity extends Activity {
           getString(R.string.calls_allow),
           () -> requestPermissions(new String[] {Manifest.permission.ANSWER_PHONE_CALLS}, 4));
     }
+  }
+
+  private String geminiState() {
+    return getString(
+        R.string.gemini_key,
+        getString(Describer.key(this).isEmpty() ? R.string.gemini_none : R.string.gemini_there));
+  }
+
+  private void askForKey(Button button) {
+    android.widget.EditText box = new android.widget.EditText(this);
+    box.setHint(R.string.gemini_hint);
+    box.setSingleLine(true);
+    box.setInputType(
+        android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    AlertDialog.Builder builder =
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.describe)
+            .setMessage(R.string.gemini_note)
+            .setView(box)
+            .setPositiveButton(
+                android.R.string.ok,
+                (dialog, which) -> {
+                  if (box.length() > 0) {
+                    Describer.setKey(this, box.getText().toString());
+                    button.setText(geminiState());
+                  }
+                })
+            .setNegativeButton(R.string.close, null);
+    if (!Describer.key(this).isEmpty()) {
+      builder.setNeutralButton(
+          R.string.delete,
+          (dialog, which) -> {
+            Describer.setKey(this, "");
+            button.setText(geminiState());
+          });
+    }
+    builder.show();
   }
 
   private void addUpdates() {

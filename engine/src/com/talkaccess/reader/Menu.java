@@ -69,6 +69,10 @@ final class Menu {
       translator.close();
       translator = null;
     }
+    if (describer != null) {
+      describer.close();
+      describer = null;
+    }
     if (dialog != null) {
       dialog.dismiss();
       dialog = null;
@@ -88,6 +92,7 @@ final class Menu {
     if (textReader.isSupported()) {
       add(titles, tasks, R.string.ocr, this::showOcr);
     }
+    add(titles, tasks, R.string.describe, this::showDescribe);
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.translate, () -> translate(item));
     }
@@ -108,6 +113,13 @@ final class Menu {
       add(titles, tasks, own.hasOwn(app) ? R.string.own_off : R.string.own_on,
           () -> tell(service.getString(own.toggleOwn(app) ? R.string.own_is_on : R.string.own_is_off)));
     }
+    if (!app.isEmpty() && !app.equals(service.getPackageName())) {
+      add(titles, tasks, R.string.rotor_here, () -> chooseRotorStart(app));
+      titles.add(service.getString(R.string.share_app, appName(app)));
+      tasks.add(() -> shareText(appName(app), PLAY + app));
+    }
+    add(titles, tasks, R.string.share_reader,
+        () -> shareText(service.getString(R.string.app_name), READER));
     if (Gesture.CURTAIN.isSupported()) {
       add(titles, tasks, R.string.curtain, () -> main.postDelayed(service::turnCurtain, CLOSE_MS));
     }
@@ -143,6 +155,49 @@ final class Menu {
         builder(R.string.menu)
             .setItems(
                 titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private static final String PLAY = "https://play.google.com/store/apps/details?id=";
+  private static final String READER =
+      "https://github.com/Ibrahim053/talk-access-releases/releases/latest";
+
+  private String appName(String app) {
+    try {
+      android.content.pm.PackageManager apps = service.getPackageManager();
+      return String.valueOf(apps.getApplicationLabel(apps.getApplicationInfo(app, 0)));
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      return app;
+    }
+  }
+
+  private void shareText(String title, String address) {
+    if (isLocked()) {
+      return;
+    }
+    open(
+        Intent.createChooser(
+            new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, title)
+                .putExtra(Intent.EXTRA_TEXT, title + "\n" + address),
+            service.getString(R.string.share_app, title)));
+  }
+
+  private void chooseRotorStart(String app) {
+    Settings settings = Settings.get(service);
+    String[] choices = new String[MainActivity.STARTS.length];
+    for (int i = 0; i < choices.length; i++) {
+      choices[i] = service.getString(MainActivity.STARTS[i]);
+    }
+    show(
+        builder(R.string.rotor_here)
+            .setItems(
+                choices,
+                (window, which) -> {
+                  settings.setRotorStart(app, which);
+                  tell(choices[which]);
+                })
             .setNegativeButton(R.string.close, null));
   }
 
@@ -399,6 +454,73 @@ final class Menu {
                             service.perform(which == 0 ? Gesture.OCR_ITEM : Gesture.OCR_SCREEN),
                         2 * CLOSE_MS))
             .setNegativeButton(R.string.close, null));
+  }
+
+  private void showDescribe() {
+    if (isLocked()) {
+      return;
+    }
+    int[] texts = {
+      R.string.describe_item, R.string.describe_screen, R.string.describe_eyes_item,
+      R.string.describe_eyes_screen, R.string.describe_send
+    };
+    String[] choices = new String[texts.length];
+    for (int i = 0; i < texts.length; i++) {
+      choices[i] = service.getString(texts[i]);
+    }
+    show(
+        builder(R.string.describe)
+            .setItems(
+                choices,
+                (window, which) -> main.postDelayed(() -> describe(which), 2 * CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private void describe(int which) {
+    if (which == 1) {
+      describe(null);
+      return;
+    }
+    if (which == 3) {
+      describer().send(null, Describer.BE_MY_EYES);
+      return;
+    }
+    engine.onGesture(
+        () -> {
+          Rect place = engine.itemPlace();
+          main.post(
+              () -> {
+                if (place == null) {
+                  tell(service.getString(R.string.no_text));
+                } else if (which == 0) {
+                  describe(place);
+                } else {
+                  describer().send(place, which == 4 ? "" : Describer.BE_MY_EYES);
+                }
+              });
+        });
+  }
+
+  private Describer describer;
+
+  private Describer describer() {
+    if (describer == null) {
+      describer = new Describer(service, service.curtain(), this::tell);
+    }
+    return describer;
+  }
+
+  /** Says what the picture of the area shows, or of the whole screen when it is null. */
+  void describe(Rect area) {
+    if (isLocked()) {
+      return;
+    }
+    if (Describer.key(service).isEmpty()) {
+      tell(service.getString(R.string.describe_no_key));
+      open(new Intent(service, MainActivity.class).putExtra(MainActivity.SECTION, 6));
+      return;
+    }
+    describer().ask(area);
   }
 
   /** Reads the area, or the whole screen when it is null. */
