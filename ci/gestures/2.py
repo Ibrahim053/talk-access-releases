@@ -740,7 +740,9 @@
             go_to("Add a word")
             print("مرة ثانية:", hear(tap(1, 2), 4))
         for box, text in (("Word", "settings"), ("How to say it", "zebra")):
-            adb("shell", "input", "text", text)
+            # A slow phone mixes up letters that come all at once.
+            for letter in text:
+                adb("shell", "input", "text", letter)
             time.sleep(2)
             if box == "Word":
                 print("المربع الثاني:", go_to("How to say it"), hear(tap(1, 2), 3))
