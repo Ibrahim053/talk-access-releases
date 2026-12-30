@@ -459,6 +459,82 @@
   <string name="wrap">Another swipe at the end goes to the start again</string>
   <string name="rotor_reset">Back to the usual rotor</string>
   <string name="links_choose">Choose a link</string>
+  <string name="undo_none">There is no change to take back</string>
+  <string name="redo_none">There is no change to do again</string>
+  <string name="undone">Taken back</string>
+  <string name="redone">Done again</string>
+  <string name="undo_ask">Undo typing</string>
+  <string name="act_undo">Undo</string>
+  <string name="act_redo">Redo</string>
+  <string name="act_copy_all">Copy all of it</string>
+  <string name="act_cut_all">Cut all of it</string>
+  <string name="act_select_word">Select the word</string>
+  <string name="act_delete">Delete what is selected, or all</string>
+  <string name="act_dictate">Dictate</string>
+  <string name="act_enter">Enter</string>
+  <string name="act_describe">Describe the picture</string>
+  <string name="act_ask">Ask about the picture</string>
+  <string name="act_read_picture">Read the text in the picture</string>
+  <string name="deleted_selected">What was selected is deleted</string>
+  <string name="deleted_all">All of the text is deleted</string>
+  <string name="text_start">Start of the text</string>
+  <string name="text_end">End of the text</string>
+  <string name="selected_now">Selected: %1$s</string>
+  <string name="cursor_now">The cursor is after letter %1$d of %2$d</string>
+  <string name="replaced">Replaced: %1$s</string>
+  <string name="rotor_paragraphs">Paragraphs</string>
+  <string name="pieces">Granular browsing</string>
+  <string name="pieces_on">Granular browsing. %1$s, %2$d</string>
+  <string name="pieces_off">Granular browsing is off</string>
+  <string name="pieces_begun">The beginning is set. Go to the last part and tap twice</string>
+  <string name="part_edit">Change this part</string>
+  <string name="part_before">Add a text before it</string>
+  <string name="part_after">Add a text after it</string>
+  <string name="part_delete">Delete this part</string>
+  <string name="part_changed">Changed</string>
+  <string name="part_added">Added</string>
+  <string name="part_begin">Begin to choose here</string>
+  <string name="part_copy_marked">Copy from the beginning to here</string>
+  <string name="part_delete_marked">Delete from the beginning to here</string>
+  <string name="part_spell">Spell this part</string>
+  <string name="writing">Handwriting</string>
+  <string name="ink_on">Handwriting. %1$s. Draw a letter with one finger</string>
+  <string name="ink_off">Handwriting is off</string>
+  <string name="ink_small">Small letters</string>
+  <string name="ink_large">Capital letters</string>
+  <string name="ink_digits">Digits</string>
+  <string name="ink_marks">Marks</string>
+  <string name="ink_arabic">Arabic letters</string>
+  <string name="ink_no_app">No app begins with %1$s</string>
+  <string name="ink_apps">%1$d apps: %2$s. Swipe right with two fingers to open it</string>
+  <string name="camera">What is around you, by camera</string>
+  <string name="camera_describe">Describe what is in front of me</string>
+  <string name="camera_read">Read the text</string>
+  <string name="camera_ask">Ask a question</string>
+  <string name="camera_again_on">Describe on and on</string>
+  <string name="camera_again_off">Stop describing</string>
+  <string name="camera_light_on">Turn the light on</string>
+  <string name="camera_light_off">Turn the light off</string>
+  <string name="camera_denied">This needs the permission for the camera</string>
+  <string name="camera_failed">The camera is not available now</string>
+  <string name="gemini_add">Add the key for Gemini</string>
+  <string name="ask_hint">Your question</string>
+  <string name="light_on">The light of the camera is on</string>
+  <string name="light_off">The light of the camera is off</string>
+  <string name="quick_on">Quick keys: on</string>
+  <string name="quick_off">Quick keys: off</string>
+  <string name="update_notice">There is a new version, %1$d. Open this to install it</string>
+  <string name="select_delay">Time before a touch chooses an item: %1$s</string>
+  <string name="delay_none">none</string>
+  <string name="delay_short">short</string>
+  <string name="delay_medium">medium</string>
+  <string name="delay_long">long</string>
+  <string name="shake_undo">Shake the phone while typing to undo</string>
+  <string name="gestures_reset">Reset the gestures</string>
+  <string name="settings_reset">Reset the settings</string>
+  <string name="reset_ask">All choices will be as they were at first</string>
+  <string name="reset_yes">Reset</string>
+  <string name="reset_done">It is reset</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>
@@ -492,9 +568,10 @@
     <item>Copied</item>
     <item>A letter is deleted</item>
     <item>It did not work</item>
-    <item>The screen goes off</item>
-    <item>The screen comes on</item>
+    <item>The phone is locked</item>
+    <item>The phone is unlocked</item>
     <item>A key is typed</item>
+    <item>The screen comes on</item>
   </string-array>
   <string-array name="action_names">
     <item>Next item</item>
@@ -553,6 +630,14 @@
     <item>Go into the group</item>
     <item>Go out of the group</item>
     <item>Describe the picture of the item with Gemini</item>
+    <item>Ask Gemini about the picture of the item</item>
+    <item>Describe what is around you, by camera</item>
+    <item>Handwriting</item>
+    <item>Undo the last change of the text</item>
+    <item>Redo the last change of the text</item>
+    <item>The status bar</item>
+    <item>Dictate</item>
+    <item>Granular browsing: split the item into lines, words or letters</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
@@ -643,6 +728,10 @@
     <item>On the keyboard, keep the finger on a key: the other letters of it appear. Slide to one and lift. Typing can work by lifting, by a double tap or directly: choose it in the rotor under Typing mode or in the settings</item>
     <item>Default navigation in the rotor goes from post to post or comment to comment without the small buttons. The buttons are under Actions. In the menu of the reader you choose for each app where the rotor stands</item>
     <item>Three presses of the side button: speech off or on</item>
+    <item>Granular browsing: left, then down. The item is split into lines. Swipe to the side to go from part to part, up or down for letters, words, lines, sentences or paragraphs, and tap twice to copy, change or delete a part. The same gesture ends it</item>
+    <item>Handwriting in the rotor (Android 13 and later): draw a letter with one finger. Two fingers to the right: space, to the left: delete, up or down: another letter that looks like it. Three fingers up or down: the kind of letters. A scrub with two fingers ends it</item>
+    <item>Misspelled words in the rotor: swipe to the side to choose a better word, and tap twice to use it</item>
+    <item>On a keyboard, Ctrl and Alt together work like the VO keys of VoiceOver. With Q, letters alone move: H for headings, L for links, B for buttons</item>
   </string-array>
   <string-array name="symbol_names">
     <item>dot</item>

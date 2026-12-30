@@ -1,0 +1,153 @@
+/*
+ * Talk Access Fast. Copyright (c) 2026 Talk Access. All rights reserved.
+ */
+package com.talkaccess.reader;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Context;
+import android.graphics.Rect;
+import android.media.AudioManager;
+import android.os.Build;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+/** Small questions about the screen that need nothing but the item itself. */
+final class Look {
+
+  private Look() {}
+
+  /** The item that lies on top at this place. */
+  static AccessibilityNodeInfo itemAt(AccessibilityNodeInfo node, int x, int y, int depth) {
+    Rect place = new Rect();
+    node.getBoundsInScreen(place);
+    if (!place.contains(x, y) || !Nodes.isVisible(node) || depth > 60) {
+      return null;
+    }
+    for (int i = node.getChildCount() - 1; i >= 0; i--) {
+      AccessibilityNodeInfo child = node.getChild(i);
+      AccessibilityNodeInfo item = child == null ? null : itemAt(child, x, y, depth + 1);
+      if (item != null) {
+        return item;
+      }
+    }
+    return Nodes.isStop(node) ? node : null;
+  }
+
+  static String join(AccessibilityEvent event) {
+    StringBuilder text = new StringBuilder();
+    for (CharSequence part : event.getText()) {
+      String clean = Nodes.clean(part);
+      if (!clean.isEmpty()) {
+        text.append(text.length() > 0 ? ", " : "").append(clean);
+      }
+    }
+    return text.length() > 0 ? text.toString() : Nodes.clean(event.getContentDescription());
+  }
+
+  static int soundOf(String window) {
+    return window.contains("Dialog") ? Sounds.DIALOG
+        : window.contains("Popup") || window.contains("Menu") ? Sounds.POPUP : Sounds.WINDOW;
+  }
+
+  static boolean isOpening(AccessibilityNodeInfo item) {
+    return !Nodes.isActionable(item) && Order.next(item, true, Nodes::isStop) == null;
+  }
+
+  static boolean isIncomplete(AccessibilityNodeInfo item) {
+    if (item.getChildCount() == 0) {
+      return false;
+    }
+    AccessibilityNodeInfo list = listAround(item);
+    if (list == null || !Nodes.isCut(item, list)) {
+      return false;
+    }
+    for (int i = 0; i < item.getChildCount() && i < 8; i++) {
+      AccessibilityNodeInfo child = item.getChild(i);
+      if (child != null && !Nodes.isVisible(child) && !Nodes.ownText(child).isEmpty()) {
+        return true;
+      }
+    }
+    return Nodes.name(item).isEmpty();
+  }
+
+  /** A list on the screen in which the reader finds nothing at all. */
+  static boolean isEmptyList(AccessibilityNodeInfo list, AccessibilityNodeInfo from) {
+    return Nodes.isVisible(list) && !list.equals(from) && !Order.isInside(from, list)
+        && Order.edge(list, true, Nodes::isStop) == null;
+  }
+
+  static AccessibilityNodeInfo listAround(AccessibilityNodeInfo item) {
+    AccessibilityNodeInfo list = item.getParent();
+    while (list != null && !list.isScrollable()) {
+      list = list.getParent();
+    }
+    return list;
+  }
+
+  /** The first row and its place. */
+  static String sight(AccessibilityNodeInfo list, boolean forward) {
+    AccessibilityNodeInfo row = Order.edge(list, forward, Nodes::isStop);
+    if (row == null) {
+      return "";
+    }
+    Rect place = new Rect();
+    row.getBoundsInScreen(place);
+    return Nodes.name(row) + place.toShortString();
+  }
+
+  static void changeVolume(Context service, Speaker speaker, boolean more) {
+    AudioManager audio = (AudioManager) service.getSystemService(Context.AUDIO_SERVICE);
+    int stream =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? AudioManager.STREAM_ACCESSIBILITY : AudioManager.STREAM_MUSIC;
+    audio.adjustStreamVolume(
+        stream, more ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+    int percent = 100 * audio.getStreamVolume(stream) / Math.max(1, audio.getStreamMaxVolume(stream));
+    speaker.say(service.getString(R.string.percent, percent), true);
+  }
+
+  /** The first thing in the small bar with the time and the battery, or null. */
+  static AccessibilityNodeInfo statusBar(AccessibilityService service) {
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      AccessibilityNodeInfo root =
+          window.getType() == AccessibilityWindowInfo.TYPE_SYSTEM ? window.getRoot() : null;
+      if (root != null && Apps.isStatusBar(root)) {
+        AccessibilityNodeInfo item = Order.edge(root, true, Nodes::isStop);
+        if (item != null) {
+          return item;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** A key with this name on any window, such as the numbers of the lock screen, or null. */
+  static AccessibilityNodeInfo key(AccessibilityService service, String name) {
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      AccessibilityNodeInfo root = window.getRoot();
+      AccessibilityNodeInfo key =
+          root == null ? null : Order.edge(root, true, node -> isKey(node, name));
+      if (key != null) {
+        return key;
+      }
+    }
+    return null;
+  }
+
+  private static boolean isKey(AccessibilityNodeInfo node, String wanted) {
+    if (!node.isClickable() || !Nodes.isVisible(node)) {
+      return false;
+    }
+    if (wanted == null) {
+      String id = String.valueOf(node.getViewIdResourceName()).toLowerCase(java.util.Locale.ROOT);
+      String said = Nodes.name(node);
+      return id.contains("delete") || id.contains("backspace") || said.equalsIgnoreCase("delete")
+          || said.equalsIgnoreCase("backspace") || said.startsWith("\u062d\u0630\u0641");
+    }
+    String name = Nodes.name(node);
+    return name.startsWith(wanted)
+        && (name.length() == wanted.length()
+            || !Character.isLetterOrDigit(name.charAt(wanted.length())));
+  }
+}
