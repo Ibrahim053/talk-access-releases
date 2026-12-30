@@ -30,7 +30,13 @@ final class Loose {
   /** Whether the item is only a button of something else in a list. */
   boolean isSide(AccessibilityNodeInfo node) {
     AccessibilityNodeInfo row = row(node);
-    if (row == null || row.equals(node) || !isSmall(node, row)) {
+    if (row == null) {
+      return false;
+    }
+    if (row.equals(node)) {
+      return isInFlatList(node);
+    }
+    if (!isSmall(node, row)) {
       return false;
     }
     Boolean known = rows.get(row);
@@ -136,6 +142,49 @@ final class Loose {
       }
     }
     return count;
+  }
+
+  /**
+   * Android leaves out boxes that only arrange things, so everything can lie side by side in the
+   * list. Then two small buttons on one line belong to the text before them.
+   */
+  private static boolean isInFlatList(AccessibilityNodeInfo node) {
+    AccessibilityNodeInfo list = node.getParent();
+    if (list == null || !isSmall(node, list)) {
+      return false;
+    }
+    boolean main = false;
+    AccessibilityNodeInfo before = null;
+    for (int i = 0; i < list.getChildCount(); i++) {
+      AccessibilityNodeInfo child = list.getChild(i);
+      if (child == null || !Nodes.isStop(child)) {
+        continue;
+      }
+      if (child.equals(node)) {
+        if (!main || isBeside(before, node, list)) {
+          return main;
+        }
+        before = child;
+      } else if (node.equals(before)) {
+        return isBeside(child, node, list);
+      } else {
+        main |= !isSmall(child, list);
+        before = child;
+      }
+    }
+    return false;
+  }
+
+  private static boolean isBeside(
+      AccessibilityNodeInfo other, AccessibilityNodeInfo node, AccessibilityNodeInfo list) {
+    if (other == null || !isSmall(other, list)) {
+      return false;
+    }
+    Rect one = new Rect();
+    Rect two = new Rect();
+    other.getBoundsInScreen(one);
+    node.getBoundsInScreen(two);
+    return one.centerY() > two.top && one.centerY() < two.bottom;
   }
 
   /** Some apps put the buttons of a post into a row of their own under it. */

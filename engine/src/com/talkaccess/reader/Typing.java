@@ -282,6 +282,9 @@ final class Typing {
     for (Key known : keys) {
       before.add(known.name);
     }
+    if (Log.isLoggable("TalkAccessHold2", Log.VERBOSE)) {
+      return false;
+    }
     if (!key.node.refresh()
         || !key.node.getActionList()
             .contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
@@ -308,9 +311,23 @@ final class Typing {
     }
     if (more.length() > 0) {
       speaker.say(service.getString(R.string.more_letters, more), true);
-    } else {
+    } else if (Log.isLoggable("TalkAccessHold1", Log.VERBOSE)) {
       others = true;
       look.run();
+    }
+    if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      for (AccessibilityWindowInfo one : service.getWindows()) {
+        Rect place = new Rect();
+        one.getBoundsInScreen(place);
+        AccessibilityNodeInfo root = one.getRoot();
+        Log.v("TalkAccessWindows", one.getType() + " " + place + " " + one.getTitle() + " "
+            + (root == null ? "-" : root.getPackageName() + " " + root.getChildCount()));
+      }
+      StringBuilder all = new StringBuilder();
+      for (Key key : keys) {
+        all.append(key.name).append(' ').append(key.place.toShortString()).append("; ");
+      }
+      Log.v("TalkAccessWindows", all.toString());
     }
   }
 

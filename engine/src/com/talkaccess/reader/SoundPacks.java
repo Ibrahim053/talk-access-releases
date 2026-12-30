@@ -165,7 +165,7 @@ final class SoundPacks {
         }
       }
     } catch (ZipException e) {
-      done = false;
+      // Android stops at a file with a dangerous name. What came before it is fine.
     } finally {
       if (!done) {
         delete(context, pack);
