@@ -51,6 +51,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
       new HashSet<>(Arrays.asList("rate", "marks", "say_hints", "say_kinds", "echo", "say_rows"));
   static final String THIRD_TAP = "third_tap";
   static final String SIDE_KEY = "side_key";
+  static final String WRAP = "wrap";
   static final String SOUND_PACK = "sound_pack";
   static final String SOUND_PACK_CHANGE = "sound_pack_change";
 
@@ -122,6 +123,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean thirdTap;
   volatile boolean grouped;
   volatile boolean sideKey;
+
+  /** Whether swiping on at the end goes to the other end. */
+  volatile boolean wrap;
 
   /** The name of the sound pack, or empty for the sounds of the reader. */
   volatile String soundPack = "";
@@ -201,6 +205,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     thirdTap = isOn(THIRD_TAP);
     grouped = isOn(GROUPED);
     sideKey = isOn(SIDE_KEY);
+    wrap = isOn(WRAP);
     soundPack = text(SOUND_PACK);
     soundPackChange = number(SOUND_PACK_CHANGE, 0);
     Map<String, Integer> found = new HashMap<>();
@@ -352,7 +357,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     boolean usual =
         !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE)
             && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT) && !key.equals(GROUPED)
-            && !key.equals(CAPTIONS) && !key.equals(BIG_FRAME);
+            && !key.equals(CAPTIONS) && !key.equals(WRAP) && !key.equals(BIG_FRAME);
     try {
       return stored.getBoolean(read(key), usual);
     } catch (ClassCastException e) {

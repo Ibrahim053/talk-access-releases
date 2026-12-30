@@ -378,6 +378,7 @@ public final class ReaderService extends AccessibilityService {
       return false;
     }
     boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+    engine.onKey();
     int code = event.getKeyCode();
     if (down && (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT)) {
       hush();
@@ -1322,6 +1323,11 @@ public final class ReaderService extends AccessibilityService {
         },
         STUCK_MS);
     return true;
+  }
+
+  /** A double tap on a text with several links. */
+  void chooseLink(java.util.List<Links.Link> links) {
+    main.post(() -> menu.chooseLink(links));
   }
 
   Curtain curtain() {

@@ -48,6 +48,26 @@ final class Links {
 
   private Links() {}
 
+  private static final Pattern ADDRESS =
+      Pattern.compile("(?:https?://|www\\.)\\S+|[\\w.-]+\\.[a-z]{2,}(?:/\\S*)?", Pattern.CASE_INSENSITIVE);
+
+  /** Also the links in the texts that are spoken with the item, like in a message. */
+  static List<Link> all(AccessibilityNodeInfo item) {
+    List<Link> links = of(item);
+    addParts(item, links, 0);
+    return links;
+  }
+
+  private static void addParts(AccessibilityNodeInfo node, List<Link> links, int depth) {
+    for (int i = 0; i < node.getChildCount() && depth < 12 && links.size() < 20; i++) {
+      AccessibilityNodeInfo child = node.getChild(i);
+      if (child != null && Nodes.isVisible(child) && !Nodes.isStop(child)) {
+        links.addAll(of(child));
+        addParts(child, links, depth + 1);
+      }
+    }
+  }
+
   static List<Link> of(AccessibilityNodeInfo item) {
     List<Link> links = new ArrayList<>();
     CharSequence text = item.getText();
@@ -81,8 +101,20 @@ final class Links {
       Rect place = lastLetters(item);
       return place != null && finger.touch(place, false);
     }
-    if (links.size() == 1 && !item.isClickable()) {
+    // A text with links often says that it can be pressed, but only its links do something.
+    if (links.isEmpty() && !Nodes.isWeb(item)) {
+      links = all(item);
+      if (item.isClickable() && !(links.size() == 1
+          && ADDRESS.matcher(links.get(0).text).matches() && item.isLongClickable())) {
+        return false;
+      }
+    }
+    if (links.size() == 1) {
       links.get(0).open();
+      return true;
+    }
+    if (links.size() > 1 && service instanceof ReaderService) {
+      ((ReaderService) service).chooseLink(links);
       return true;
     }
     return false;
