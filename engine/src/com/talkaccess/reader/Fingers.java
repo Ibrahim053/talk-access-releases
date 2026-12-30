@@ -246,6 +246,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         down(event, index, time);
         break;
       case MotionEvent.ACTION_MOVE:
+        if (touches.isOver() && event.getPointerCount() == 1 && feelOther(event)) {
+          // A key was held with a double tap, and the finger looks for one of its letters.
+          break;
+        }
         for (int i = 0; i < event.getPointerCount(); i++) {
           touches.move(event.getPointerId(i), event.getX(i) / perCm, event.getY(i) / perCm);
         }

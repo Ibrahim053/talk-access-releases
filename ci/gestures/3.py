@@ -217,6 +217,37 @@
             expect("مفاتيح فويس أوفر", yes(all(keys[:3]), keys), "نعم")
             expect("التنقل السريع", yes("Quick keys: on" in keys[3] and keys[4] and "Quick keys: off" in keys[5], keys), "نعم")
 
+        # The notes about version 184. On a message with its own actions the rotor stays as it was.
+        tool("story")
+        go_to("Hello my friend", 6)
+        silent = [hear(tap(3, 2), 2.5), hear(swipe(1, R), 2), hear(tap(3, 2), 2.5), hear(swipe(1, L), 2)]
+        print("دليل ثلاث أصابع نقرتين:", silent)
+        expect("إيقاف النطق", yes("Speech off" in silent[0] and "Speech on" in silent[2] and silent[3], silent), "نعم")
+        # An icon of the home screen can share its app.
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(4)
+        found = go_to("Settings", 25) or go_to("Chrome", 25)
+        if found:
+            turn_to("Actions")
+            offers = [hear(swipe(1, D), 1.5) for _ in range(5)]
+            print("دليل مشاركة تطبيق:", found, offers)
+            expect("مشاركة التطبيق من أيقونته", " | ".join(offers), "Share the link of the app")
+        # Both volume keys bring a resting reader back.
+        for board in boards[:1] if version >= 31 else []:
+            for _ in range(3):
+                adb("shell", "input", "keyevent", "26")
+                time.sleep(0.5)
+            time.sleep(8)
+            names.update({"louder": 115, "quieter": 114})
+            wake = adb("shell", "input", "keyevent", "224")
+            adb("shell", "wm", "dismiss-keyguard")
+            time.sleep(3)
+            quiet = hear(swipe(1, R), 2)
+            back = key("louder", "quieter")
+            time.sleep(3)
+            print("دليل زري الصوت:", quiet, "|", back)
+            expect("زرا الصوت يرجعانه", yes(not quiet and "Talk Access is on" in back, (quiet, back)), "نعم")
+
         # How much of the processor the reader takes while nobody does anything.
         def busy(seconds):
             def ticks():

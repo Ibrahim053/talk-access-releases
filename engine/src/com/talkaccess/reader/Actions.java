@@ -4,6 +4,8 @@
 package com.talkaccess.reader;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
@@ -160,6 +162,22 @@ final class Actions {
       if (isOwn(action)) {
         result.add(new Action(Nodes.clean(action.getLabel()), action.getId()));
       }
+    }
+    String app = item.isEditable() ? null : ((ReaderService) context).appOf(item);
+    if (app != null) {
+      ReaderService service = (ReaderService) context;
+      add(result, context.getString(R.string.share_link), () -> {
+        service.shareApp(app, false);
+        return "";
+      });
+      add(result, context.getString(R.string.share_file), () -> {
+        service.shareApp(app, true);
+        return "";
+      });
+      add(result, context.getString(R.string.app_details), () ->
+          service.open(new Intent(
+              android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+              Uri.fromParts("package", app, null))) ? "" : null);
     }
     if (item.isEditable()) {
       addEditing(context, result, item, typing);
