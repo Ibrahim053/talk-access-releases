@@ -223,4 +223,10 @@ final class Look {
         .toLowerCase(java.util.Locale.ROOT);
     return text.contains("search") || text.contains("\u0628\u062d\u062b");
   }
+
+  /** A window that is only a view, not a screen or a dialog of an app. */
+  static boolean isSmall(AccessibilityEvent event) {
+    String type = String.valueOf(event.getClassName());
+    return type.startsWith("android.widget.") || type.startsWith("android.view.");
+  }
 }

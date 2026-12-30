@@ -20,7 +20,7 @@ runs:
       run: |
         set +e
         mkdir -p logs
-        timeout -k 20 4800 bash ci/test.sh app.apk "$PHONE" 2>&1 | tee "logs/$PHONE.txt"
+        timeout -k 20 7800 bash ci/test.sh app.apk "$PHONE" 2>&1 | tee "logs/$PHONE.txt"
         RESULT="${PIPESTATUS[0]}"
         [ "$RESULT" -lt 124 ] || echo "error: أندرويد $PHONE: الفحص طول وتوقف" >> "logs/$PHONE.txt"
         exit "$RESULT"

@@ -181,7 +181,8 @@ final class Pieces {
     Bundle which = new Bundle();
     which.putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 0);
     which.putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, asked);
-    if (!node.refreshWithExtraData(key, which)) {
+    // A busy app may miss the first question.
+    if (!node.refreshWithExtraData(key, which) && !node.refreshWithExtraData(key, which)) {
       return null;
     }
     Parcelable[] places = node.getExtras().getParcelableArray(key);

@@ -119,7 +119,7 @@
         turn_to("Lines")
         rows = [hear(swipe(1, U), 1.5) for _ in range(2)] + [hear(swipe(1, D), 1.5) for _ in range(2)]
         turn_to("Text selection")
-        units = [hear(swipe(1, D), 1.3) for _ in range(4)]
+        units = [hear(swipe(1, D), 1.3) for _ in range(5)]
         print("دليل الأسطر:", rows, "|", units)
         expect("أسطر المربع", " | ".join(rows), "line")
         expect("وحدات التحديد", " | ".join(units), "Sentences")
@@ -217,7 +217,8 @@
             print("دليل المفاتيح:", boards, keys)
             expect("مفاتيح فويس أوفر", yes(all(keys[:3]), keys), "نعم")
             expect("التنقل السريع", yes("Quick keys: on" in keys[3] and keys[4] and "Quick keys: off" in keys[5], keys), "نعم")
-            pairs = [key("left", "right"), key("right"), key("up", "right"), key("up", "left"), key("left", "right")]
+            key("ctrl", "alt", "left")
+            pairs = [key("left", "right"), key("up", "left"), key("up", "right"), key("up", "left"), key("left", "right")]
             print("دليل السهمين معا:", pairs)
             expect("السهمين معا", yes("Quick keys: on" in pairs[0] and all(pairs[1:4]) and "Quick keys: off" in pairs[4], pairs), "نعم")
             bar = [key("ctrl", "alt", "m"), key("alt", "up")]
@@ -246,6 +247,13 @@
         silent = [hear(tap(3, 2), 2.5), hear(swipe(1, R), 2), hear(tap(3, 2), 2.5), hear(swipe(1, L), 2)]
         print("دليل ثلاث أصابع نقرتين:", silent)
         expect("إيقاف النطق", yes("Speech off" in silent[0] and "Speech on" in silent[2] and silent[3], silent), "نعم")
+        # A real hand taps slowly. Four taps must not become two times two.
+        slow = []
+        for _ in range(4):
+            slow += [(frame(fingers(3), "down"), 0.09), (frame(fingers(3), "up"), 0.3)]
+        copied = [hear(slow, 3), hear(tap(3, 4), 3)]
+        print("دليل أربع نقرات:", copied)
+        expect("أربع نقرات بثلاث أصابع", yes(all("Copied" in c for c in copied), copied), "نعم")
         # An icon of the home screen can share its app.
         adb("shell", "input", "keyevent", "3")
         time.sleep(4)
@@ -257,10 +265,12 @@
             expect("مشاركة التطبيق من أيقونته", " | ".join(offers), "Share the link of the app")
         # Both volume keys bring a resting reader back.
         for board in boards[:1] if version >= 31 else []:
+            adb("logcat", "-c")
             for _ in range(3):
                 adb("shell", "input", "keyevent", "26")
-                time.sleep(0.5)
+                time.sleep(0.4)
             time.sleep(8)
+            print("دليل الضغطات:", re.findall(r"([\d.]+) .*(side button.*)", adb("logcat", "-d", "-s", "TalkAccess")))
             names.update({"louder": 115, "quieter": 114})
             wake = adb("shell", "input", "keyevent", "224")
             adb("shell", "wm", "dismiss-keyguard")
