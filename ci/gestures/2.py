@@ -164,6 +164,9 @@
         expect("المجموعات", " | ".join([off, on] + steps), "Group navigation is off", "Group navigation: on", "group,", "Inside the group", "Outside the group")
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
         time.sleep(4)
+        # The title is a group and the list is one, so the way leads into the list.
+        hear(swipe(1, R), 2)
+        hear(swipe(2, R), 2)
         go_to("Group navigation", 30)
         expect("إيقاف المجموعات", hear(tap(1, 2), 3), "Group navigation: off")
 
@@ -408,8 +411,9 @@
 
         if len(keys) >= 20:
             def text_in_box():
-                adb("shell", "input", "keyevent", "4")
-                time.sleep(2)
+                if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+                    adb("shell", "input", "keyevent", "4")
+                    time.sleep(2)
                 return hear(swipe(1, L), 1.5) + " | " + hear(swipe(1, R), 1.5) + " | " + hear(swipe(1, L), 1.5)
 
             adb("logcat", "-c")
@@ -423,10 +427,26 @@
             other = next((k for k in more if k.lower() not in keys), None)
             if other:
                 keys[other] = more[other]
-                said = hear(on_key(other, 0.5), 3)
+                said = hear(on_key(other, 0.4), 3)
                 box = text_in_box()
                 print("الحرف البديل:", other, said, box)
                 expect("كتابة حرف بديل", box, other + ", ", other + " ")
+            # With words only, the finger hears its keys, and no letters come on their own.
+            adb("shell", "am", "force-stop", "com.google.android.settings.intelligence")
+            section(4)
+            chosen = go_to("Typing: ", 8), hear(tap(1, 2), 3)
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APP_SEARCH_SETTINGS")
+            time.sleep(6)
+            if "mInputShown=true" not in adb("shell", "dumpsys", "input_method"):
+                go_to("edit box", 6)
+                hear(tap(1, 2), 5)
+            said = hear(sum((on_key(k, 0.06) for k in "hello"), []), 3).lower().split(" | ")
+            print("صدى الكلمات:", chosen, said)
+            expect("صدى الكلمات", "نعم" if [t for t in said if t in ("h", "e", "l", "o") or len(t) < 7 and set(t) <= set("helo")] == list("hello") else str(said), "نعم")
+            section(4)
+            go_to("Typing: ", 8)
+            for _ in range(3):
+                hear(tap(1, 2), 2)
             for mode, steps in (("a double tap types", on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2)), ("direct", on_key("b", 0.08) + on_key("c", 0.05))):
                 section(4)
                 go_to("Typing on the keyboard", 6)
