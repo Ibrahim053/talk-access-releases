@@ -407,7 +407,7 @@
 
         # Three presses of the side button.
         adb("shell", "settings", "put", "global", "stay_on_while_plugged_in", "0")
-        for state in ("Speech off", "Speech on"):
+        for state in ("Talk Access rests", "Talk Access is on"):
             adb("logcat", "-c")
             for _ in range(3):
                 adb("shell", "input", "keyevent", "26")
