@@ -26,6 +26,9 @@ final class Actions {
     private final int end;
     private final boolean copy;
 
+    /** Opens a link or presses a button that belongs to the item, or null. */
+    private java.util.function.BooleanSupplier task;
+
     private Action(String title, int id, int start, int end, boolean copy) {
       this.title = title;
       this.id = id;
@@ -40,6 +43,9 @@ final class Actions {
 
     /** Returns the text to speak after it, an empty text for nothing, or null when it failed. */
     String run(Context context, AccessibilityNodeInfo item) {
+      if (task != null) {
+        return task.getAsBoolean() ? "" : null;
+      }
       if (copy) {
         boolean copied = Clips.get(context).copy(Nodes.name(item));
         return context.getString(copied ? R.string.copied : R.string.no_text);
@@ -119,6 +125,22 @@ final class Actions {
     }
     if (item.isEditable()) {
       addEditing(context, result, item);
+    } else {
+      for (Links.Link link : Links.of(item)) {
+        add(result, link.text, () -> {
+          link.open();
+          return true;
+        });
+      }
+      for (AccessibilityNodeInfo button : new Loose().of(item)) {
+        String name = Nodes.name(button);
+        String state = Nodes.state(context, button);
+        name = name.isEmpty() ? Names.find(button) : name;
+        if (!name.isEmpty()) {
+          add(result, state.isEmpty() ? name : name + ", " + state,
+              () -> button.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        }
+      }
     }
     add(context, result, given, AccessibilityAction.ACTION_EXPAND, R.string.act_expand);
     add(context, result, given, AccessibilityAction.ACTION_COLLAPSE, R.string.act_collapse);
@@ -128,6 +150,13 @@ final class Actions {
       result.add(new Action(context.getString(R.string.act_copy_text), 0, -1, -1, true));
     }
     return result;
+  }
+
+  private static void add(
+      List<Action> result, String title, java.util.function.BooleanSupplier task) {
+    Action action = new Action(title, 0);
+    action.task = task;
+    result.add(action);
   }
 
   private static void add(

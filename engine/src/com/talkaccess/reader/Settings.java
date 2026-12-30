@@ -6,7 +6,9 @@ package com.talkaccess.reader;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /** The choices of the user, kept in memory so that reading one costs nothing. */
@@ -31,6 +33,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String KEYS = "key_mode";
   static final int KEYS_LIFT = 0;
   static final int KEYS_DOUBLE = 1;
+
+  /** The keyboard gets the fingers as they are. */
+  static final int KEYS_DIRECT = 2;
   static final String SKIP_NAMELESS = "skip_nameless";
   static final String GROUPED = "grouped";
   static final String CAPTIONS = "captions";
@@ -45,6 +50,16 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   private static final Set<String> PER_APP =
       new HashSet<>(Arrays.asList("rate", "marks", "say_hints", "say_kinds", "echo", "say_rows"));
   static final String THIRD_TAP = "third_tap";
+  static final String SIDE_KEY = "side_key";
+  static final String SOUND_PACK = "sound_pack";
+  static final String SOUND_PACK_CHANGE = "sound_pack_change";
+
+  /** Where the rotor stands when the user comes into an app: "app=number" on each line. */
+  private static final String STARTS = "rotor_starts";
+
+  static final int START_USUAL = 0;
+  static final int START_ACTIONS = 1;
+  static final int START_MAIN = 2;
   static final String UPRIGHT = "keep_upright";
   static final String SOUND_LEVEL = "sound_level";
   static final String VIBRATE = "vibrate";
@@ -106,6 +121,14 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean upright;
   volatile boolean thirdTap;
   volatile boolean grouped;
+  volatile boolean sideKey;
+
+  /** The name of the sound pack, or empty for the sounds of the reader. */
+  volatile String soundPack = "";
+
+  /** Goes up when a sound in a pack is changed. */
+  volatile int soundPackChange;
+  private volatile Map<String, Integer> starts = new HashMap<>();
   volatile boolean captions;
   volatile boolean bigFrame;
   volatile int tapPause;
@@ -173,10 +196,21 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     rotor = text(ROTOR);
     layout = choice(LAYOUT, 2);
     vibrate = isOn(VIBRATE);
-    keys = choice(KEYS, 2);
+    keys = choice(KEYS, 3);
     upright = isOn(UPRIGHT);
     thirdTap = isOn(THIRD_TAP);
     grouped = isOn(GROUPED);
+    sideKey = isOn(SIDE_KEY);
+    soundPack = text(SOUND_PACK);
+    soundPackChange = number(SOUND_PACK_CHANGE, 0);
+    Map<String, Integer> found = new HashMap<>();
+    for (String line : text(STARTS).split("\n")) {
+      int mark = line.lastIndexOf('=');
+      if (mark > 0) {
+        found.put(line.substring(0, mark), line.endsWith("2") ? START_MAIN : START_ACTIONS);
+      }
+    }
+    starts = found;
     captions = isOn(CAPTIONS);
     bigFrame = isOn(BIG_FRAME);
     tapPause = choice(TAP_PAUSE, 3);
@@ -204,6 +238,24 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
         reload();
       }
     }
+  }
+
+  int rotorStart(String app) {
+    Integer start = starts.get(app);
+    return start == null ? START_USUAL : start;
+  }
+
+  void setRotorStart(String app, int start) {
+    Map<String, Integer> all = new HashMap<>(starts);
+    all.put(app, start);
+    StringBuilder lines = new StringBuilder();
+    for (Map.Entry<String, Integer> one : all.entrySet()) {
+      if (one.getValue() != START_USUAL) {
+        lines.append(one.getKey()).append('=').append(one.getValue()).append('\n');
+      }
+    }
+    starts = all;
+    stored.edit().putString(STARTS, lines.toString()).apply();
   }
 
   boolean hasOwn(String app) {

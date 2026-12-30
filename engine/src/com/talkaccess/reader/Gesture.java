@@ -63,6 +63,7 @@ enum Gesture {
   APP_AFTER,
   GROUP_IN,
   GROUP_OUT,
+  DESCRIBE,
   NOTHING;
 
   private static final boolean NEW = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;

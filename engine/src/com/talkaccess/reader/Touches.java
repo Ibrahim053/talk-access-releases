@@ -84,8 +84,12 @@ final class Touches {
   private static final float EDGE = 0.32f;
   private static final float EDGE_SHORT = 1.5f;
   private static final float EDGE_LONG = 4.5f;
-  private static final double FIRST_TURN = Math.toRadians(20);
-  private static final double NEXT_TURN = Math.toRadians(30);
+  private static final double FIRST_TURN = Math.toRadians(24);
+  /** A wide turn of the hand is one step more, not three. */
+  private static final double NEXT_TURN = Math.toRadians(50);
+
+  /** Each step is heard before the next one comes, however fast the hand turns. */
+  private static final long TURN_MS = 300;
 
   private enum Mode { NOTHING, WAITING, STROKE, EDGE, TURNING, OVER }
 
@@ -176,6 +180,7 @@ final class Touches {
   private double turned;
   private double lastAngle;
   private boolean turnBegan;
+  private long turnedAt;
   private int buzzed;
 
   private int taps;
@@ -274,7 +279,7 @@ final class Touches {
     if (mode == Mode.EDGE) {
       moveFromEdge(time);
     } else if (mode == Mode.TURNING) {
-      turn();
+      turn(time);
     } else if (mode == Mode.WAITING) {
       if (most == 1) {
         beginStroke(time);
@@ -509,7 +514,7 @@ final class Touches {
     if (around > 1.2 * way && around > apart) {
       if (Math.abs(turned) >= FIRST_TURN) {
         mode = Mode.TURNING;
-        turn();
+        turn(time);
       }
       return;
     }
@@ -531,13 +536,18 @@ final class Touches {
     }
   }
 
-  private void turn() {
-    double needed = turnBegan ? NEXT_TURN : FIRST_TURN;
-    while (Math.abs(turned) >= needed) {
+  private void turn(long time) {
+    if (turnBegan && time - turnedAt < TURN_MS) {
+      // What the hand turns while a step is spoken does not count for the next ones.
+      double most = NEXT_TURN / 2;
+      turned = Math.max(-most, Math.min(most, turned));
+      return;
+    }
+    if (Math.abs(turned) >= (turnBegan ? NEXT_TURN : FIRST_TURN)) {
       boolean right = turned > 0;
-      turned -= right ? needed : -needed;
+      turned = 0;
       turnBegan = true;
-      needed = NEXT_TURN;
+      turnedAt = time;
       gesture(right ? TURN_RIGHT : TURN_LEFT);
     }
   }

@@ -40,6 +40,9 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     /** The finger has left the key where it was last. */
     void onKeyLeft();
 
+    /** The fingers do something else now, so nothing is typed. */
+    void onKeysEnd();
+
     /** Whether the finger is on a keyboard of an app that types when the finger is lifted. */
     boolean isOnAppKeys(int x, int y);
 
@@ -47,7 +50,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     void onFirstFinger();
 
     /** Whether the app in front gets the fingers as they are, like a game. */
-    boolean isDirect();
+    boolean isDirect(int x, int y);
 
     boolean wantsThird();
 
@@ -184,7 +187,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         touches.reset();
         sliding = false;
         onKeys = false;
-        if (passNext || owner.isDirect() && !isAtEdge(event.getY())) {
+        if (passNext || owner.isDirect(Math.round(event.getX()), Math.round(event.getY()))
+            && !isAtEdge(event.getY())) {
           passNext = false;
           controller.requestDelegating();
           break;
@@ -234,6 +238,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       case MotionEvent.ACTION_POINTER_DOWN:
         // Another finger ends the typing.
         sliding = false;
+        owner.onKeysEnd();
         break;
       default:
         break;
@@ -243,6 +248,21 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   private void startOnAppKeys() {
     if (started && touches.isResting()) {
       onExplore();
+    }
+  }
+
+  /** Whether a finger is on the keys and has not been lifted. */
+  boolean isSliding() {
+    return started && sliding;
+  }
+
+  /** The keyboard feels the finger that stays on the key, and shows the other letters itself. */
+  void passKey() {
+    if (started && sliding
+        && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
+      sliding = false;
+      touches.reset();
+      controller.requestDelegating();
     }
   }
 
