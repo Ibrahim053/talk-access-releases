@@ -258,7 +258,8 @@ public final class ReaderService extends AccessibilityService {
     main.postDelayed(lookForUpdate, UPDATE_EVERY_MS);
     Updater updater = Updater.get(this);
     // Asked often, but it goes to the network only some times a day.
-    if (settings.autoUpdate && updater.isDue()) {
+    boolean saves = getSystemService(PowerManager.class).isPowerSaveMode();
+    if (settings.autoUpdate && !saves && updater.isDue()) {
       updater.checkQuietly(
           () -> {
             if (speaker != null) {

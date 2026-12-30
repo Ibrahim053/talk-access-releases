@@ -150,4 +150,14 @@ final class Look {
         && (name.length() == wanted.length()
             || !Character.isLetterOrDigit(name.charAt(wanted.length())));
   }
+
+  /** Where the item is in its list, and in which app. In a text also what is selected. */
+  static void sayWhere(
+      Context service, Speaker speaker, AccessibilityNodeInfo item, String app, Typing typing) {
+    String row = item == null ? "" : Nodes.row(service, item);
+    String text = row.isEmpty() ? app : row + ", " + app;
+    String cursor = item != null && item.isEditable() ? typing.edits.describe(item) : "";
+    text = cursor.isEmpty() ? text : cursor + ", " + text;
+    speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
+  }
 }

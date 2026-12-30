@@ -29,6 +29,7 @@ final class Motion implements SensorEventListener {
   private boolean near;
   private long shakenAt;
 
+  private final android.os.PowerManager power;
   private final Runnable undo;
 
   /** The keyboard is there, so shaking the phone asks about taking back the last change. */
@@ -37,7 +38,7 @@ final class Motion implements SensorEventListener {
   void setWriting(boolean on) {
     if (on != writing) {
       writing = on;
-      if (settings.shakeUndo) {
+      if (settings.shakeUndo && power.isInteractive()) {
         start();
       }
     }
@@ -45,6 +46,7 @@ final class Motion implements SensorEventListener {
 
   Motion(Context context, Runnable stop, Runnable undo) {
     this.undo = undo;
+    power = context.getSystemService(android.os.PowerManager.class);
     sensors = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
     settings = Settings.get(context);
     this.stop = stop;
@@ -55,10 +57,13 @@ final class Motion implements SensorEventListener {
     if (sensors == null) {
       return;
     }
+    // The sensors cost battery, so they run only for what the user has turned on, and only with the
+    // screen on. While the phone saves power, shaking does not undo.
+    boolean undoes = writing && settings.shakeUndo && !power.isPowerSaveMode();
     if (settings.coverStops) {
       listen(Sensor.TYPE_PROXIMITY);
     }
-    if (settings.shakeStops || writing && settings.shakeUndo) {
+    if (settings.shakeStops || undoes) {
       listen(Sensor.TYPE_ACCELEROMETER);
     }
   }

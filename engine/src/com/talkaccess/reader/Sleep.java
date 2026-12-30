@@ -58,6 +58,14 @@ final class Sleep {
     return first;
   }
 
+  /** What needs no answer at all while the screen is off. */
+  static boolean isQuiet(int type) {
+    return type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        || type == AccessibilityEvent.TYPE_VIEW_SCROLLED
+        || type == AccessibilityEvent.TYPE_VIEW_FOCUSED
+        || type == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED;
+  }
+
   static boolean isSystem(AccessibilityEvent event) {
     return SYSTEM.contentEquals(String.valueOf(event.getPackageName()));
   }
