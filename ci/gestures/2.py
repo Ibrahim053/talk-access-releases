@@ -427,9 +427,12 @@
             other = next((k for k in more if k.lower() not in keys), None)
             if other:
                 keys[other] = more[other]
-                said = hear(on_key(other, 0.4), 3)
+                adb("logcat", "-c")
+                said = hear(on_key(other, 0.4), 4)
+                log = re.findall(r"other letter.*", adb("logcat", "-d", "-s", "TalkAccess"))
+                print("الحرف قبل القراءة:", said, log)
                 box = text_in_box()
-                print("الحرف البديل:", other, said, box, re.findall("other letter.*", adb("logcat", "-d", "-s", "TalkAccess")))
+                print("الحرف البديل:", other, said, box)
                 expect("كتابة حرف بديل", box, other + ", ", other + " ")
             # With words only, the finger hears its keys, and no letters come on their own.
             adb("shell", "am", "force-stop", "com.google.android.settings.intelligence")
