@@ -300,8 +300,14 @@ final class Typing {
     }
     boolean done = now != null && now.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
     others = new HashSet<>();
-    speaker.play(done ? Sounds.KEY : Sounds.ERROR);
-    return isOther && done;
+    if (isOther && Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      Log.i("TalkAccess", "other letter " + done + " " + (now == null ? "gone"
+          : now.node.getClassName() + " t=" + now.node.getText() + " d="
+              + now.node.getContentDescription() + " " + now.place.toShortString() + " "
+              + now.node.getActionList()));
+    }
+    speaker.play(done || isOther ? Sounds.KEY : Sounds.ERROR);
+    return isOther;
   }
 
   /** The names of the other letters that the keyboard shows for a held key. */
