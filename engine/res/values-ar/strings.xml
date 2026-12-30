@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">توك اكسس السريع</string>
-  <string name="about">يقرأ لك الشاشة. توك اكسس بمحركه الخاص الخفيف.</string>
-  <string name="status_on">القارئ شغال</string>
-  <string name="status_off">القارئ طافي. اضغط لتشغيله</string>
-  <string name="restricted">إذا رفض أندرويد يشغله: اضغط هنا لفتح معلومات التطبيق، ثم خيارات أكثر، ثم السماح بالإعدادات المقيدة</string>
+  <string name="about">قارئ شاشة خفيف وسريع بمحرك خاص من توك اكسس.</string>
+  <string name="status_on">القارئ يعمل</string>
+  <string name="status_off">القارئ متوقف. اضغط لتشغيله</string>
+  <string name="restricted">إذا منع أندرويد تشغيل القارئ: اضغط هنا لفتح معلومات التطبيق، ثم خيارات إضافية، ثم السماح بالإعدادات المقيدة</string>
   <string name="rate_up">نطق أسرع</string>
   <string name="rate_down">نطق أبطأ</string>
-  <string name="rate_now">السرعة %1$d بالمية</string>
+  <string name="rate_now">السرعة %1$d بالمئة</string>
   <string name="voice">محرك النطق: %1$s</string>
-  <string name="voice_default">محرك الجوال الأساسي</string>
+  <string name="voice_default">محرك النطق الأساسي في الجوال</string>
   <string name="voice_settings">إعدادات النطق في الجوال</string>
   <string name="movement">التنقل: %1$s</string>
-  <string name="move_right">لليمين العنصر التالي</string>
-  <string name="move_left">لليسار العنصر التالي</string>
-  <string name="move_down">لتحت العنصر التالي</string>
+  <string name="move_right">السحب لليمين ينتقل إلى العنصر التالي</string>
+  <string name="move_left">السحب لليسار ينتقل إلى العنصر التالي</string>
+  <string name="move_down">السحب للأسفل ينتقل إلى العنصر التالي</string>
   <string name="speed">قياس السرعة</string>
-  <string name="speed_none">تنقل بالقارئ شوي، ثم افتح هذا مرة ثانية</string>
-  <string name="speed_result">من السحبة لين يجهز النص: %1$d ملي ثانية. ولين يبدأ الصوت: %2$d ملي ثانية. عدد مرات القياس: %3$d.</string>
+  <string name="speed_none">تنقل قليلًا باستخدام القارئ، ثم افتح هذا الخيار مرة أخرى</string>
+  <string name="speed_result">من السحب حتى يجهز النص: %1$d ملي ثانية. وحتى يبدأ الصوت: %2$d ملي ثانية. عدد مرات القياس: %3$d.</string>
   <string name="guide">الإيماءات</string>
   <string name="error_copy">نسخ آخر خطأ</string>
   <string name="copied">تم النسخ</string>
-  <string name="welcome">توك اكسس اشتغل</string>
-  <string name="bye">توك اكسس طفى</string>
+  <string name="welcome">تم تشغيل توك اكسس</string>
+  <string name="bye">تم إيقاف توك اكسس</string>
   <string name="button">زر</string>
   <string name="checkbox">مربع اختيار</string>
   <string name="radio">زر اختيار</string>
-  <string name="switch_">مفتاح</string>
-  <string name="edit">مربع كتابة</string>
+  <string name="switch_">مفتاح تبديل</string>
+  <string name="edit">مربع نص</string>
   <string name="password">كلمة مرور</string>
   <string name="slider">شريط تمرير</string>
   <string name="progress">شريط تقدم</string>
@@ -38,119 +38,119 @@
   <string name="link">رابط</string>
   <string name="checked">محدد</string>
   <string name="unchecked">غير محدد</string>
-  <string name="on">شغال</string>
-  <string name="off">طافي</string>
-  <string name="selected">مختار</string>
-  <string name="disabled">معطل</string>
-  <string name="expanded">مفتوحة</string>
-  <string name="collapsed">مطوية</string>
+  <string name="on">قيد التشغيل</string>
+  <string name="off">متوقف</string>
+  <string name="selected">محدد</string>
+  <string name="disabled">غير متاح</string>
+  <string name="expanded">موسّع</string>
+  <string name="collapsed">مطوي</string>
   <string name="unlabelled">عنصر</string>
-  <string name="percent">%1$d بالمية</string>
-  <string name="empty">فاضي</string>
+  <string name="percent">%1$d بالمئة</string>
+  <string name="empty">فارغ</string>
   <string name="keyboard_on">ظهرت لوحة المفاتيح</string>
   <string name="keyboard_off">اختفت لوحة المفاتيح</string>
   <string name="hidden_char">نقطة</string>
-  <string name="deleted">انحذف %1$s</string>
+  <string name="deleted">تم حذف %1$s</string>
   <string name="locked_notification">إشعار من %1$s</string>
-  <string name="frozen">التطبيق ما يستجيب</string>
-  <string name="no_text">ما فيه نص</string>
-  <string name="rotor_chars">الحروف</string>
+  <string name="frozen">التطبيق لا يستجيب</string>
+  <string name="no_text">لا يوجد نص</string>
+  <string name="rotor_chars">الأحرف</string>
   <string name="rotor_words">الكلمات</string>
   <string name="rotor_headings">العناوين</string>
   <string name="rotor_controls">الأزرار وعناصر التحكم</string>
   <string name="rotor_links">الروابط</string>
   <string name="rotor_rate">سرعة النطق</string>
-  <string name="paused">النطق طافي</string>
-  <string name="resumed">النطق شغال</string>
-  <string name="not_found">ما فيه غيرها</string>
-  <string name="time">الساعة %1$s، والبطارية %2$d بالمية</string>
+  <string name="paused">تم إيقاف النطق</string>
+  <string name="resumed">تم تشغيل النطق</string>
+  <string name="not_found">لا توجد عناصر أخرى</string>
+  <string name="time">الساعة %1$s، والبطارية %2$d بالمئة</string>
   <string name="rotor_actions">الإجراءات</string>
   <string name="rotor_scroll">التمرير</string>
-  <string name="rotor_fields">مربعات الكتابة</string>
-  <string name="has_actions">فيه إجراءات</string>
-  <string name="act_press">تفعيل</string>
-  <string name="act_failed">ما نجح الإجراء</string>
+  <string name="rotor_fields">مربعات النص</string>
+  <string name="has_actions">تتوفر إجراءات</string>
+  <string name="act_press">تنشيط</string>
+  <string name="act_failed">تعذر تنفيذ الإجراء</string>
   <string name="act_select_all">تحديد الكل</string>
-  <string name="act_start">أول النص</string>
-  <string name="act_end">آخر النص</string>
+  <string name="act_start">الانتقال إلى بداية النص</string>
+  <string name="act_end">الانتقال إلى نهاية النص</string>
   <string name="act_copy">نسخ</string>
   <string name="act_cut">قص</string>
   <string name="act_paste">لصق</string>
-  <string name="act_expand">فتح القائمة</string>
-  <string name="act_collapse">طي القائمة</string>
+  <string name="act_expand">توسيع</string>
+  <string name="act_collapse">طي</string>
   <string name="act_dismiss">إزالة</string>
-  <string name="act_long">ضغطة طويلة</string>
+  <string name="act_long">ضغط مطول</string>
   <string name="act_copy_text">نسخ النص</string>
   <string name="place">من %1$d إلى %2$d من أصل %3$d</string>
   <string name="lock_screen">شاشة القفل</string>
-  <string name="screen_off">انطفت الشاشة</string>
+  <string name="screen_off">تم إيقاف الشاشة</string>
   <string name="echo">نطق الكتابة: %1$s</string>
-  <string name="echo_letters">الحروف</string>
+  <string name="echo_letters">الأحرف</string>
   <string name="echo_words">الكلمات</string>
-  <string name="echo_both">الحروف والكلمات</string>
+  <string name="echo_both">الأحرف والكلمات</string>
   <string name="echo_nothing">بدون نطق</string>
   <string name="voices_compare">مقارنة سرعة محركات النطق</string>
-  <string name="voices_wait">أقيس المحركات، انتظر شوي</string>
-  <string name="voices_title">الأسرع أول. اضغط على محرك لاختياره</string>
+  <string name="voices_wait">جارٍ قياس محركات النطق، انتظر قليلًا</string>
+  <string name="voices_title">الأسرع أولًا. اضغط على محرك لاختياره</string>
   <string name="voices_time">%1$s: %2$d ملي ثانية</string>
-  <string name="voices_failed">%1$s: ما رد</string>
+  <string name="voices_failed">%1$s: لم يستجب</string>
   <string name="menu">قائمة توك اكسس</string>
   <string name="close">إغلاق</string>
   <string name="clipboard">الحافظة</string>
-  <string name="clipboard_empty">ما فيه نصوص</string>
+  <string name="clipboard_empty">لا توجد نصوص</string>
   <string name="favorites">المفضلة</string>
   <string name="clear">مسح الكل</string>
-  <string name="cleared">انمسحت</string>
+  <string name="cleared">تم مسح الكل</string>
   <string name="choices">خيارات</string>
-  <string name="favorite_add">إضافة للمفضلة</string>
-  <string name="favorite_added">انضاف للمفضلة</string>
+  <string name="favorite_add">إضافة إلى المفضلة</string>
+  <string name="favorite_added">تمت الإضافة إلى المفضلة</string>
   <string name="delete">حذف</string>
-  <string name="deleted_one">انحذف</string>
+  <string name="deleted_one">تم الحذف</string>
   <string name="pasted">تم اللصق</string>
-  <string name="appended">انضاف للحافظة</string>
-  <string name="last_copy">نسخ آخر كلام</string>
-  <string name="last_repeat">إعادة آخر كلام</string>
-  <string name="last_spell">تهجي آخر كلام</string>
+  <string name="appended">تمت الإضافة إلى الحافظة</string>
+  <string name="last_copy">نسخ آخر نص منطوق</string>
+  <string name="last_repeat">إعادة آخر نص منطوق</string>
+  <string name="last_spell">تهجئة آخر نص منطوق</string>
   <string name="time_battery">الوقت والبطارية</string>
   <string name="settings">إعدادات توك اكسس</string>
-  <string name="unlock_first">افتح قفل الجوال أول</string>
-  <string name="update_check">البحث عن تحديث. نسختك %1$d</string>
-  <string name="update_checking">أبحث عن تحديث</string>
-  <string name="update_none">عندك آخر نسخة، %1$d</string>
-  <string name="update_found">فيه نسخة جديدة، %1$d. اضغط لتنزيلها وتثبيتها</string>
-  <string name="update_new">فيه نسخة جديدة من توك اكسس، %1$d. ثبتها من إعدادات توك اكسس</string>
-  <string name="update_loading">ينزل التحديث، %1$d بالمية</string>
-  <string name="update_allow">التحديث نزل. اضغط للسماح لتوك اكسس بالتثبيت، ثم ارجع واضغط مرة ثانية</string>
-  <string name="update_installing">يتثبت التحديث. القارئ يسكت لحظات ويرجع لحاله</string>
+  <string name="unlock_first">افتح قفل الجوال أولًا</string>
+  <string name="update_check">البحث عن تحديث. الإصدار الحالي %1$d</string>
+  <string name="update_checking">جارٍ البحث عن تحديث</string>
+  <string name="update_none">لديك أحدث إصدار، %1$d</string>
+  <string name="update_found">يتوفر إصدار جديد، %1$d. اضغط لتنزيله وتثبيته</string>
+  <string name="update_new">يتوفر إصدار جديد من توك اكسس، %1$d. يمكنك تثبيته من إعدادات توك اكسس</string>
+  <string name="update_loading">جارٍ تنزيل التحديث، %1$d بالمئة</string>
+  <string name="update_allow">اكتمل تنزيل التحديث. اضغط للسماح لتوك اكسس بالتثبيت، ثم ارجع واضغط مرة أخرى</string>
+  <string name="update_installing">جارٍ تثبيت التحديث. سيتوقف القارئ لحظات ثم يعود تلقائيًا</string>
   <string name="update_confirm">اضغط لتأكيد التثبيت</string>
-  <string name="update_failed">ما نجح التحديث: %1$s. اضغط للمحاولة مرة ثانية</string>
-  <string name="update_page">جوالك قديم وما يقدر يتصل بموقع التحديث مباشرة. اضغط لفتح صفحة التنزيل في المتصفح</string>
+  <string name="update_failed">تعذر التحديث: %1$s. اضغط للمحاولة مرة أخرى</string>
+  <string name="update_page">إصدار أندرويد في جوالك قديم ولا يستطيع الاتصال بموقع التحديث مباشرة. اضغط لفتح صفحة التنزيل في المتصفح</string>
   <string name="items">عناصر الشاشة والبحث فيها</string>
   <string name="items_search">اكتب للبحث</string>
-  <string name="items_count">%1$d عناصر</string>
-  <string name="item_gone">العنصر ما عاد موجود</string>
+  <string name="items_count">عدد العناصر: %1$d</string>
+  <string name="item_gone">لم يعد العنصر موجودًا</string>
   <string name="gestures_change">تغيير الإيماءات</string>
   <string name="gestures_all">كل التطبيقات</string>
   <string name="gestures_of">إيماءات %1$s</string>
-  <string name="gestures_count">%1$s، إيماءات متغيرة: %2$d</string>
-  <string name="gestures_app">إيماءات خاصة لتطبيق</string>
+  <string name="gestures_count">%1$s، عدد الإيماءات المتغيرة: %2$d</string>
+  <string name="gestures_app">إيماءات خاصة بتطبيق</string>
   <string name="gestures_here">إيماءات هذا التطبيق</string>
-  <string name="gestures_clear">رجوع كل الإيماءات للأصل هنا</string>
-  <string name="gestures_cleared">رجعت للأصل</string>
+  <string name="gestures_clear">استعادة الإيماءات الأصلية هنا</string>
+  <string name="gestures_cleared">تمت استعادة الإيماءات الأصلية</string>
   <string name="gesture_does">%1$s: %2$s</string>
-  <string name="gesture_usual">الأصل، %1$s</string>
+  <string name="gesture_usual">الوضع الأصلي، %1$s</string>
   <string name="gesture_opens">فتح %1$s</string>
   <string name="gesture_open_app">اختيار تطبيق</string>
-  <string name="app_gone">التطبيق ما عاد موجود</string>
+  <string name="app_gone">لم يعد التطبيق موجودًا</string>
   <string name="pack">حزمة %1$s</string>
-  <string name="pack_keep">حفظ إيماءاتي كحزمة</string>
+  <string name="pack_keep">حفظ إيماءاتي في حزمة</string>
   <string name="pack_name">اسم الحزمة</string>
-  <string name="pack_use">استعمال الحزمة</string>
-  <string name="pack_used">تستعمل الحين حزمة %1$s</string>
+  <string name="pack_use">استخدام الحزمة</string>
+  <string name="pack_used">يتم الآن استخدام حزمة %1$s</string>
   <string name="pack_share">مشاركة الحزمة</string>
   <string name="pack_take">إضافة حزمة من الحافظة</string>
-  <string name="pack_taken">انضافت حزمة %1$s</string>
-  <string name="pack_wrong">النص المنسوخ مو حزمة إيماءات</string>
+  <string name="pack_taken">تمت إضافة حزمة %1$s</string>
+  <string name="pack_wrong">النص المنسوخ ليس حزمة إيماءات</string>
   <string name="voice2">الصوت الثاني</string>
   <string name="voice2_notifications">للإشعارات: %1$s</string>
   <string name="voice2_status">للوقت والبطارية: %1$s</string>
@@ -158,32 +158,32 @@
   <string name="voice2_usual">صوت لغة الجوال</string>
   <string name="voice2_rate">السرعة: %1$s</string>
   <string name="voice2_pitch">حدة الصوت: %1$s</string>
-  <string name="voice2_volume">علو الصوت: %1$s</string>
+  <string name="voice2_volume">مستوى الصوت: %1$s</string>
   <string name="voice2_sample">تجربة الصوت</string>
   <string name="words">القاموس</string>
   <string name="words_add">إضافة كلمة</string>
   <string name="words_change">تعديل الكلمة</string>
   <string name="words_word">الكلمة</string>
-  <string name="words_spoken">كيف تنقال</string>
-  <string name="words_row">%1$s تنقال %2$s</string>
+  <string name="words_spoken">طريقة النطق</string>
+  <string name="words_row">%1$s تُنطق %2$s</string>
   <string name="assistant">المساعد الصوتي</string>
-  <string name="assistant_microphone">السماح بالمايك للمساعد الصوتي</string>
-  <string name="assistant_allow">اسمح بالمايك أول من إعدادات توك اكسس</string>
-  <string name="assistant_missing">ما فيه خدمة تتعرف على الكلام في جوالك</string>
-  <string name="assistant_nothing">ما سمعت شي</string>
-  <string name="assistant_error">ما قدرت أسمعك، الخطأ %1$d</string>
-  <string name="assistant_unknown">ما فهمت: %1$s</string>
-  <string name="assistant_not_here">ما لقيت %1$s في الشاشة</string>
-  <string name="assistant_no_box">ما فيه مربع كتابة مفتوح</string>
+  <string name="assistant_microphone">السماح للمساعد الصوتي باستخدام الميكروفون</string>
+  <string name="assistant_allow">اسمح باستخدام الميكروفون أولًا من إعدادات توك اكسس</string>
+  <string name="assistant_missing">لا توجد في جوالك خدمة للتعرف على الكلام</string>
+  <string name="assistant_nothing">لم أسمع شيئًا</string>
+  <string name="assistant_error">تعذر سماعك، الخطأ %1$d</string>
+  <string name="assistant_unknown">لم أفهم: %1$s</string>
+  <string name="assistant_not_here">لم أجد %1$s في الشاشة</string>
+  <string name="assistant_no_box">لا يوجد مربع نص مفتوح</string>
   <string name="voice2_assistant">للمساعد الصوتي: %1$s</string>
   <string name="translate">ترجمة العنصر</string>
-  <string name="translate_ask">الترجمة عن طريق الإنترنت: نص العنصر اللي تطلب ترجمته ينرسل لموقع MyMemory المجاني. لا تترجم نص سري.</string>
+  <string name="translate_ask">تتم الترجمة عبر الإنترنت: يُرسل نص العنصر الذي تطلب ترجمته إلى موقع MyMemory المجاني. لا تترجم نصًا سريًا.</string>
   <string name="translate_yes">موافق، ترجم</string>
-  <string name="translate_wait">أترجم</string>
-  <string name="translate_failed">ما نجحت الترجمة: %1$s</string>
-  <string name="update_restart">تحدث توك اكسس، بس أندرويد ما شغله من جديد. أعد تشغيل الجوال، أو طف القارئ وشغله من إعدادات إمكانية الوصول</string>
+  <string name="translate_wait">جارٍ الترجمة</string>
+  <string name="translate_failed">تعذرت الترجمة: %1$s</string>
+  <string name="update_restart">تم تحديث توك اكسس، لكن أندرويد لم يشغله من جديد. أعد تشغيل الجوال، أو أوقف القارئ وشغله من إعدادات إمكانية الوصول</string>
   <string name="ta_command_new">أمر جديد مكتوب</string>
-  <string name="ta_command_nothing">لم يجد الأمر %1$s من أين يبدأ</string>
+  <string name="ta_command_nothing">لم يجد الأمر %1$s نقطة يبدأ منها</string>
   <string name="ta_command_steps">الخطوات، كل خطوة في سطر</string>
   <string name="ta_command_stopped">توقف الأمر. لم يُعثر على: %1$s</string>
   <string name="ta_commands">الأوامر المسجلة</string>
@@ -207,7 +207,7 @@
   <string name="ta_ext_none">لا يوجد شيء هنا حتى الآن</string>
   <string name="ta_ext_run">تشغيل</string>
   <string name="ta_ext_unknown">%1$s ليس إضافة يمكن تشغيلها هنا</string>
-  <string name="ta_ext_warning">الإضافة تقدر تقرأ الشاشة وتضغط داخل تطبيقاتك. ثبّتها فقط إذا كنت تثق بصاحبها.</string>
+  <string name="ta_ext_warning">تستطيع الإضافة قراءة الشاشة والضغط داخل تطبيقاتك. ثبّتها فقط إذا كنت تثق بصاحبها.</string>
   <string name="ta_extensions">الإضافات</string>
   <string name="ta_name">الاسم</string>
   <string name="ta_plugins">إضافات القارئ</string>
@@ -224,20 +224,20 @@
   <string name="extensions">الإضافات</string>
   <string name="extensions_manage">إضافة الإضافات وإدارتها</string>
   <string name="gesture_runs">إضافة %1$s</string>
-  <string name="ext_no_action">هذا الأمر مو موجود في توك اكسس للحين</string>
+  <string name="ext_no_action">هذا الأمر غير متوفر في توك اكسس حتى الآن</string>
   <string name="ta_ext_confirm">تثبيت إضافات، عددها %1$d؟</string>
   <string name="ocr">قراءة النص من الصور</string>
   <string name="ocr_item">قراءة هذا العنصر</string>
   <string name="ocr_screen">قراءة الشاشة كلها</string>
-  <string name="ocr_ask">تحتاج تنزيل %1$d ميجا مرة وحدة فقط. بعدها تشتغل بدون إنترنت، والصور ما تطلع من جوالك.</string>
+  <string name="ocr_ask">يلزم تنزيل %1$d ميجابايت مرة واحدة فقط. بعد ذلك تعمل الميزة دون إنترنت، ولا تغادر الصور جوالك.</string>
   <string name="ocr_yes">تنزيل</string>
-  <string name="ocr_loading">ينزل، %1$d بالمية</string>
-  <string name="ocr_wait">أقرأ الصورة</string>
-  <string name="ocr_failed">ما نجحت القراءة: %1$s</string>
-  <string name="ocr_nothing">ما لقيت نص</string>
-  <string name="ocr_found">النص اللي لقيته. اضغط على سطر للمس مكانه</string>
-  <string name="ocr_secret">التطبيق هذا يمنع تصوير شاشته</string>
-  <string name="ocr_old">هذي تحتاج أندرويد 11 أو أحدث</string>
+  <string name="ocr_loading">جارٍ التنزيل، %1$d بالمئة</string>
+  <string name="ocr_wait">جارٍ قراءة الصورة</string>
+  <string name="ocr_failed">تعذرت القراءة: %1$s</string>
+  <string name="ocr_nothing">لم يُعثر على نص</string>
+  <string name="ocr_found">النص الذي عُثر عليه. اضغط على سطر للمس مكانه</string>
+  <string name="ocr_secret">هذا التطبيق يمنع تصوير شاشته</string>
+  <string name="ocr_old">تحتاج هذه الميزة إلى أندرويد 11 أو أحدث</string>
   <string name="rotor_landmarks">معالم الصفحة</string>
   <string name="rotor_lists">القوائم</string>
   <string name="rotor_tables">الجداول</string>
@@ -246,104 +246,104 @@
   <string name="rotor_columns">أعمدة الجدول</string>
   <string name="table_row">صف %1$d</string>
   <string name="table_column">عمود %1$d</string>
-  <string name="table_size">جدول من %1$d صفوف و%2$d أعمدة</string>
-  <string name="details">وش ينطق القارئ</string>
+  <string name="table_size">جدول، عدد الصفوف %1$d، وعدد الأعمدة %2$d</string>
+  <string name="details">ما ينطقه القارئ</string>
   <string name="marks">علامات الترقيم: %1$s</string>
   <string name="marks_voice">حسب محرك النطق</string>
-  <string name="marks_some">النادرة بأسمائها</string>
-  <string name="marks_all">كلها بأسمائها</string>
-  <string name="say_kinds">نوع العنصر، مثل زر</string>
-  <string name="say_rows">رقم الصف في القائمة</string>
-  <string name="say_hints">وش تقدر تسوي بالعنصر</string>
-  <string name="say_capitals">كلمة كبير قبل الحرف الإنجليزي الكبير</string>
-  <string name="say_phonetic">كلمة تبدأ بالحرف إذا وقفت عليه</string>
+  <string name="marks_some">العلامات النادرة بأسمائها</string>
+  <string name="marks_all">كل العلامات بأسمائها</string>
+  <string name="say_kinds">نطق نوع العنصر، مثل زر</string>
+  <string name="say_rows">نطق رقم الصف في القوائم</string>
+  <string name="say_hints">نطق تلميحات الاستخدام</string>
+  <string name="say_capitals">نطق كلمة كبير قبل الحرف الإنجليزي الكبير</string>
+  <string name="say_phonetic">نطق كلمة تبدأ بالحرف عند التوقف عليه</string>
   <string name="row_of">%1$d من %2$d</string>
-  <string name="hint_slider">اسحب لفوق أو لتحت لتغييره</string>
-  <string name="hint_edit">نقرتين للكتابة</string>
-  <string name="hint_long">نقرتين للضغط، وفيه ضغطة طويلة</string>
-  <string name="hint_press">نقرتين للضغط</string>
+  <string name="hint_slider">اسحب للأعلى أو للأسفل لتغيير القيمة</string>
+  <string name="hint_edit">انقر نقرتين للكتابة</string>
+  <string name="hint_long">انقر نقرتين للتنشيط، أو انقر نقرتين مع التثبيت للضغط المطول</string>
+  <string name="hint_press">انقر نقرتين للتنشيط</string>
   <string name="capital">%1$s كبير</string>
   <string name="calls_allow">السماح بالرد على المكالمات بإصبعين</string>
   <string name="curtain">ستارة الشاشة</string>
-  <string name="curtain_on">الشاشة سوداء، والقارئ شغال</string>
-  <string name="curtain_off">الشاشة ظاهرة</string>
-  <string name="curtain_old">ستارة الشاشة تحتاج أندرويد 5.1 أو أحدث</string>
+  <string name="curtain_on">تم تشغيل ستارة الشاشة</string>
+  <string name="curtain_off">تم إيقاف ستارة الشاشة</string>
+  <string name="curtain_old">تحتاج ستارة الشاشة إلى أندرويد 5.1 أو أحدث</string>
   <string name="label">تسمية العنصر</string>
   <string name="label_name">الاسم الجديد</string>
-  <string name="label_saved">صار اسمه %1$s</string>
+  <string name="label_saved">أصبح اسم العنصر %1$s</string>
   <string name="rotor_lines">الأسطر</string>
   <string name="rotor_sentences">الجمل</string>
   <string name="act_select">بدء التحديد أو إنهاؤه</string>
-  <string name="selecting">اسحب لفوق أو لتحت للتحديد</string>
+  <string name="selecting">اسحب للأعلى أو للأسفل للتحديد</string>
   <string name="selecting_end">انتهى التحديد</string>
-  <string name="unselected">غير محدد</string>
-  <string name="say_time">نطق الوقت لحاله: %1$s</string>
-  <string name="time_never">أبداً</string>
-  <string name="time_hour">كل ساعة والشاشة شغالة</string>
-  <string name="time_half">كل نص ساعة والشاشة شغالة</string>
-  <string name="time_hour_always">كل ساعة حتى والشاشة مطفية</string>
-  <string name="time_half_always">كل نص ساعة حتى والشاشة مطفية</string>
-  <string name="lower_others">خفض الصوتيات والقارئ يتكلم</string>
-  <string name="cover_stops">تغطية أعلى الجوال باليد توقف النطق</string>
-  <string name="shake_stops">هز الجوال يوقف النطق</string>
+  <string name="unselected">تم إلغاء تحديد</string>
+  <string name="say_time">نطق الوقت تلقائيًا: %1$s</string>
+  <string name="time_never">أبدًا</string>
+  <string name="time_hour">كل ساعة والشاشة مضاءة</string>
+  <string name="time_half">كل نصف ساعة والشاشة مضاءة</string>
+  <string name="time_hour_always">كل ساعة حتى والشاشة مطفأة</string>
+  <string name="time_half_always">كل نصف ساعة حتى والشاشة مطفأة</string>
+  <string name="lower_others">خفض صوت الوسائط أثناء كلام القارئ</string>
+  <string name="cover_stops">تغطية أعلى الجوال باليد توقف الكلام</string>
+  <string name="shake_stops">هز الجوال يوقف الكلام</string>
   <string name="history">آخر الإشعارات</string>
-  <string name="history_empty">ما فيه إشعارات من يوم اشتغل القارئ</string>
+  <string name="history_empty">لم تصل إشعارات منذ تشغيل القارئ</string>
   <string name="timer">المؤقت</string>
-  <string name="timer_tell">نبهني إذا انتهى الوقت</string>
-  <string name="timer_sleep">وقف القراءة والصوتيات بعد</string>
-  <string name="timer_stop">إيقاف المؤقت، الباقي %1$d دقيقة</string>
-  <string name="timer_stopped">وقف المؤقت</string>
-  <string name="timer_set">اشتغل المؤقت، %1$d دقيقة</string>
+  <string name="timer_tell">التنبيه عند انتهاء الوقت</string>
+  <string name="timer_sleep">إيقاف القراءة والوسائط بعد</string>
+  <string name="timer_stop">إيقاف المؤقت، المتبقي %1$d دقيقة</string>
+  <string name="timer_stopped">تم إيقاف المؤقت</string>
+  <string name="timer_set">تم تشغيل المؤقت، %1$d دقيقة</string>
   <string name="timer_over">انتهى الوقت، %1$d دقيقة</string>
   <string name="minutes">%1$d دقيقة</string>
   <string name="backup_write">حفظ الإعدادات في ملف</string>
-  <string name="backup_read">استرجاع الإعدادات من ملف</string>
-  <string name="backup_written">انحفظت الإعدادات في الملف</string>
-  <string name="backup_taken">رجعت الإعدادات</string>
-  <string name="backup_failed">ما ضبط مع هذا الملف</string>
+  <string name="backup_read">استعادة الإعدادات من ملف</string>
+  <string name="backup_written">تم حفظ الإعدادات في الملف</string>
+  <string name="backup_taken">تمت استعادة الإعدادات</string>
+  <string name="backup_failed">تعذر استخدام هذا الملف</string>
   <string name="braille">لوحة برايل</string>
   <string name="braille_arabic">برايل عربي</string>
   <string name="braille_english">برايل إنجليزي</string>
   <string name="braille_open">اكتب</string>
-  <string name="braille_hold">ثبت ست أصابع على الشاشة لين تسمع جاهز</string>
-  <string name="braille_away">جاهز. الشاشة للجهة الثانية، والنقاط 1 إلى 3 على اليسار</string>
+  <string name="braille_hold">ثبّت ست أصابع على الشاشة حتى تسمع كلمة جاهز</string>
+  <string name="braille_away">جاهز. الشاشة باتجاه بعيد عنك، والنقاط من 1 إلى 3 على اليسار</string>
   <string name="braille_table">جاهز. الجوال على الطاولة</string>
-  <string name="braille_unknown">ما فيه حرف بالنقاط %1$s</string>
-  <string name="braille_enable">شغل لوحة برايل حق توك اكسس من هذي القائمة، وبعدها ارجع</string>
-  <string name="braille_ready">لوحة برايل. تنفتح في كل مربع كتابة</string>
+  <string name="braille_unknown">لا يوجد حرف بالنقاط %1$s</string>
+  <string name="braille_enable">شغّل لوحة برايل الخاصة بتوك اكسس من هذه القائمة، ثم ارجع</string>
+  <string name="braille_ready">لوحة برايل. تُفتح في كل مربع نص</string>
   <string name="rotor_volume">مستوى الصوت</string>
-  <string name="rotor_choose">محتويات الدوّار</string>
+  <string name="rotor_choose">تخصيص الدوّار</string>
   <string name="rotor_in">%1$s، رقم %2$d</string>
-  <string name="rotor_out">%1$s، مو في الدوّار</string>
-  <string name="rotor_remove">إزالته من الدوّار</string>
-  <string name="rotor_earlier">تقديمه</string>
-  <string name="rotor_later">تأخيره</string>
+  <string name="rotor_out">%1$s، غير موجود في الدوّار</string>
+  <string name="rotor_remove">إزالة من الدوّار</string>
+  <string name="rotor_earlier">نقل للأعلى</string>
+  <string name="rotor_later">نقل للأسفل</string>
   <string name="layout">الإيماءات: %1$s</string>
   <string name="layout_iphone">مثل الآيفون</string>
   <string name="layout_jieshuo">مثل جيشو</string>
-  <string name="touch_own">اللمس: توك اكسس، ولف إصبعين يغير الدوّار</string>
-  <string name="touch_android">اللمس: أندرويد</string>
-  <string name="voice_fastest">اشتغل أسرع محرك نطق، %1$s، %2$d ملي ثانية</string>
+  <string name="touch_own">نظام اللمس: توك اكسس، ويتغير الدوّار بتدوير إصبعين</string>
+  <string name="touch_android">نظام اللمس: أندرويد</string>
+  <string name="voice_fastest">تم اختيار أسرع محرك نطق، %1$s، %2$d ملي ثانية</string>
   <string name="voice_auto">الأسرع، %1$s</string>
-  <string name="voice_fast">الأسرع، يختاره لحاله</string>
+  <string name="voice_fast">الأسرع، يُختار تلقائيًا</string>
   <string name="vibrate">الاهتزاز مع كل حركة</string>
-  <string name="say_status">ينطق إذا دارت الشاشة أو توصل الشاحن</string>
-  <string name="by_script">النص العربي والإنجليزي كل واحد بلغته</string>
-  <string name="power_on">يشحن، %1$d بالمية</string>
-  <string name="power_off">انفصل الشاحن، %1$d بالمية</string>
-  <string name="power_low">البطارية قربت تخلص، %1$d بالمية</string>
-  <string name="screen_wide">الشاشة بالعرض</string>
-  <string name="screen_high">الشاشة بالطول</string>
-  <string name="direct_on">اللمس المباشر في هذا التطبيق، للألعاب مثلاً</string>
+  <string name="say_status">النطق عند تدوير الشاشة أو توصيل الشاحن</string>
+  <string name="by_script">نطق العربية والإنجليزية كل واحدة بصوت لغتها</string>
+  <string name="power_on">جارٍ الشحن، %1$d بالمئة</string>
+  <string name="power_off">تم فصل الشاحن، %1$d بالمئة</string>
+  <string name="power_low">البطارية منخفضة، %1$d بالمئة</string>
+  <string name="screen_wide">الوضع الأفقي</string>
+  <string name="screen_high">الوضع العمودي</string>
+  <string name="direct_on">اللمس المباشر في هذا التطبيق، للألعاب مثلًا</string>
   <string name="direct_off">إيقاف اللمس المباشر في هذا التطبيق</string>
   <string name="direct_end_all">إيقاف اللمس المباشر في كل التطبيقات</string>
-  <string name="direct_is_on">لمسك يروح للتطبيق مباشرة. وحافة الشاشة فوق وتحت تبقى للقارئ</string>
-  <string name="direct_is_off">وقف اللمس المباشر</string>
-  <string name="pass">تمرير اللمسة الجاية للتطبيق</string>
-  <string name="pass_now">اللمسة الجاية تروح للتطبيق</string>
-  <string name="pass_old">تحتاج أندرويد 13 ونظام اللمس حق توك اكسس</string>
+  <string name="direct_is_on">تصل لمساتك الآن إلى التطبيق مباشرة. وتبقى حافتا الشاشة العليا والسفلى للقارئ</string>
+  <string name="direct_is_off">تم إيقاف اللمس المباشر</string>
+  <string name="pass">تمرير اللمسة التالية إلى التطبيق</string>
+  <string name="pass_now">ستصل اللمسة التالية إلى التطبيق</string>
+  <string name="pass_old">تحتاج هذه الميزة إلى أندرويد 13 ونظام اللمس الخاص بتوك اكسس</string>
   <string name="practice">التدريب على الإيماءات</string>
-  <string name="practice_text">جرب أي إيماءة هنا. القارئ يقول اسمها ووش تسوي بس، بدون ما ينفذها. وإيماءة الرجوع تطلعك من هذي الشاشة.</string>
+  <string name="practice_text">جرّب أي إيماءة هنا. سينطق القارئ اسمها ووظيفتها فقط دون أن ينفذها. وتخرجك إيماءة الرجوع من هذه الشاشة.</string>
   <string name="group_voice">الصوت والسرعة</string>
   <string name="group_sounds">المؤثرات الصوتية والاهتزاز</string>
   <string name="group_gestures">الإيماءات واللمس والدوّار</string>
@@ -352,14 +352,14 @@
   <string name="group_tools">الإضافات والأذونات</string>
   <string name="group_updates">التحديثات والنسخة الاحتياطية</string>
   <string name="group_help">المساعدة وقياس السرعة</string>
-  <string name="sounds">المؤثرات الصوتية وقت التنقل</string>
-  <string name="sound_level">علو المؤثرات: %1$s</string>
+  <string name="sounds">المؤثرات الصوتية أثناء التنقل</string>
+  <string name="sound_level">مستوى المؤثرات: %1$s</string>
   <string name="level_medium">متوسط</string>
-  <string name="level_quiet">هادي</string>
-  <string name="level_loud">عالي</string>
-  <string name="sounds_hear">اسمع المؤثرات ومعناها</string>
+  <string name="level_quiet">منخفض</string>
+  <string name="level_loud">مرتفع</string>
+  <string name="sounds_hear">الاستماع إلى المؤثرات وتخصيصها</string>
   <string name="notices">نطق الإشعارات</string>
-  <string name="update_auto">البحث عن تحديث كل يوم</string>
+  <string name="update_auto">البحث عن تحديث يوميًا</string>
   <string name="rotor_voices">الأصوات</string>
   <string name="rotor_containers">الحاويات</string>
   <string name="rotor_h1">عناوين المستوى 1</string>
@@ -368,162 +368,165 @@
   <string name="rotor_h4">عناوين المستوى 4</string>
   <string name="rotor_h5">عناوين المستوى 5</string>
   <string name="rotor_h6">عناوين المستوى 6</string>
-  <string name="rotor_same">نفس نوع العنصر</string>
+  <string name="rotor_same">عناصر من النوع نفسه</string>
   <string name="rotor_vertical">التنقل العمودي</string>
   <string name="rotor_texts">النص العادي</string>
-  <string name="rotor_visited">الروابط اللي فتحتها</string>
-  <string name="rotor_unvisited">الروابط اللي ما فتحتها</string>
+  <string name="rotor_visited">الروابط التي تمت زيارتها</string>
+  <string name="rotor_unvisited">الروابط التي لم تتم زيارتها</string>
   <string name="rotor_buttons">الأزرار</string>
-  <string name="rotor_switches">مفاتيح التشغيل وخانات الاختيار</string>
+  <string name="rotor_switches">مفاتيح التبديل ومربعات الاختيار</string>
   <string name="rotor_articles">المقالات</string>
   <string name="rotor_marks">علامات الترقيم</string>
   <string name="rotor_direct">اللمس المباشر</string>
-  <string name="rotor_edit">التحرير</string>
+  <string name="rotor_edit">تحرير النص</string>
   <string name="rotor_keys">وضع الكتابة</string>
-  <string name="key_mode">الكتابة على لوحة المفاتيح: %1$s</string>
-  <string name="keys_lift">رفع الإصبع يكتب</string>
-  <string name="keys_double">نقرتين تكتب</string>
-  <string name="keep_upright">قفل التدوير، الشاشة تبقى بالطول</string>
+  <string name="key_mode">طريقة الكتابة: %1$s</string>
+  <string name="keys_lift">الكتابة باللمس، مرر إصبعك وارفعه لكتابة الحرف</string>
+  <string name="keys_double">الكتابة القياسية، المس الحرف ثم انقر نقرتين</string>
+  <string name="keep_upright">قفل اتجاه الشاشة على الوضع العمودي</string>
   <string name="cut_done">تم القص</string>
-  <string name="third_tap">ثلاث نقرات ضغطة مطولة</string>
-  <string name="no_more_apps">ما فيه تطبيق ثاني</string>
-  <string name="all_selected">تحدد النص كله</string>
-  <string name="none_selected">انلغى التحديد</string>
-  <string name="alarm_stopped">توقف المنبه</string>
-  <string name="alarm_rings">ما قدرت أوقف المنبه من هنا. زره موجود في الشاشة أو في الإشعارات</string>
-  <string name="skip_nameless">تجاوز العناصر اللي بدون اسم</string>
+  <string name="third_tap">ثلاث نقرات للضغط المطول</string>
+  <string name="no_more_apps">لا يوجد تطبيق آخر</string>
+  <string name="all_selected">تم تحديد النص كله</string>
+  <string name="none_selected">تم إلغاء التحديد</string>
+  <string name="alarm_stopped">تم إيقاف المنبه</string>
+  <string name="alarm_rings">تعذر إيقاف المنبه من هنا. يوجد زر إيقافه في الشاشة أو في الإشعارات</string>
+  <string name="skip_nameless">تجاوز العناصر التي ليس لها اسم</string>
   <string name="rotor_select">تحديد النص</string>
   <string name="grouped">التنقل بالمجموعات</string>
-  <string name="group_items">مجموعة، %1$d عناصر</string>
+  <string name="group_items">مجموعة، عدد عناصرها %1$d</string>
   <string name="group_in">داخل المجموعة</string>
   <string name="group_out">خارج المجموعة</string>
-  <string name="group_off">التنقل بالمجموعات مقفل. تشغله من إعدادات الإيماءات</string>
-  <string name="captions">إظهار كلام القارئ مكتوب على الشاشة</string>
+  <string name="group_off">التنقل بالمجموعات متوقف. يمكنك تشغيله من إعدادات الإيماءات</string>
+  <string name="captions">عرض كلام القارئ مكتوبًا على الشاشة</string>
   <string name="big_frame">إطار كبير حول العنصر</string>
   <string name="tap_pause">الوقت بين النقرتين: %1$s</string>
   <string name="tap_usual">عادي</string>
-  <string name="tap_slow">بطيء</string>
-  <string name="tap_slowest">أبطأ</string>
-  <string name="own_on">إعدادات خاصة لهذا التطبيق</string>
-  <string name="own_off">إلغاء الإعدادات الخاصة لهذا التطبيق</string>
-  <string name="own_is_on">من الحين أي تغيير للسرعة أو علامات الترقيم أو التلميحات وأنت في هذا التطبيق يبقى له بس</string>
-  <string name="own_is_off">رجع التطبيق لنفس إعدادات الباقي</string>
-  <string name="rotor_spelling">الكلمات الغلط</string>
-  <string name="spelling_missing">المدقق الإملائي في الجوال مو مشغل أو ما يرد</string>
-  <string name="spelling_none">ما فيه كلمات غلط ثانية</string>
-  <string name="spelling_better">يمكن %1$s</string>
-  <string name="more_letters">أحرف ثانية: %1$s</string>
-  <string name="keys_direct">مباشر، اللمسة تكتب على طول</string>
+  <string name="tap_slow">طويل</string>
+  <string name="tap_slowest">أطول</string>
+  <string name="own_on">إعدادات خاصة بهذا التطبيق</string>
+  <string name="own_off">إلغاء الإعدادات الخاصة بهذا التطبيق</string>
+  <string name="own_is_on">من الآن، أي تغيير للسرعة أو علامات الترقيم أو التلميحات داخل هذا التطبيق يخصه وحده</string>
+  <string name="own_is_off">عاد التطبيق إلى الإعدادات العامة</string>
+  <string name="rotor_spelling">الكلمات التي بها أخطاء إملائية</string>
+  <string name="spelling_missing">المدقق الإملائي في الجوال متوقف أو لا يستجيب</string>
+  <string name="spelling_none">لا توجد أخطاء إملائية أخرى</string>
+  <string name="spelling_better">ربما %1$s</string>
+  <string name="more_letters">أحرف بديلة: %1$s</string>
+  <string name="keys_direct">الكتابة باللمس المباشر، كل لمسة تكتب حرفًا</string>
   <string name="rotor_main">التنقل الافتراضي</string>
   <string name="rotor_here">الدوّار في هذا التطبيق</string>
-  <string name="rotor_starts">الدوّار في كل تطبيق</string>
-  <string name="start_usual">حسب آخر اختيار</string>
+  <string name="rotor_starts">وضع الدوّار في كل تطبيق</string>
+  <string name="start_usual">آخر اختيار</string>
   <string name="share_app">مشاركة %1$s</string>
   <string name="share_reader">مشاركة توك اكسس</string>
-  <string name="side_key">ثلاث ضغطات على الزر الجانبي توقف النطق وترجعه</string>
+  <string name="side_key">ثلاث ضغطات على الزر الجانبي لإيقاف النطق وتشغيله</string>
   <string name="describe">وصف الصور</string>
-  <string name="describe_item">وصف هذا العنصر بجيميناي</string>
-  <string name="describe_screen">وصف الشاشة كلها بجيميناي</string>
+  <string name="describe_item">وصف هذا العنصر باستخدام جيميناي</string>
+  <string name="describe_screen">وصف الشاشة كلها باستخدام جيميناي</string>
   <string name="describe_eyes_item">إرسال صورة العنصر إلى بي ماي آيز</string>
   <string name="describe_eyes_screen">إرسال صورة الشاشة إلى بي ماي آيز</string>
-  <string name="describe_send">إرسال صورة العنصر إلى تطبيق ثاني</string>
-  <string name="describe_wait">جيميناي يشوف الصورة</string>
-  <string name="describe_failed">ما ضبط الوصف: %1$s</string>
-  <string name="describe_no_app">هذا التطبيق مو موجود في الجوال</string>
-  <string name="describe_no_key">جيميناي يحتاج مفتاح مجاني خاص فيك. حطه هنا</string>
-  <string name="describe_nothing">جيميناي ما عطى وصف</string>
-  <string name="describe_limit">وصلت حد جيميناي الحين، جرب بعدين</string>
-  <string name="describe_bad_key">جيميناي ما قبل المفتاح</string>
+  <string name="describe_send">إرسال صورة العنصر إلى تطبيق آخر</string>
+  <string name="describe_wait">جارٍ وصف الصورة</string>
+  <string name="describe_failed">تعذر وصف الصورة: %1$s</string>
+  <string name="describe_no_app">هذا التطبيق غير مثبت على الجوال</string>
+  <string name="describe_no_key">يحتاج جيميناي إلى مفتاح مجاني خاص بك. أضفه هنا</string>
+  <string name="describe_nothing">لم يقدم جيميناي وصفًا</string>
+  <string name="describe_limit">وصلت إلى حد استخدام جيميناي حاليًا. حاول لاحقًا</string>
+  <string name="describe_bad_key">لم يقبل جيميناي المفتاح</string>
   <string name="gemini_key">مفتاح جيميناي لوصف الصور: %1$s</string>
   <string name="gemini_there">موجود</string>
-  <string name="gemini_none">مو موجود</string>
-  <string name="gemini_page">جيب مفتاح جيميناي من قوقل</string>
+  <string name="gemini_none">غير موجود</string>
+  <string name="gemini_page">الحصول على مفتاح جيميناي من جوجل</string>
   <string name="gemini_hint">المفتاح</string>
-  <string name="gemini_note">الصورة ما تنرسل لقوقل إلا إذا طلبت وصفها. والمفتاح يبقى في جوالك بس</string>
+  <string name="gemini_note">لا تُرسل أي صورة إلى جوجل إلا إذا طلبت وصفها. ويبقى المفتاح في جوالك فقط</string>
   <string name="spack_now">حزمة الأصوات: %1$s</string>
   <string name="spack_usual">أصوات توك اكسس</string>
   <string name="spack_new">إنشاء حزمة جديدة</string>
   <string name="spack_take">إضافة حزمة من ملف</string>
-  <string name="spack_share">مشاركة هذي الحزمة</string>
-  <string name="spack_delete">حذف هذي الحزمة</string>
-  <string name="spack_sure">تحذف %1$s؟</string>
+  <string name="spack_share">مشاركة هذه الحزمة</string>
+  <string name="spack_delete">حذف هذه الحزمة</string>
+  <string name="spack_sure">هل تريد حذف %1$s؟</string>
   <string name="spack_name">اسم الحزمة</string>
-  <string name="spack_made">الحزمة جاهزة. اضغط على أي صوت واختر له صوت من عندك</string>
-  <string name="spack_hear">اسمعه</string>
-  <string name="spack_choose">اختيار ملف صوت ثاني</string>
-  <string name="spack_reset">رجوع للصوت الأصلي</string>
-  <string name="spack_own">%1$s، من عندك</string>
-  <string name="spack_empty">ما فيه أصوات بأسماء معروفة في هذا الملف</string>
-  <string name="spack_taken">انضافت %1$s، وفيها %2$d صوت</string>
-  <string name="spack_bad">هذا الملف ما ينفع. لازم الصوت يكون قصير</string>
+  <string name="spack_made">الحزمة جاهزة. اضغط على أي مؤثر لاختيار ملف صوت خاص بك</string>
+  <string name="spack_hear">استماع</string>
+  <string name="spack_choose">اختيار ملف صوت آخر</string>
+  <string name="spack_reset">استعادة الصوت الأصلي</string>
+  <string name="spack_own">%1$s، صوت خاص بك</string>
+  <string name="spack_empty">لا توجد في هذا الملف أصوات بأسماء معروفة</string>
+  <string name="spack_taken">تمت إضافة %1$s، وعدد أصواتها %2$d</string>
+  <string name="spack_bad">لا يمكن استخدام هذا الملف. يجب أن يكون الصوت قصيرًا</string>
+  <string name="wrap">متابعة السحب عند آخر عنصر تعود إلى أول عنصر</string>
+  <string name="rotor_reset">استعادة الدوّار الأصلي</string>
+  <string name="links_choose">اختر رابطًا</string>
   <string-array name="sound_names">
     <item>نص</item>
-    <item>سطر ينضغط</item>
+    <item>صف يمكن الضغط عليه</item>
     <item>زر</item>
-    <item>خانة اختيار</item>
-    <item>مفتاح تشغيل</item>
-    <item>زر اختيار واحد</item>
-    <item>مربع كتابة</item>
+    <item>مربع اختيار</item>
+    <item>مفتاح تبديل</item>
+    <item>زر اختيار</item>
+    <item>مربع نص</item>
     <item>شريط تمرير</item>
     <item>قائمة منسدلة</item>
-    <item>تبويب</item>
+    <item>علامة تبويب</item>
     <item>رابط</item>
     <item>صورة</item>
     <item>عنوان</item>
     <item>ضغط</item>
     <item>ضغط مطول</item>
-    <item>ما فيه شيء ثاني في هالاتجاه</item>
-    <item>تحريك الصفحة</item>
+    <item>لا توجد عناصر أخرى في هذا الاتجاه</item>
+    <item>تمرير الصفحة</item>
     <item>شاشة جديدة</item>
-    <item>نافذة</item>
-    <item>قائمة صغيرة</item>
-    <item>لف الدوّار</item>
+    <item>مربع حوار</item>
+    <item>قائمة منبثقة</item>
+    <item>تدوير الدوّار</item>
     <item>تم</item>
     <item>رجوع</item>
     <item>تشغيل</item>
     <item>إيقاف</item>
     <item>الوقت والمؤقت</item>
-    <item>مربع كلمة السر</item>
-    <item>شريط تقدم أو تحميل</item>
+    <item>مربع كلمة المرور</item>
+    <item>جارٍ التحميل</item>
     <item>إشعار</item>
     <item>نسخ</item>
     <item>حذف حرف</item>
-    <item>ما ضبط</item>
-    <item>الشاشة انطفت</item>
-    <item>الشاشة اشتغلت</item>
-    <item>حرف انكتب</item>
+    <item>تعذر التنفيذ</item>
+    <item>إيقاف الشاشة</item>
+    <item>تشغيل الشاشة</item>
+    <item>كتابة حرف</item>
   </string-array>
   <string-array name="action_names">
     <item>العنصر التالي</item>
     <item>العنصر السابق</item>
     <item>إعداد الدوّار، للأمام</item>
     <item>إعداد الدوّار، للخلف</item>
-    <item>تغيير إعداد الدوّار</item>
+    <item>إعداد الدوّار التالي</item>
     <item>أول عنصر</item>
     <item>آخر عنصر</item>
-    <item>تفعيل العنصر</item>
-    <item>ضغطة طويلة</item>
+    <item>تنشيط العنصر</item>
+    <item>ضغط مطول</item>
     <item>القراءة من هنا</item>
     <item>الوقت والبطارية</item>
     <item>قائمة توك اكسس</item>
     <item>الحافظة</item>
     <item>نسخ العنصر</item>
-    <item>إلحاق العنصر بآخر نص منسوخ</item>
+    <item>إضافة العنصر إلى آخر نص منسوخ</item>
     <item>إيقاف النطق وتشغيله</item>
     <item>رجوع</item>
-    <item>الرئيسية</item>
+    <item>الشاشة الرئيسية</item>
     <item>التطبيقات الأخيرة</item>
     <item>الإشعارات</item>
     <item>الإعدادات السريعة</item>
-    <item>قائمة إيقاف الجوال</item>
+    <item>قائمة إيقاف التشغيل</item>
     <item>قفل الشاشة</item>
-    <item>تصوير الشاشة</item>
+    <item>التقاط صورة للشاشة</item>
     <item>العنوان التالي</item>
     <item>العنوان السابق</item>
     <item>الصفحة التالية من القائمة</item>
     <item>الصفحة السابقة من القائمة</item>
     <item>عناصر الشاشة والبحث فيها</item>
-    <item>إعادة آخر كلام</item>
+    <item>إعادة آخر نص منطوق</item>
     <item>إعدادات توك اكسس</item>
     <item>المساعد الصوتي</item>
     <item>ترجمة العنصر</item>
@@ -532,114 +535,114 @@
     <item>إعداد الدوّار السابق</item>
     <item>قراءة النص من صورة العنصر</item>
     <item>قراءة النص من صورة الشاشة</item>
-    <item>الرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه</item>
+    <item>الرد على المكالمة أو إنهاؤها، أو تشغيل الوسائط وإيقافها</item>
     <item>ستارة الشاشة</item>
     <item>لوحة برايل</item>
-    <item>إيقاف الكلام مؤقتاً أو إكماله</item>
+    <item>إيقاف الكلام مؤقتًا أو استئنافه</item>
     <item>تسمية العنصر</item>
     <item>مكان العنصر</item>
-    <item>الصفحة التالية على الجنب</item>
-    <item>الصفحة السابقة على الجنب</item>
-    <item>تمرير اللمسة الجاية للتطبيق</item>
+    <item>الصفحة التالية أفقيًا</item>
+    <item>الصفحة السابقة أفقيًا</item>
+    <item>تمرير اللمسة التالية إلى التطبيق</item>
     <item>قص</item>
     <item>لصق</item>
-    <item>نسخ آخر كلام انقال</item>
+    <item>نسخ آخر نص منطوق</item>
     <item>التدريب على الإيماءات</item>
     <item>التطبيق السابق</item>
     <item>التطبيق التالي</item>
-    <item>الدخول في المجموعة</item>
+    <item>الدخول إلى المجموعة</item>
     <item>الخروج من المجموعة</item>
-    <item>وصف صورة العنصر بجيميناي</item>
-    <item>بدون عمل</item>
+    <item>وصف صورة العنصر باستخدام جيميناي</item>
+    <item>بدون وظيفة</item>
   </string-array>
   <string-array name="gesture_names">
-    <item>لليمين</item>
-    <item>لليسار</item>
-    <item>لفوق</item>
-    <item>لتحت</item>
-    <item>لفوق ثم لتحت</item>
-    <item>لتحت ثم لفوق</item>
-    <item>لليسار ثم لليمين</item>
-    <item>لليمين ثم لليسار</item>
-    <item>لفوق ثم لليمين</item>
-    <item>لفوق ثم لليسار</item>
-    <item>لتحت ثم لليمين</item>
-    <item>لتحت ثم لليسار</item>
-    <item>لليمين ثم لفوق</item>
-    <item>لليمين ثم لتحت</item>
-    <item>لليسار ثم لفوق</item>
-    <item>لليسار ثم لتحت</item>
-    <item>إصبعين نقرة</item>
-    <item>إصبعين نقرتين</item>
-    <item>إصبعين ثلاث نقرات</item>
-    <item>ثلاث أصابع نقرة</item>
-    <item>ثلاث أصابع نقرتين</item>
-    <item>ثلاث أصابع ثلاث نقرات</item>
-    <item>أربع أصابع نقرة</item>
-    <item>أربع أصابع نقرتين</item>
-    <item>أربع أصابع ثلاث نقرات</item>
-    <item>ثلاث أصابع لليمين</item>
-    <item>ثلاث أصابع لليسار</item>
-    <item>ثلاث أصابع لفوق</item>
-    <item>ثلاث أصابع لتحت</item>
-    <item>أربع أصابع لليمين</item>
-    <item>أربع أصابع لليسار</item>
-    <item>أربع أصابع لفوق</item>
-    <item>أربع أصابع لتحت</item>
-    <item>إصبعين نقرتين مع تثبيت</item>
-    <item>إصبعين ثلاث نقرات مع تثبيت</item>
-    <item>ثلاث أصابع نقرة مع تثبيت</item>
-    <item>ثلاث أصابع نقرتين مع تثبيت</item>
-    <item>ثلاث أصابع ثلاث نقرات مع تثبيت</item>
-    <item>أربع أصابع نقرتين مع تثبيت</item>
-    <item>من الحافة اليسرى لليمين</item>
-    <item>من الحافة اليمنى لليسار</item>
-    <item>لف إصبعين لليمين</item>
-    <item>لف إصبعين لليسار</item>
+    <item>سحب لليمين</item>
+    <item>سحب لليسار</item>
+    <item>سحب للأعلى</item>
+    <item>سحب للأسفل</item>
+    <item>سحب للأعلى ثم للأسفل</item>
+    <item>سحب للأسفل ثم للأعلى</item>
+    <item>سحب لليسار ثم لليمين</item>
+    <item>سحب لليمين ثم لليسار</item>
+    <item>سحب للأعلى ثم لليمين</item>
+    <item>سحب للأعلى ثم لليسار</item>
+    <item>سحب للأسفل ثم لليمين</item>
+    <item>سحب للأسفل ثم لليسار</item>
+    <item>سحب لليمين ثم للأعلى</item>
+    <item>سحب لليمين ثم للأسفل</item>
+    <item>سحب لليسار ثم للأعلى</item>
+    <item>سحب لليسار ثم للأسفل</item>
+    <item>نقرة بإصبعين</item>
+    <item>نقرتان بإصبعين</item>
+    <item>ثلاث نقرات بإصبعين</item>
+    <item>نقرة بثلاث أصابع</item>
+    <item>نقرتان بثلاث أصابع</item>
+    <item>ثلاث نقرات بثلاث أصابع</item>
+    <item>نقرة بأربع أصابع</item>
+    <item>نقرتان بأربع أصابع</item>
+    <item>ثلاث نقرات بأربع أصابع</item>
+    <item>سحب لليمين بثلاث أصابع</item>
+    <item>سحب لليسار بثلاث أصابع</item>
+    <item>سحب للأعلى بثلاث أصابع</item>
+    <item>سحب للأسفل بثلاث أصابع</item>
+    <item>سحب لليمين بأربع أصابع</item>
+    <item>سحب لليسار بأربع أصابع</item>
+    <item>سحب للأعلى بأربع أصابع</item>
+    <item>سحب للأسفل بأربع أصابع</item>
+    <item>نقرتان بإصبعين مع التثبيت</item>
+    <item>ثلاث نقرات بإصبعين مع التثبيت</item>
+    <item>نقرة بثلاث أصابع مع التثبيت</item>
+    <item>نقرتان بثلاث أصابع مع التثبيت</item>
+    <item>ثلاث نقرات بثلاث أصابع مع التثبيت</item>
+    <item>نقرتان بأربع أصابع مع التثبيت</item>
+    <item>سحب من الحافة اليسرى لليمين</item>
+    <item>سحب من الحافة اليمنى لليسار</item>
+    <item>تدوير إصبعين لليمين</item>
+    <item>تدوير إصبعين لليسار</item>
     <item>فرك بإصبعين</item>
-    <item>من الحافة السفلية لفوق</item>
-    <item>من الحافة السفلية لفوق بعيد</item>
-    <item>من الحافة العلوية لتحت</item>
-    <item>من الحافة العلوية لتحت بعيد</item>
-    <item>إصبعين أربع نقرات</item>
-    <item>أربع أصابع نقرة فوق</item>
-    <item>أربع أصابع نقرة تحت</item>
-    <item>إصبعين لفوق</item>
-    <item>إصبعين لتحت</item>
-    <item>إصبعين لليسار</item>
-    <item>إصبعين لليمين</item>
-    <item>ثلاث أصابع أربع نقرات</item>
-    <item>ثلاث نقرات بإصبع</item>
+    <item>سحب للأعلى من الحافة السفلية</item>
+    <item>سحب طويل للأعلى من الحافة السفلية</item>
+    <item>سحب للأسفل من الحافة العلوية</item>
+    <item>سحب طويل للأسفل من الحافة العلوية</item>
+    <item>أربع نقرات بإصبعين</item>
+    <item>نقرة بأربع أصابع أعلى الشاشة</item>
+    <item>نقرة بأربع أصابع أسفل الشاشة</item>
+    <item>سحب للأعلى بإصبعين</item>
+    <item>سحب للأسفل بإصبعين</item>
+    <item>سحب لليسار بإصبعين</item>
+    <item>سحب لليمين بإصبعين</item>
+    <item>أربع نقرات بثلاث أصابع</item>
+    <item>ثلاث نقرات بإصبع واحد</item>
   </string-array>
   <string-array name="gestures">
-    <item>كل الإيماءات تقدر تغيرها من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذي هي الأصل، مثل الآيفون</item>
-    <item>إصبع لليسار: العنصر التالي، ولليمين: السابق. وتقدر تعكسها من الإعدادات. نقرتين: تفعيل. ثلاث نقرات، أو نقرتين مع تثبيت: ضغطة طويلة. والزر اللي ينضغط مع التثبيت، مثل زر الرسالة الصوتية، يحس بإصبعك لين ترفعها (أندرويد 13 وأحدث)</item>
-    <item>إصبع ثابتة على العنصر وإصبع ثانية تنقر: تفعيله (أندرويد 13 وأحدث)</item>
-    <item>لف إصبعين مثل عقارب الساعة (أندرويد 13 وأحدث، وقبله أربع أصابع لليمين أو لليسار): خيار الدوّار. إصبع لفوق أو لتحت: تستخدمه</item>
-    <item>إذا كان للعنصر إجراءات: إصبع لفوق أو لتحت تختار الإجراء، ونقرتين تنفذه. وعلى شريط التمرير: لفوق يزيد، ولتحت ينقص</item>
-    <item>إصبعين نقرة: توقف الكلام، ومرة ثانية تكمله</item>
-    <item>إصبعين نقرتين: إيقاف المنبه إذا رن، والرد على المكالمة أو إنهاؤها، أو تشغيل الصوت وإيقافه. وإذا لوحة المفاتيح مفتوحة: تتكلم وينكتب كلامك، ومرة ثانية تنهيه</item>
-    <item>إصبعين ثلاث نقرات: عناصر الشاشة والبحث فيها. أربع نقرات: الإعدادات</item>
-    <item>إصبعين نقرتين مع تثبيت: تسمية العنصر</item>
-    <item>إصبعين لفوق: القراءة من بداية الشاشة. لتحت: القراءة من هنا. فرك سريع يمين ويسار: رجوع</item>
-    <item>ثلاث أصابع لفوق أو لتحت أو لليسار أو لليمين: تمرير صفحة</item>
-    <item>ثلاث أصابع نقرة: مكان العنصر. نقرتين: كتم القارئ وتشغيله. ثلاث نقرات: ستارة الشاشة. أربع نقرات: نسخ آخر كلام قاله القارئ (أندرويد 13 وأحدث)</item>
-    <item>أربع أصابع نقرة فوق: أول عنصر. نقرة تحت: آخر عنصر. نقرتين: التدريب على الإيماءات. ثلاث نقرات: قراءة النص اللي في صورة الشاشة</item>
-    <item>أربع أصابع لليمين أو لليسار: التطبيق السابق أو التالي (أندرويد 13 وأحدث). لتحت: المساعد الصوتي</item>
-    <item>من الحافة السفلية لفوق لين يهتز: الرئيسية. وأبعد لين يهتز مرة ثانية: التطبيقات الأخيرة</item>
-    <item>من الحافة العلوية لتحت: الإعدادات السريعة. وأبعد: الإشعارات. وثلاث أصابع لتحت على شريط الساعة: الإشعارات، ولفوق: الإعدادات السريعة</item>
-    <item>لتحت ثم لليمين: القائمة وفيها كل شي. لتحت ثم لليسار: المساعد الصوتي. لفوق ثم لليسار: الإضافات</item>
-    <item>لليمين ثم لليسار: رجوع. لليسار ثم لليمين: التطبيقات الأخيرة. لليسار ثم لفوق: الإشعارات</item>
-    <item>لليمين ثم لفوق: القراءة من هنا. لليمين ثم لتحت: إعداد الدوّار التالي. لفوق ثم لليمين: ضغطة طويلة</item>
-    <item>في مربع الكتابة، النسخ والقص واللصق والتحديد في الدوّار تحت التحرير. وسع بين إصبعين: تحديد النص كله. وقربهم: إلغاء التحديد. وزيادة عليها، ثلاث أصابع نقرة مع التثبيت: لصق. نقرتين مع التثبيت: قص. إصبعين ثلاث نقرات مع التثبيت: زيادة العنصر على آخر نص منسوخ. ثلاث أصابع ثلاث نقرات مع التثبيت: الحافظة</item>
-    <item>في الحافظة: نقرتين للصق أو النسخ، وضغطة طويلة للحذف أو المفضلة</item>
-    <item>مع لوحة مفاتيح، ومعها ألت: يمين ويسار للتنقل، فوق وتحت للدوّار، إنتر للتفعيل، مسافة للقائمة، باك سبيس للرجوع، H العنوان التالي، F البحث في الشاشة، A القراءة من هنا، C نسخ، V الحافظة، M الرئيسية، N الإشعارات، R التطبيقات الأخيرة، B الوقت والبطارية، Q إيقاف النطق وتشغيله. وكنترول لحاله يسكت القارئ</item>
-    <item>في لوحة برايل: أول شي ثبت ست أصابع. إصبع لليمين مسافة، لليسار حذف، لفوق إدخال، لتحت إغلاق. إصبعين لليسار حذف كلمة، لليمين سماع النص، لفوق أو لتحت عربي أو إنجليزي. ثلاث أصابع ترجع للوحتك</item>
-    <item>تحديد النص في الدوّار داخل مربع الكتابة: لفوق أو لتحت تختار أحرف أو كلمات أو أسطر أو الكل، وبعدها يمين أو يسار يحدد. والتنقل بالمجموعات من الإعدادات: السحب ينقلك من مجموعة لمجموعة، وإصبعين لليمين تدخلها، ولليسار تطلع منها</item>
-    <item>ثلاث أصابع لتحت في الشاشة الرئيسية: البحث في الجوال. والإعدادات الخاصة لتطبيق واحد موجودة في قائمة القارئ</item>
-    <item>في الكيبورد، خل إصبعك على الحرف وتطلع لك أحرفه الثانية، اسحب للي تبغاه وارفع. والكتابة لها ثلاث طرق: رفع الإصبع أو نقرتين أو مباشر، تختارها من الدوّار من وضع الكتابة أو من الإعدادات</item>
-    <item>التنقل الافتراضي في الدوّار ينقلك من منشور لمنشور ومن تعليق لتعليق بدون الأزرار الصغيرة. والأزرار تلقاها في الدوّار تحت الإجراءات. ومن قائمة القارئ تختار لكل تطبيق وين يوقف الدوّار</item>
-    <item>ثلاث ضغطات على الزر الجانبي: إيقاف النطق أو رجوعه</item>
+    <item>يمكنك تغيير كل الإيماءات من إعدادات توك اكسس، لكل التطبيقات أو لتطبيق واحد. وهذه هي الإيماءات الأصلية، مثل الآيفون</item>
+    <item>السحب بإصبع لليسار: العنصر التالي، ولليمين: السابق. ويمكنك عكس الاتجاه من الإعدادات. نقرتان: تنشيط العنصر. ثلاث نقرات، أو نقرتان مع التثبيت: ضغط مطول. والزر الذي يُضغط باستمرار، مثل زر الرسالة الصوتية، يبقى مضغوطًا حتى ترفع إصبعك (أندرويد 13 وأحدث)</item>
+    <item>ضع إصبعًا على العنصر وانقر بإصبع أخرى: تنشيط العنصر (أندرويد 13 وأحدث)</item>
+    <item>تدوير إصبعين مثل عقارب الساعة (أندرويد 13 وأحدث، وفي الإصدارات الأقدم أربع أصابع لليمين أو لليسار): اختيار إعداد الدوّار. والسحب بإصبع للأعلى أو للأسفل: استخدام الإعداد</item>
+    <item>إذا كانت للعنصر إجراءات: اسحب بإصبع للأعلى أو للأسفل لاختيار الإجراء، وانقر نقرتين لتنفيذه. وعلى شريط التمرير: للأعلى لزيادة القيمة، وللأسفل لإنقاصها</item>
+    <item>نقرة بإصبعين: إيقاف الكلام مؤقتًا، ونقرة أخرى: استئنافه من المكان نفسه</item>
+    <item>نقرتان بإصبعين: إيقاف المنبه عند رنينه، أو الرد على المكالمة أو إنهاؤها، أو تشغيل الوسائط وإيقافها. وإذا كانت لوحة المفاتيح ظاهرة: بدء الإملاء الصوتي وإنهاؤه</item>
+    <item>ثلاث نقرات بإصبعين: عناصر الشاشة والبحث فيها. أربع نقرات: الإعدادات</item>
+    <item>نقرتان بإصبعين مع التثبيت: تسمية العنصر</item>
+    <item>السحب بإصبعين للأعلى: القراءة من بداية الشاشة. وللأسفل: القراءة من هنا. والفرك السريع بإصبعين يمينًا ويسارًا: رجوع</item>
+    <item>السحب بثلاث أصابع للأعلى أو للأسفل أو لليسار أو لليمين: تمرير صفحة</item>
+    <item>نقرة بثلاث أصابع: مكان العنصر. نقرتان: إيقاف النطق وتشغيله. ثلاث نقرات: ستارة الشاشة. أربع نقرات: نسخ آخر نص منطوق (أندرويد 13 وأحدث)</item>
+    <item>نقرة بأربع أصابع أعلى الشاشة: أول عنصر. وأسفل الشاشة: آخر عنصر. نقرتان: التدريب على الإيماءات. ثلاث نقرات: قراءة النص الموجود في صورة الشاشة</item>
+    <item>السحب بأربع أصابع لليمين أو لليسار: التطبيق السابق أو التالي (أندرويد 13 وأحدث). وللأسفل: المساعد الصوتي</item>
+    <item>السحب من الحافة السفلية للأعلى حتى يهتز الجوال: الشاشة الرئيسية. ومتابعة السحب حتى يهتز مرة أخرى: التطبيقات الأخيرة</item>
+    <item>السحب من الحافة العلوية للأسفل: الإعدادات السريعة. ومتابعة السحب: الإشعارات. والسحب بثلاث أصابع للأسفل على شريط الحالة: الإشعارات، وللأعلى: الإعدادات السريعة</item>
+    <item>للأسفل ثم لليمين: قائمة القارئ. للأسفل ثم لليسار: المساعد الصوتي. للأعلى ثم لليسار: الإضافات</item>
+    <item>لليمين ثم لليسار: رجوع. لليسار ثم لليمين: التطبيقات الأخيرة. لليسار ثم للأعلى: الإشعارات</item>
+    <item>لليمين ثم للأعلى: القراءة من هنا. لليمين ثم للأسفل: إعداد الدوّار التالي. للأعلى ثم لليمين: ضغط مطول</item>
+    <item>في مربع النص، تجد النسخ والقص واللصق والتحديد في الدوّار ضمن تحرير النص. إبعاد إصبعين عن بعضهما: تحديد النص كله. وتقريبهما: إلغاء التحديد. نقرة بثلاث أصابع مع التثبيت: لصق. نقرتان مع التثبيت: قص. ثلاث نقرات بإصبعين مع التثبيت: إضافة العنصر إلى آخر نص منسوخ. ثلاث نقرات بثلاث أصابع مع التثبيت: الحافظة</item>
+    <item>في الحافظة: انقر نقرتين للصق أو النسخ، واضغط ضغطًا مطولًا للحذف أو الإضافة إلى المفضلة</item>
+    <item>مع لوحة مفاتيح خارجية، اضغط مفتاح Alt مع: السهمين الأيمن والأيسر للتنقل، والأعلى والأسفل للدوّار، وEnter للتنشيط، والمسافة للقائمة، وBackspace للرجوع، وH للعنوان التالي، وF للبحث في الشاشة، وA للقراءة من هنا، وC للنسخ، وV للحافظة، وM للشاشة الرئيسية، وN للإشعارات، وR للتطبيقات الأخيرة، وB للوقت والبطارية، وQ لإيقاف النطق وتشغيله. ومفتاح Ctrl وحده يوقف الكلام</item>
+    <item>في لوحة برايل: ثبّت ست أصابع أولًا. السحب بإصبع لليمين: مسافة، ولليسار: حذف، وللأعلى: إدخال، وللأسفل: إغلاق. وبإصبعين لليسار: حذف كلمة، ولليمين: سماع النص، وللأعلى أو للأسفل: التبديل بين العربية والإنجليزية. وبثلاث أصابع: العودة إلى لوحة المفاتيح السابقة</item>
+    <item>تحديد النص في الدوّار داخل مربع النص: اسحب للأعلى أو للأسفل لاختيار الأحرف أو الكلمات أو الأسطر أو الكل، ثم اسحب لليمين أو لليسار للتحديد. ومع التنقل بالمجموعات من الإعدادات: ينقلك السحب من مجموعة إلى أخرى، ويدخلك السحب بإصبعين لليمين إلى المجموعة، ويخرجك السحب بإصبعين لليسار منها</item>
+    <item>السحب بثلاث أصابع للأسفل في الشاشة الرئيسية: البحث في الجوال. وتوجد الإعدادات الخاصة بتطبيق واحد في قائمة القارئ</item>
+    <item>في لوحة المفاتيح، أبقِ إصبعك على الحرف حتى تظهر الأحرف البديلة، ثم اسحب إلى الحرف المطلوب وارفع إصبعك. وللكتابة ثلاث طرق مثل الآيفون: القياسية، وباللمس، وباللمس المباشر. اخترها من الدوّار ضمن وضع الكتابة أو من الإعدادات</item>
+    <item>التنقل الافتراضي في الدوّار ينقلك من منشور إلى منشور ومن تعليق إلى تعليق دون الأزرار الصغيرة. وتجد هذه الأزرار في الدوّار ضمن الإجراءات. ومن قائمة القارئ تختار وضع الدوّار لكل تطبيق</item>
+    <item>ثلاث ضغطات على الزر الجانبي: إيقاف النطق أو تشغيله</item>
   </string-array>
   <string-array name="symbol_names">
     <item>نقطة</item>
@@ -648,23 +651,23 @@
     <item>علامة استفهام</item>
     <item>علامة استفهام</item>
     <item>علامة تعجب</item>
-    <item>نقطتين</item>
+    <item>نقطتان</item>
     <item>فاصلة منقوطة</item>
     <item>شرطة</item>
     <item>شرطة سفلية</item>
     <item>شرطة مائلة</item>
-    <item>شرطة عكسية</item>
-    <item>آت</item>
+    <item>شرطة مائلة عكسية</item>
+    <item>علامة آت</item>
     <item>مربع</item>
     <item>نجمة</item>
     <item>زائد</item>
     <item>يساوي</item>
     <item>قوس مفتوح</item>
     <item>قوس مغلق</item>
-    <item>بالمية</item>
+    <item>بالمئة</item>
     <item>علامة و</item>
     <item>دولار</item>
-    <item>فاصلة علوية</item>
+    <item>فاصلة عليا</item>
     <item>علامة تنصيص</item>
     <item>مسافة</item>
     <item>سطر جديد</item>

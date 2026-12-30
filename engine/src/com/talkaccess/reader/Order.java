@@ -90,6 +90,28 @@ final class Order {
     return found != null && (found.equals(root) || isInside(found, root)) ? found : null;
   }
 
+  /** The item that is closest to a place, as long as nothing more important comes. */
+  static AccessibilityNodeInfo nearest(
+      AccessibilityNodeInfo root, android.graphics.Rect to,
+      java.util.function.BooleanSupplier goesOn) {
+    AccessibilityNodeInfo best = null;
+    long distance = Long.MAX_VALUE;
+    android.graphics.Rect place = new android.graphics.Rect();
+    AccessibilityNodeInfo item = edge(root, true, Nodes::isStop);
+    for (int i = 0; item != null && i < 200 && goesOn.getAsBoolean(); i++) {
+      item.getBoundsInScreen(place);
+      // The height counts more, because lists go from the top to the bottom.
+      long away = 4L * Math.abs(place.centerY() - to.centerY())
+          + Math.abs(place.centerX() - to.centerX());
+      if (away < distance) {
+        distance = away;
+        best = item;
+      }
+      item = next(item, true, Nodes::isStop);
+    }
+    return best;
+  }
+
   static boolean isInside(AccessibilityNodeInfo node, AccessibilityNodeInfo outer) {
     AccessibilityNodeInfo parent = node.getParent();
     for (int depth = 0; parent != null && depth < MAX_DEPTH; depth++) {

@@ -47,11 +47,24 @@ public final class RotorActivity extends ListActivity {
     for (Rotor.Setting setting : off) {
       rows.add(getString(R.string.rotor_out, getString(setting.title)));
     }
+    rows.add(getString(R.string.rotor_reset));
     rows.notifyDataSetChanged();
   }
 
   @Override
   protected void onListItemClick(ListView list, View view, int place, long id) {
+    if (place == on.size() + off.size()) {
+      on.clear();
+      on.addAll(Rotor.chosen(""));
+      off.clear();
+      for (Rotor.Setting setting : Rotor.Setting.values()) {
+        if (!on.contains(setting)) {
+          off.add(setting);
+        }
+      }
+      save(on.get(0));
+      return;
+    }
     if (place >= on.size()) {
       Rotor.Setting setting = off.remove(place - on.size());
       on.add(setting);
