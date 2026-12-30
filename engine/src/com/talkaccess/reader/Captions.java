@@ -77,6 +77,13 @@ final class Captions {
           TextView shown = view;
           if (shown != null) {
             shown.setText(text);
+            if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+              shown.post(
+                  () ->
+                      Log.i(
+                          "TalkAccess",
+                          "captions " + shown.getHeight() + " " + shown.getLineCount()));
+            }
           }
         });
   }

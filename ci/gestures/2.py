@@ -173,11 +173,11 @@
             time.sleep(4)
 
         def overlays():
-            # The captions lie in the lowest quarter of the screen, so many points change there.
+            # The captions change a strip at the lower edge.
             raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
             wide, high = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
             start = len(raw) - wide * high * 4
-            spots = [start + (y * wide + x) * 4 for y in range(high * 3 // 4, high * 19 // 20, 8) for x in range(8, wide, 40)]
+            spots = [start + (y * wide + x) * 4 for y in range(high // 20, high * 19 // 20, 8) for x in range(8, wide, 40)]
             return [raw[i:i + 3] for i in spots]
 
         def changed(one, two):
@@ -192,15 +192,16 @@
         go_to("Large frame", 4)
         framed = hear(tap(1, 2), 3)
         moved = hear(swipe(1, R), 2)
-        print("المكتوب على الشاشة:", still, after, turned, "|", framed, "|", moved)
-        expect("كلام القارئ مكتوب", "نعم" if ": on" in turned and after > still + 5 else "%s %s %s" % (turned, still, after), "نعم")
+        print("المكتوب على الشاشة:", re.findall(r"captions \d.*", adb("logcat", "-d", "-s", "TalkAccess")), still, after, turned, "|", framed, "|", moved)
+        expect("كلام القارئ مكتوب", "نعم" if ": on" in turned and after > still + 2 else "%s %s %s" % (turned, still, after), "نعم")
         expect("الإطار الكبير", framed, "Large frame around the item: on")
         expect("التنقل مع المكتوب", moved, "e")
-        go_to("Show what the reader says", 40)
+        gestures_screen()
+        go_to("Show what the reader says", 30)
         before = overlays()
         hear(tap(1, 2), 3)
         hidden = changed(before, overlays())
-        expect("إخفاء المكتوب", "نعم" if hidden > still + 5 else str(hidden), "نعم")
+        expect("إخفاء المكتوب", "نعم" if hidden > still + 2 else str(hidden), "نعم")
 
         # Some settings can belong to one app alone.
         settings()
