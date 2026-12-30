@@ -59,6 +59,12 @@ final class Touches {
     void later(long delay);
 
     void buzz();
+
+    /** Whether one finger draws letters now. */
+    boolean isWriting();
+
+    /** What one finger has drawn, in centimeters. */
+    void onLine(List<float[]> line);
   }
 
   private static final long EXPLORE_MS = 170;
@@ -69,7 +75,7 @@ final class Touches {
   private static final long[] BETWEEN_TAPS_MS = {260, 400, 600};
 
   /** Shorter, because opening an item waits for it. */
-  private static final long THIRD_TAP_MS = 240;
+  private static final long THIRD_TAP_MS = 220;
   private static final long HOLD_MS = 600;
 
   /** After a tap of one finger, a finger that stays holds the item. */
@@ -183,6 +189,11 @@ final class Touches {
   private long turnedAt;
   private int buzzed;
 
+  /** One finger draws a letter. Its way is kept as it is. */
+  private boolean writing;
+
+  private final List<float[]> line = new ArrayList<>();
+
   private int taps;
   private int slow;
   private int tapFingers;
@@ -192,6 +203,13 @@ final class Touches {
 
   Touches(Listener listener) {
     this.listener = listener;
+  }
+
+  /** How much longer a finger must stay before an item is chosen, against touches by mistake. */
+  private long wait;
+
+  void setWait(long wait) {
+    this.wait = wait;
   }
 
   /** 0 is the usual time between two taps, and 2 the longest one. */
@@ -220,6 +238,9 @@ final class Touches {
         endTaps();
       }
       mode = Mode.WAITING;
+      writing = listener.isWriting();
+      line.clear();
+      line.add(new float[] {x, y});
       most = 0;
       lifting = false;
       began = time;
@@ -232,7 +253,7 @@ final class Touches {
       if (y > height - EDGE || y < EDGE) {
         mode = Mode.EDGE;
       }
-      listener.later(EXPLORE_MS);
+      listener.later(EXPLORE_MS + wait);
       listener.later(HOLD_ONE_MS);
       listener.later(HOLD_MS);
     } else if (mode == Mode.STROKE || mode == Mode.EDGE) {
@@ -271,6 +292,14 @@ final class Touches {
     if (fingers.size() == 2 && most == 2) {
       follow();
     }
+    if (writing && most == 1 && mode == Mode.WAITING) {
+      float[] at = center();
+      float[] last = line.get(line.size() - 1);
+      if (Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.04) {
+        line.add(at);
+      }
+      return;
+    }
     add(time);
     if (mode == Mode.STROKE && most == 2 && time - began > LONGEST_SWIPE_MS && ways().size() < 2) {
       drag();
@@ -299,6 +328,10 @@ final class Touches {
     }
     Mode ended = mode;
     mode = Mode.NOTHING;
+    if (writing && most == 1 && ended == Mode.WAITING) {
+      listener.onLine(new ArrayList<>(line));
+      return;
+    }
     switch (ended) {
       case WAITING:
         if (time - began <= TAP_MS + 60L * (most - 1)) {
@@ -365,6 +398,9 @@ final class Touches {
   }
 
   private void checkOne(long held) {
+    if (writing) {
+      return;
+    }
     float way = distance();
     if (taps == 1 && tapFingers == 1) {
       if (way > START) {
@@ -376,10 +412,10 @@ final class Touches {
       }
       return;
     }
-    if (held >= EXPLORE_MS && way < REST || held >= SLOW_START_MS) {
+    if (held >= EXPLORE_MS + wait && way < REST || held >= SLOW_START_MS + wait) {
       explore();
-    } else if (held >= EXPLORE_MS) {
-      listener.later(SLOW_START_MS - held);
+    } else if (held >= EXPLORE_MS + wait) {
+      listener.later(SLOW_START_MS + wait - held);
     }
   }
 

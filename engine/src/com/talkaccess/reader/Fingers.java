@@ -20,6 +20,7 @@ import android.view.Display;
 import android.view.MotionEvent;
 import android.view.WindowManager;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -67,6 +68,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     boolean wantsThird();
 
     boolean onPinch(boolean apart);
+
+    boolean isWriting();
+
+    void onLine(List<float[]> line);
 
     /** One finger rests on an item, and another one taps. */
     void onSplitTap();
@@ -193,12 +198,13 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
       endDirect();
       direct = false;
-      if (feelOther(event)) {
+      if (!owner.isWriting() && feelOther(event)) {
         owner.onFirstFinger();
         return;
       }
       direct =
-          owner.isDirectKey(Math.round(event.getX()), Math.round(event.getY())) && !passNext;
+          owner.isDirectKey(Math.round(event.getX()), Math.round(event.getY())) && !passNext
+              && !owner.isWriting();
       if (direct) {
         measure();
         owner.onFirstFinger();
@@ -218,6 +224,10 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         touches.reset();
         sliding = false;
         onKeys = false;
+        if (owner.isWriting()) {
+          down(event, index, time);
+          break;
+        }
         if (passNext || owner.isDirect(Math.round(event.getX()), Math.round(event.getY()))
             && !isAtEdge(event.getY())) {
           passNext = false;
@@ -446,6 +456,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         service.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
     height = all.height();
     touches.setSlow(Settings.get(service).tapPause);
+    touches.setWait(200L * Settings.get(service).selectDelay);
     touches.setScreen(all.width() / perCm, all.height() / perCm);
   }
 
@@ -459,6 +470,16 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   @Override
   public void onTap(float x, float y) {
     owner.onTap(Math.round(x * perCm), Math.round(y * perCm));
+  }
+
+  @Override
+  public boolean isWriting() {
+    return owner.isWriting();
+  }
+
+  @Override
+  public void onLine(List<float[]> line) {
+    owner.onLine(line);
   }
 
   @Override
