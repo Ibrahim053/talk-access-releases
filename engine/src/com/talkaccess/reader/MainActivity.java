@@ -185,6 +185,12 @@ public final class MainActivity extends Activity {
       addSwitch(Settings.UPRIGHT, R.string.keep_upright);
     }
     addButton(getString(R.string.rotor_starts), this::showRotorStarts);
+    addChoice(
+        Settings.SELECT_DELAY, R.string.select_delay,
+        new int[] {
+          R.string.delay_none, R.string.delay_short, R.string.delay_medium, R.string.delay_long
+        },
+        settings.selectDelay);
     addSwitch(Settings.WRAP, R.string.wrap);
     addSwitch(Settings.SIDE_KEY, R.string.side_key);
     addSwitch(Settings.GROUPED, R.string.grouped);
@@ -196,6 +202,7 @@ public final class MainActivity extends Activity {
     addButton(
         getString(R.string.gestures_change),
         () -> startActivity(new Intent(this, GestureActivity.class)));
+    addButton(getString(R.string.gestures_reset), () -> askReset(true));
     if (Build.VERSION.SDK_INT >= 33) {
       addSwitch(Settings.THIRD_TAP, R.string.third_tap);
       addChoice(
@@ -264,6 +271,9 @@ public final class MainActivity extends Activity {
             ? Rotor.KEY_MODES : java.util.Arrays.copyOf(Rotor.KEY_MODES, 2),
         Math.min(settings.keys, Build.VERSION.SDK_INT >= 33 ? 2 : 1));
     addChoice(Settings.ECHO, R.string.echo, ECHOES, settings.echo);
+    addSwitch(Settings.PHONETIC, R.string.say_phonetic);
+    addSwitch(Settings.CAPITALS, R.string.say_capitals);
+    addSwitch(Settings.SHAKE_UNDO, R.string.shake_undo);
     addButton(
         getString(R.string.braille),
         () -> open(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
@@ -349,6 +359,7 @@ public final class MainActivity extends Activity {
     Updater.get(this).listen(updates);
     addButton(getString(R.string.backup_write), this::askWhereToWrite);
     addButton(getString(R.string.backup_read), this::askWhatToRead);
+    addButton(getString(R.string.settings_reset), () -> askReset(false));
   }
 
   private void addHelp() {
@@ -357,6 +368,39 @@ public final class MainActivity extends Activity {
         getString(R.string.practice),
         () -> startActivity(new Intent(this, PracticeActivity.class)));
     addButton(getString(R.string.speed), this::showSpeed);
+  }
+
+  /** Everything as it was at first. The key for Gemini and the user's own names stay. */
+  private void askReset(boolean gestures) {
+    new AlertDialog.Builder(this)
+        .setTitle(gestures ? R.string.gestures_reset : R.string.settings_reset)
+        .setMessage(R.string.reset_ask)
+        .setPositiveButton(
+            R.string.reset_yes,
+            (dialog, which) -> {
+              if (gestures) {
+                Schemes.get(this).reset();
+              } else {
+                settings.stored.edit().clear().apply();
+                settings.reload();
+              }
+              Toast.makeText(this, R.string.reset_done, Toast.LENGTH_LONG).show();
+              recreate();
+            })
+        .setNegativeButton(R.string.close, null)
+        .show();
+  }
+
+  /** So that a new version can stay in the notifications. Asked once, when the reader is on. */
+  private void askForNotices() {
+    if (Build.VERSION.SDK_INT < 33 || !ReaderService.running
+        || settings.stored.getBoolean("asked_notices", false)
+        || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+      return;
+    }
+    settings.stored.edit().putBoolean("asked_notices", true).apply();
+    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 5);
   }
 
   /** A button that turns a setting on or off and says so. */
@@ -400,6 +444,7 @@ public final class MainActivity extends Activity {
     status.setText(ReaderService.running ? R.string.status_on : R.string.status_off);
     boolean asked = !ReaderService.running && Build.VERSION.SDK_INT >= 33;
     restricted.setVisibility(asked ? Button.VISIBLE : Button.GONE);
+    askForNotices();
   }
 
   @Override

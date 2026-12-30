@@ -93,6 +93,14 @@ final class Menu {
       add(titles, tasks, R.string.ocr, this::showOcr);
     }
     add(titles, tasks, R.string.describe, this::showDescribe);
+    add(titles, tasks, R.string.camera, this::openCamera);
+    if (!item.isEmpty()) {
+      add(titles, tasks, R.string.pieces,
+          () -> main.postDelayed(() -> service.perform(Gesture.PIECES), 2 * CLOSE_MS));
+    }
+    if (editor != null) {
+      add(titles, tasks, R.string.rotor_edit, () -> showEditing(editor));
+    }
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.translate, () -> translate(item));
     }
@@ -124,6 +132,10 @@ final class Menu {
         () -> shareText(service.getString(R.string.app_name), READER));
     if (Gesture.CURTAIN.isSupported()) {
       add(titles, tasks, R.string.curtain, () -> main.postDelayed(service::turnCurtain, CLOSE_MS));
+    }
+    if (Gesture.WRITE.isSupported()) {
+      add(titles, tasks, R.string.writing,
+          () -> main.postDelayed(() -> service.perform(Gesture.WRITE), CLOSE_MS));
     }
     add(titles, tasks, R.string.braille,
         () -> main.postDelayed(() -> service.perform(Gesture.BRAILLE), CLOSE_MS));
@@ -157,6 +169,186 @@ final class Menu {
         builder(R.string.menu)
             .setItems(
                 titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  // ---------------------------------------------------------------- writing
+
+  /** All that can be done with the text of the box, in one list. */
+  private void showEditing(AccessibilityNodeInfo box) {
+    box.refresh();
+    List<Actions.Action> all = Actions.toEdit(service, box, engine.typing());
+    List<String> titles = new ArrayList<>();
+    List<Actions.Action> used = new ArrayList<>();
+    for (int i = 1; i < all.size(); i++) {
+      if (all.get(i).id != Actions.SELECT) {
+        titles.add(all.get(i).title);
+        used.add(all.get(i));
+      }
+    }
+    show(
+        builder(R.string.rotor_edit)
+            .setItems(
+                titles.toArray(new String[0]),
+                (window, which) ->
+                    main.postDelayed(
+                        () ->
+                            engine.onGesture(
+                                () -> {
+                                  box.refresh();
+                                  String said = used.get(which).run(service, box);
+                                  speaker.say(
+                                      said == null
+                                          ? service.getString(R.string.act_failed) : said,
+                                      true);
+                                }),
+                        CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  /** The phone was shaken while the user writes. */
+  void askUndo() {
+    if (isShowing()) {
+      return;
+    }
+    show(
+        builder(R.string.undo_ask)
+            .setItems(
+                new String[] {
+                  service.getString(R.string.act_undo), service.getString(R.string.act_redo)
+                },
+                (window, which) ->
+                    main.postDelayed(
+                        () -> service.perform(which == 0 ? Gesture.UNDO : Gesture.REDO), CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  /** What can be done with a line, a word or a letter of an item. */
+  void showPart(Pieces.Part part) {
+    List<String> titles = new ArrayList<>();
+    List<Runnable> tasks = new ArrayList<>();
+    String text = part.text();
+    if (part.editable) {
+      add(titles, tasks, R.string.part_edit,
+          () -> askText(part, R.string.part_edit, text,
+              with -> part.write(part.from, part.to, with, R.string.part_changed)));
+      add(titles, tasks, R.string.part_before,
+          () -> askText(part, R.string.part_before, "",
+              with -> part.write(part.from, part.from, with + gap(part), R.string.part_added)));
+      add(titles, tasks, R.string.part_after,
+          () -> askText(part, R.string.part_after, "",
+              with -> part.write(part.to, part.to, gap(part) + with, R.string.part_added)));
+      add(titles, tasks, R.string.part_delete,
+          () -> later(() -> part.write(part.from, endWithGap(part), "", R.string.deleted_one)));
+    }
+    add(titles, tasks, R.string.act_copy,
+        () -> later(() -> {
+          boolean copied = clips.copy(text);
+          engine.onGesture(part::back);
+          speaker.say(service.getString(copied ? R.string.copied : R.string.no_text), true);
+        }));
+    if (part.begun >= 0) {
+      add(titles, tasks, R.string.part_copy_marked,
+          () -> later(() -> {
+            clips.copy(part.marked());
+            engine.onGesture(part::back);
+            speaker.say(service.getString(R.string.copied) + ": " + part.marked(), true);
+          }));
+      if (part.editable) {
+        add(titles, tasks, R.string.part_delete_marked,
+            () -> later(
+                () -> part.write(
+                    Math.min(part.begun, part.from), Math.max(part.begun, part.to), "",
+                    R.string.deleted_one)));
+      }
+    }
+    add(titles, tasks, R.string.part_begin, () -> later(part::begin));
+    add(titles, tasks, R.string.part_spell,
+        () -> later(() -> {
+          engine.onGesture(part::back);
+          speaker.say(spell(text), true);
+        }));
+    add(titles, tasks, R.string.translate, () -> {
+      later(() -> engine.onGesture(part::back));
+      main.postDelayed(() -> translate(text), 2 * CLOSE_MS);
+    });
+    AlertDialog shown =
+        show(
+            builder(R.string.pieces)
+                .setItems(
+                    titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
+                .setNegativeButton(
+                    R.string.close, (window, which) -> later(() -> engine.onGesture(part::back))));
+    if (shown != null) {
+      shown.setOnCancelListener(window -> later(() -> engine.onGesture(part::back)));
+    }
+  }
+
+  private void later(Runnable task) {
+    main.postDelayed(task, CLOSE_MS);
+  }
+
+  /** Between two lines comes a new line, between two words a space. */
+  private static String gap(Pieces.Part part) {
+    return part.used == 0 ? "" : part.used == 1 || part.used == 3 ? " " : "\n";
+  }
+
+  private static int endWithGap(Pieces.Part part) {
+    return part.used != 0 && part.to < part.all.length()
+            && Character.isWhitespace(part.all.charAt(part.to))
+        ? part.to + 1 : part.to;
+  }
+
+  private interface OnText {
+    void onText(String text);
+  }
+
+  private void askText(Pieces.Part part, int title, String old, OnText answer) {
+    AlertDialog.Builder builder = builder(title);
+    EditText box = new EditText(builder.getContext());
+    box.setText(old);
+    box.setSelection(old.length());
+    show(
+        builder
+            .setView(box)
+            .setPositiveButton(
+                android.R.string.ok,
+                (window, which) -> later(() -> answer.onText(box.getText().toString())))
+            .setNegativeButton(
+                R.string.close, (window, which) -> later(() -> engine.onGesture(part::back))));
+  }
+
+  // ---------------------------------------------------------------- the camera
+
+  void openCamera() {
+    open(new Intent(service, CameraActivity.class));
+  }
+
+  /** A question about the picture of an item. */
+  void askAbout(Rect place) {
+    if (isLocked()) {
+      return;
+    }
+    if (Describer.key(service).isEmpty()) {
+      describe(place);
+      return;
+    }
+    AlertDialog.Builder builder = builder(R.string.act_ask);
+    EditText box = new EditText(builder.getContext());
+    box.setHint(R.string.ask_hint);
+    show(
+        builder
+            .setView(box)
+            .setPositiveButton(
+                android.R.string.ok,
+                (window, which) -> {
+                  String question = box.getText().toString().trim();
+                  if (!question.isEmpty()) {
+                    main.postDelayed(
+                        () -> describer().ask(place, Describer.Wish.QUESTION, question),
+                        2 * CLOSE_MS);
+                  }
+                })
             .setNegativeButton(R.string.close, null));
   }
 
