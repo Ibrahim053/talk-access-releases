@@ -55,6 +55,9 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     /** Whether the app in front gets the fingers as they are, like a game. */
     boolean isDirect(int x, int y);
 
+    /** Whether here is one of the other letters of a held key. */
+    boolean isOtherKey(int x, int y);
+
     /** Whether a key here types at once, without being heard first. */
     boolean isDirectKey(int x, int y);
 
@@ -189,6 +192,11 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     }
     if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
       endDirect();
+      direct = false;
+      if (feelOther(event)) {
+        owner.onFirstFinger();
+        return;
+      }
       direct =
           owner.isDirectKey(Math.round(event.getX()), Math.round(event.getY())) && !passNext;
       if (direct) {
@@ -292,6 +300,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
           owner.onDirectKey(landed.x, landed.y, false);
         }
         break;
+      case MotionEvent.ACTION_MOVE:
+        // After a key was held, the finger looks for one of its letters.
+        if (typing.isEmpty() && feelOther(event)) {
+          direct = false;
+        }
+        break;
       case MotionEvent.ACTION_CANCEL:
         endDirect();
         break;
@@ -304,7 +318,9 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   private void slide(MotionEvent event) {
     switch (event.getActionMasked()) {
       case MotionEvent.ACTION_MOVE:
-        owner.onKey(Math.round(event.getX()), Math.round(event.getY()));
+        if (!feelOther(event)) {
+          owner.onKey(Math.round(event.getX()), Math.round(event.getY()));
+        }
         break;
       case MotionEvent.ACTION_UP:
         sliding = false;
@@ -326,6 +342,23 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     if (started && touches.isResting()) {
       onExplore();
     }
+  }
+
+  /**
+   * The keyboard follows the finger over the other letters of a held key, and types the one where it
+   * is lifted. Android tells the keyboard where the finger is.
+   */
+  private boolean feelOther(MotionEvent event) {
+    if (!owner.isOtherKey(Math.round(event.getX()), Math.round(event.getY()))) {
+      return false;
+    }
+    sliding = false;
+    owner.onKeysEnd();
+    touches.reset();
+    if (controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
+      controller.requestTouchExploration();
+    }
+    return true;
   }
 
   /** Whether a finger is on the keys and has not been lifted. */

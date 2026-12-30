@@ -610,6 +610,11 @@ public final class ReaderService extends AccessibilityService {
     }
 
     @Override
+    public boolean isOtherKey(int x, int y) {
+      return engine != null && engine.typing().isOther(x, y);
+    }
+
+    @Override
     public boolean isDirectKey(int x, int y) {
       return engine != null && settings.keys == Settings.KEYS_DIRECT && engine.isTyping(x, y)
           && !menu.isShowing();
