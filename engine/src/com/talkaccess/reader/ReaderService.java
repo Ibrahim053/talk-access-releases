@@ -118,14 +118,18 @@ public final class ReaderService extends AccessibilityService {
               || action.equals(Intent.ACTION_TIMEZONE_CHANGED)) {
             timers.planClock();
           } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
-            speaker.play(Sounds.UNLOCK);
+            playUnlock();
             lookForUpdate();
           } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
             motion.start();
             KeyguardManager lock = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
             boolean locked = lock != null && lock.isKeyguardLocked();
             // Without a lock the phone is open at once.
-            speaker.play(locked ? Sounds.WAKE : Sounds.UNLOCK);
+            if (locked) {
+              speaker.play(Sounds.WAKE);
+            } else {
+              playUnlock();
+            }
             lookForUpdate();
             second.say(
                 SecondVoice.FOR_STATUS,
@@ -156,6 +160,16 @@ public final class ReaderService extends AccessibilityService {
           }
         }
       };
+
+  private long unlockedAt = -10_000;
+
+  private void playUnlock() {
+    long now = SystemClock.uptimeMillis();
+    if (now - unlockedAt > 1500) {
+      speaker.play(Sounds.UNLOCK);
+    }
+    unlockedAt = now;
+  }
 
   private final InputManager.InputDeviceListener keyboards =
       new InputManager.InputDeviceListener() {

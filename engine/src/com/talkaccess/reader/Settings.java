@@ -51,6 +51,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
       new HashSet<>(Arrays.asList("rate", "marks", "say_hints", "say_kinds", "echo", "say_rows"));
   static final String THIRD_TAP = "third_tap";
   static final String SIDE_KEY = "side_key";
+  static final String TESTS = "test_versions";
   static final String SELECT_DELAY = "select_delay";
   static final String SHAKE_UNDO = "shake_undo";
   static final String WRAP = "wrap";
@@ -366,7 +367,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     boolean usual =
         !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE)
             && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT) && !key.equals(GROUPED)
-            && !key.equals(CAPTIONS) && !key.equals(WRAP) && !key.equals(BIG_FRAME);
+            && !key.equals(CAPTIONS) && !key.equals(WRAP) && !key.equals(TESTS)
+            && !key.equals(BIG_FRAME);
     try {
       return stored.getBoolean(read(key), usual);
     } catch (ClassCastException e) {
