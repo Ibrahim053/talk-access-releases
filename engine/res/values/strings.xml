@@ -413,7 +413,7 @@
   <string name="spelling_none">No more misspelled words</string>
   <string name="spelling_better">maybe %1$s</string>
   <string name="more_letters">Other letters: %1$s</string>
-  <string name="keys_direct">direct, the keyboard feels the finger itself</string>
+  <string name="keys_direct">direct, a touch types at once</string>
   <string name="rotor_main">Default navigation</string>
   <string name="rotor_here">Rotor in this app</string>
   <string name="rotor_starts">Rotor for each app</string>

@@ -251,7 +251,6 @@ final class Typing {
     if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
       pressed = 0;
     }
-    others = false;
     pressed++;
     pressedAt = SystemClock.uptimeMillis();
     spokenAt = SystemClock.uptimeMillis();
@@ -282,9 +281,6 @@ final class Typing {
     for (Key known : keys) {
       before.add(known.name);
     }
-    if (Log.isLoggable("TalkAccessHold2", Log.VERBOSE)) {
-      return false;
-    }
     if (!key.node.refresh()
         || !key.node.getActionList()
             .contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
@@ -295,11 +291,11 @@ final class Typing {
     return true;
   }
 
-  /** The keyboard itself follows the finger over the other letters and types the last one. */
-  volatile boolean others;
-
-  /** Says the other letters that the keyboard shows now. Some keyboards show them only to a finger. */
-  void sayMore(Runnable look) {
+  /**
+   * Says the other letters as soon as the keyboard shows them. Returns false when they are not there
+   * yet. Some keyboards need seconds for it.
+   */
+  boolean sayMore() {
     lookForKeyboard();
     partial = 3;
     readKeys();
@@ -309,26 +305,11 @@ final class Typing {
         more.append(more.length() > 0 ? ", " : "").append(key.name);
       }
     }
-    if (more.length() > 0) {
-      speaker.say(service.getString(R.string.more_letters, more), true);
-    } else if (Log.isLoggable("TalkAccessHold1", Log.VERBOSE)) {
-      others = true;
-      look.run();
+    if (more.length() == 0) {
+      return false;
     }
-    if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
-      for (AccessibilityWindowInfo one : service.getWindows()) {
-        Rect place = new Rect();
-        one.getBoundsInScreen(place);
-        AccessibilityNodeInfo root = one.getRoot();
-        Log.v("TalkAccessWindows", one.getType() + " " + place + " " + one.getTitle() + " "
-            + (root == null ? "-" : root.getPackageName() + " " + root.getChildCount()));
-      }
-      StringBuilder all = new StringBuilder();
-      for (Key key : keys) {
-        all.append(key.name).append(' ').append(key.place.toShortString()).append("; ");
-      }
-      Log.v("TalkAccessWindows", all.toString());
-    }
+    speaker.say(service.getString(R.string.more_letters, more), true);
+    return true;
   }
 
   /** Whether the keyboard tells about a key that was pressed. */
