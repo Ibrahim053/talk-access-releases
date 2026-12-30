@@ -116,7 +116,7 @@ public final class ReaderService extends AccessibilityService {
           String action = String.valueOf(intent.getAction());
           if (resting) {
             if (action.equals(Intent.ACTION_SCREEN_ON) || action.equals(Intent.ACTION_SCREEN_OFF)) {
-              sideKey.changed(action.equals(Intent.ACTION_SCREEN_ON));
+              sideKey.told(action.equals(Intent.ACTION_SCREEN_ON));
             }
             return;
           }
@@ -144,7 +144,7 @@ public final class ReaderService extends AccessibilityService {
             if (engine != null) {
               engine.onScreen(true);
             }
-            sideKey.changed(true);
+            sideKey.told(true);
           } else if (action.equals(Intent.ACTION_POWER_CONNECTED)) {
             sayStatus(R.string.power_on);
           } else if (action.equals(Intent.ACTION_POWER_DISCONNECTED)) {
@@ -152,7 +152,7 @@ public final class ReaderService extends AccessibilityService {
           } else if (action.equals(Intent.ACTION_BATTERY_LOW)) {
             sayStatus(R.string.power_low);
           } else {
-            sideKey.changed(false);
+            sideKey.told(false);
             motion.end();
             if (engine != null) {
               engine.onScreen(false);
