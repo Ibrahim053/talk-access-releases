@@ -1,0 +1,230 @@
+    if "apple" in sys.argv:
+        # The guide of Apple for VoiceOver, and the granular browsing of Jieshuo.
+        version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+
+        def turn_to(name, most=50):
+            for _ in range(most):
+                if name in hear(swipe(1, R, D), 1.3).split(" | "):
+                    return True
+            print("ما لقى في الدوّار:", name)
+            return False
+
+        def section(number):
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", str(number))
+            time.sleep(4)
+
+        def choose(word, most=22):
+            """Goes to an action with swipes down and does it."""
+            seen = []
+            for _ in range(most):
+                item = hear(swipe(1, D), 1.3)
+                if word in item.split(" | "):
+                    return hear(tap(1, 2), 2.5)
+                seen.append(item)
+            print("ما لقى الإجراء:", word, seen)
+            return ""
+
+        def yes(good, text):
+            return "نعم" if good else str(text)
+
+        def line(*points):
+            """One finger draws these points."""
+            whole = []
+            for (a, b), (c, d) in zip(points, points[1:]):
+                whole += [(a + (c - a) * i / 6, b + (d - b) * i / 6) for i in range(6)]
+            whole.append(points[-1])
+            steps = [(frame([whole[0]], "down"), 0.01)]
+            steps += [(frame([p], "move"), 0.005) for p in whole[1:]]
+            return steps + [(frame([whole[-1]], "up"), 0.05)]
+
+        def sounds():
+            return re.findall(r"TalkAccessSound: (\S+)", adb("logcat", "-d", "-s", "TalkAccessSound"))
+
+        adb("shell", "pm", "grant", "com.talkaccess.reader", "android.permission.CAMERA")
+        if version >= 33:
+            adb("shell", "pm", "grant", "com.talkaccess.reader", "android.permission.POST_NOTIFICATIONS")
+
+        # The parts of a message.
+        tool("story")
+        go_to("Hello my friend", 6)
+        begun = hear(swipe(1, L, D), 3)
+        lines = [hear(swipe(1, R), 1.5) for _ in range(4)]
+        back = hear(swipe(1, L), 1.5)
+        larger = hear(swipe(1, D), 1.5)
+        smaller = [hear(swipe(1, U), 1.5), hear(swipe(1, U), 1.5)]
+        words = [hear(swipe(1, R), 1.5) for _ in range(2)]
+        letters = [hear(swipe(1, U), 1.5), hear(swipe(1, R), 1.5)]
+        print("دليل التصفح الدقيق:", begun, "|", lines, "|", back, "|", larger, smaller, words, letters)
+        expect("بدء التصفح الدقيق", begun, "Granular browsing. Lines")
+        expect("أسطر الرسالة", yes(len(set(lines)) >= 3 and all(0 < len(i) < 90 for i in lines[:3]), lines), "نعم")
+        expect("الجمل", larger, "Sentences")
+        expect("الكلمات", yes("Words" in smaller[1] and all(i and " " not in i.strip() for i in words), smaller + words), "نعم")
+        expect("الأحرف", yes("Characters" in letters[0] and len(letters[1]) == 1, letters), "نعم")
+        menu = hear(tap(1, 2), 4)
+        copied = go_to("Copy", 8)
+        done = hear(tap(1, 2), 4)
+        still = hear(swipe(1, R), 2)
+        print("دليل قائمة الجزء:", menu, "|", copied, "|", done, "|", still)
+        expect("نسخ الجزء", done, "Copied")
+        expect("يبقى في التصفح", yes(len(still) == 1 or still in ("space", "Space"), still), "نعم")
+        expect("إنهاء التصفح", hear(swipe(1, L, D), 2.5), "Granular browsing is off")
+
+        # The text itself is changed in there.
+        tool("story")
+        go_to("edit box", 8)
+        begun = hear(swipe(1, L, D), 3)
+        second = [hear(swipe(1, L), 1.5) for _ in range(3)] + [hear(swipe(1, R), 1.5)]
+        hear(tap(1, 2), 4)
+        go_to("Change this part", 4)
+        asked = hear(tap(1, 2), 4)
+        adb("shell", "input", "text", "XY")
+        time.sleep(2)
+        go_to("OK", 12)
+        changed = hear(tap(1, 2), 5)
+        print("دليل تحرير السطر:", begun, "|", second, "|", asked, "|", changed)
+        expect("تعديل السطر", changed, "Changed. second line thereXY")
+        hear(tap(1, 2), 4)
+        go_to("Delete this part", 6)
+        gone = hear(tap(1, 2), 5)
+        print("دليل حذف السطر:", gone)
+        expect("حذف السطر", gone, "third one", "first line")
+        hear(swipe(1, L, D), 2.5)
+        turn_to("Edit")
+        undone = choose("Undo")
+        whole = hear(swipe(1, L), 2) + " | " + hear(swipe(1, R), 2)
+        print("دليل التراجع:", undone, "|", whole)
+        expect("التراجع", undone, "Taken back")
+        expect("رجع السطر", whole, "second line thereXY")
+
+        # All that can be done with a text.
+        turn_to("Edit")
+        offers = [hear(swipe(1, D), 1.3) for _ in range(12)]
+        print("دليل إجراءات الكتابة:", offers)
+        for name in ("Copy all of it", "Cut all of it", "Paste", "Select the word", "Select all", "Undo", "Dictate"):
+            expect("إجراء " + name, " | ".join(offers), name)
+        hear(swipe(1, L), 2)
+        hear(swipe(1, R), 2)
+        turn_to("Edit")
+        word = choose("Select the word")
+        place = hear(tap(3), 2.5)
+        turn_to("Edit")
+        deleted = choose("Delete what is selected, or all")
+        turn_to("Edit")
+        again = choose("Undo")
+        print("دليل الكلمة:", word, "|", place, "|", deleted, "|", again)
+        expect("تحديد الكلمة", word, "selected")
+        expect("ثلاث أصابع تقول المحدد", place, "Selected:")
+        expect("حذف المحدد", deleted, "What was selected is deleted")
+        # Visual lines, and the sizes for selecting.
+        turn_to("Lines")
+        rows = [hear(swipe(1, U), 1.5) for _ in range(2)] + [hear(swipe(1, D), 1.5) for _ in range(2)]
+        turn_to("Text selection")
+        units = [hear(swipe(1, D), 1.3) for _ in range(4)]
+        print("دليل الأسطر:", rows, "|", units)
+        expect("أسطر المربع", " | ".join(rows), "line")
+        expect("وحدات التحديد", " | ".join(units), "Sentences")
+        # A double tap where the user writes moves the cursor to the ends.
+        hear(tap(1, 2), 5)
+        ends = [hear(tap(1, 2), 3), hear(tap(1, 2), 3)]
+        print("دليل طرفي النص:", ends)
+        expect("طرفا النص بنقرتين", yes({"Start of the text", "End of the text"} <= set(" | ".join(ends).split(" | ")), ends), "نعم")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+
+        # A picture has its own actions.
+        tool("story")
+        go_to("small picture", 10)
+        turn_to("Actions")
+        offers = [hear(swipe(1, D), 1.3) for _ in range(4)]
+        print("دليل الصورة:", offers)
+        expect("إجراءات الصورة", " | ".join(offers), "Describe the picture")
+        expect("سؤال عن الصورة", " | ".join(offers), "Ask about the picture")
+
+        # Misspelled words: a swipe to the side chooses a better one.
+        adb("shell", "setprop", "log.tag.TalkAccessSpelling", "VERBOSE")
+        tool("spell")
+        go_to("edit box", 5)
+        turn_to("Misspelled words")
+        wrong = hear(swipe(1, D), 7)
+        if "spell checker" not in wrong:
+            better = [hear(swipe(1, R), 1.5), hear(swipe(1, R), 1.5)]
+            fixed = hear(tap(1, 2), 3)
+            print("دليل التصحيح:", wrong, better, fixed)
+            expect("اختيار التصحيح", yes(better[0] and better[0] != better[1] and "Replaced: " + better[1] in fixed, better + [fixed]), "نعم")
+
+        # Handwriting.
+        tool("spell")
+        go_to("edit box", 5)
+        turn_to("Handwriting")
+        on = hear(swipe(1, D), 3)
+        drawn = [hear(line((0.5, 0.3), (0.5, 0.6)), 3)]
+        drawn += [hear(line((0.3, 0.35), (0.7, 0.35), (0.3, 0.6), (0.7, 0.6)), 3)]
+        other = hear(swipe(2, D), 2)
+        space = hear(swipe(2, R), 2)
+        less = hear(swipe(2, L), 2)
+        kind = [hear(swipe(3, D), 2), hear(tap(3), 2)]
+        off = hear(rub(), 3)
+        print("دليل الكتابة اليدوية:", on, drawn, other, space, less, kind, off)
+        expect("بدء الكتابة اليدوية", on, "Handwriting. Small letters")
+        expect("الحرف المرسوم", yes(drawn[0] in ("l", "i") and drawn[1] == "z", drawn), "نعم")
+        expect("بديل الحرف", yes(len(other) == 1 and other != drawn[1], other), "نعم")
+        expect("مسح", less, "deleted")
+        expect("نوع الأحرف", " ".join(kind), "Capital letters Capital letters")
+        expect("إنهاء الكتابة اليدوية", off, "Handwriting is off")
+        now = hear(swipe(1, L), 2) + hear(swipe(1, R), 2)
+        print("دليل النص بعد الرسم:", now)
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(4)
+        open_menu()
+        go_to("Handwriting", 40)
+        hear(tap(1, 2), 4)
+        app = hear(line((0.7, 0.35), (0.5, 0.3), (0.3, 0.38), (0.5, 0.45), (0.7, 0.52), (0.5, 0.6), (0.3, 0.55)), 4)
+        print("دليل فتح تطبيق بالرسم:", app)
+        expect("البحث عن تطبيق بالرسم", app, "apps:", "No app")
+        hear(rub(), 3)
+
+        # The camera.
+        seen = hear(tap(4, 3), 8)
+        there = go_to("Describe what is in front of me", 8)
+        pressed = hear(tap(1, 2), 4)
+        closed = hear(tap(4, 3), 4)
+        print("دليل الكاميرا:", seen, "|", there, "|", pressed, "|", closed)
+        expect("شاشة الكاميرا", there, "Describe what is in front of me")
+        expect("بدون مفتاح", pressed, "Gemini")
+
+        # The keys of VoiceOver on a keyboard.
+        if version >= 31:
+            tool("story")
+            keys = []
+            for combination in (("113", "57", "22"), ("113", "57", "22"), ("113", "57", "21"), ("113", "57", "45"), ("36",), ("22",)):
+                adb("logcat", "-c")
+                if len(combination) > 1:
+                    adb("shell", "input", "keycombination", *combination)
+                else:
+                    adb("shell", "input", "keyevent", *combination)
+                time.sleep(2)
+                keys.append(" | ".join(heard()))
+            adb("shell", "input", "keycombination", "113", "57", "45")
+            print("دليل المفاتيح:", keys, adb("shell", "dumpsys", "input")[:0])
+
+        # The sounds of the lock, and the news about a new version.
+        adb("shell", "settings", "put", "global", "talk_access_test_update", "1")
+        adb("logcat", "-c")
+        adb("shell", "input", "keyevent", "223")
+        time.sleep(4)
+        locked = sounds()
+        adb("logcat", "-c")
+        adb("shell", "input", "keyevent", "224")
+        time.sleep(3)
+        adb("shell", "wm", "dismiss-keyguard")
+        time.sleep(12)
+        opened = sounds()
+        said = " | ".join(heard())
+        notice = re.findall(r"android\.(?:title|text)=String \(([^)]*)\)", adb("shell", "dumpsys", "notification", "--noredact"))
+        adb("shell", "settings", "put", "global", "talk_access_test_update", "0")
+        print("دليل القفل:", locked, opened, said, [n for n in notice if "ersion" in n])
+        expect("صوت القفل", " ".join(locked), "lock")
+        expect("صوت فتح القفل", yes("unlock" in opened, opened), "نعم")
+        expect("خبر التحديث", said, "new version")
+        expect("إشعار التحديث", " | ".join(notice), "There is a new version")
+        sys.exit(1 if bad else 0)
