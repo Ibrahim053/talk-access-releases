@@ -251,6 +251,12 @@ final class Schemes {
     return names;
   }
 
+  /** All gestures as they were at first. The kept packs stay. */
+  void reset() {
+    apps.clear();
+    save();
+  }
+
   /** Keeps the gestures for all apps under a name. An older pack with this name is replaced. */
   void keep(String name) {
     Map<Integer, String> now = apps.get(ALL);

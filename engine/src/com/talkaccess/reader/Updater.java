@@ -3,6 +3,9 @@
  */
 package com.talkaccess.reader;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -165,9 +168,25 @@ final class Updater {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
             && !((UserManager) context.getSystemService(Context.USER_SERVICE)).isUserUnlocked();
     if (!locked && (stage == Stage.IDLE || stage == Stage.NONE || stage == Stage.FAILED
-        || stage == Stage.NOT_SAFE)) {
+        || stage == Stage.FOUND || stage == Stage.NOT_SAFE)) {
+      lookAgainAfter(AFTER_ERROR_MS);
       check(false, onNew);
     }
+  }
+
+  private static final long EVERY_MS = 6L * 60 * 60 * 1000;
+  private static final long AFTER_ERROR_MS = 30L * 60 * 1000;
+  private static final long REMIND_MS = 24L * 60 * 60 * 1000;
+
+  /** Whether it is time to look again. The clock also goes on while the phone sleeps. */
+  boolean isDue() {
+    long now = System.currentTimeMillis();
+    long next = stored.getLong("next", 0);
+    return now >= next || next - now > EVERY_MS;
+  }
+
+  private void lookAgainAfter(long time) {
+    stored.edit().putLong("next", System.currentTimeMillis() + time).apply();
   }
 
   int build() {
@@ -179,6 +198,7 @@ final class Updater {
         () -> {
           try {
             JSONObject best = findBest();
+            lookAgainAfter(EVERY_MS);
             main.post(
                 () -> {
                   boolean isNew = best != null && best.optInt("build") > Errors.version(context);
@@ -187,8 +207,12 @@ final class Updater {
                     address = best.optString("address");
                     size = best.optLong("size");
                     set(Stage.FOUND);
-                    if (onNew != null && stored.getInt("told", 0) < build) {
-                      stored.edit().putInt("told", build).apply();
+                    long now = System.currentTimeMillis();
+                    long away = Math.abs(now - stored.getLong("told_at", 0));
+                    if (onNew != null
+                        && (stored.getInt("told", 0) < build || away > REMIND_MS)) {
+                      stored.edit().putInt("told", build).putLong("told_at", now).apply();
+                      notifyUser();
                       onNew.run();
                     }
                   } else if (asked) {
@@ -201,6 +225,38 @@ final class Updater {
             }
           }
         });
+  }
+
+  /** Stays in the notifications until the user opens it. */
+  private void notifyUser() {
+    NotificationManager notices =
+        (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+    if (!notices.areNotificationsEnabled()) {
+      return;
+    }
+    // The reader says it itself, so the notification comes without a sound.
+    notices.createNotificationChannel(
+        new NotificationChannel(
+            "updates", context.getString(R.string.group_updates),
+            NotificationManager.IMPORTANCE_LOW));
+    Intent open =
+        new Intent(context, MainActivity.class)
+            .putExtra(MainActivity.SECTION, 7)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    String text = context.getString(R.string.update_notice, build);
+    notices.notify(
+        7,
+        new Notification.Builder(context, "updates")
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(text)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, 7, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+            .build());
   }
 
   static boolean isTest(Context context) {

@@ -45,6 +45,7 @@ final class Sounds {
   static final int LOCK = 32;
   static final int UNLOCK = 33;
   static final int KEY = 34;
+  static final int WAKE = 35;
 
   private static final int[] FILES = {
     R.raw.text, R.raw.row, R.raw.button, R.raw.checkbox, R.raw.toggle, R.raw.radio, R.raw.edit,
@@ -52,7 +53,7 @@ final class Sounds {
     R.raw.hold, R.raw.edge, R.raw.scroll, R.raw.window, R.raw.dialog, R.raw.popup, R.raw.rotor,
     R.raw.done, R.raw.back, R.raw.on, R.raw.off, R.raw.clock,
     R.raw.password, R.raw.progress, R.raw.alert, R.raw.copy, R.raw.delete, R.raw.error,
-    R.raw.lock, R.raw.unlock, R.raw.key
+    R.raw.lock, R.raw.unlock, R.raw.key, R.raw.wake
   };
 
   /** The names of the files in a pack, in the same order. */
@@ -61,7 +62,7 @@ final class Sounds {
     "slider", "dropdown", "tab", "link", "image", "heading", "click",
     "hold", "edge", "scroll", "window", "dialog", "popup", "rotor",
     "done", "back", "on", "off", "clock", "password", "progress",
-    "alert", "copy", "delete", "error", "lock", "unlock", "key"
+    "alert", "copy", "delete", "error", "lock", "unlock", "key", "wake"
   };
 
   /** Medium, quiet and loud. */

@@ -495,6 +495,9 @@ final class Speaker {
   }
 
   void play(int sound) {
+    if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      Log.v("TalkAccessSound", Sounds.NAMES[sound]);
+    }
     if (settings.sounds) {
       effects.play(sound);
     }
