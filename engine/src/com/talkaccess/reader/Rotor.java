@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -63,7 +64,8 @@ final class Rotor {
     SOUNDS(R.string.sounds),
     DUCKING(R.string.lower_others),
     DIRECT(R.string.rotor_direct),
-    BRAILLE(R.string.braille);
+    BRAILLE(R.string.braille),
+    WRITING(R.string.writing);
 
     final int title;
 
@@ -97,6 +99,7 @@ final class Rotor {
         case SELECTION:
           return item != null && item.isEditable() && !item.isPassword();
         case DIRECT:
+        case WRITING:
           return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
         default:
           return true;
@@ -176,7 +179,7 @@ final class Rotor {
           Setting.MISSPELLED, Setting.RATE, Setting.VOLUME,
           Setting.CONTAINERS, Setting.HEADINGS, Setting.LANDMARKS, Setting.LINKS, Setting.IMAGES,
           Setting.BUTTONS, Setting.CONTROLS, Setting.FIELDS, Setting.TABLES, Setting.ROWS,
-          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.MAIN, Setting.BRAILLE);
+          Setting.COLUMNS, Setting.LISTS, Setting.ACTIONS, Setting.MAIN, Setting.BRAILLE, Setting.WRITING);
 
   private final Context context;
   private final Engine engine;
@@ -232,6 +235,7 @@ final class Rotor {
     position = -1;
     turned = false;
     action = 0;
+    wrong = null;
   }
 
   /** Like the iPhone: when the app has actions for an item, up and down go through them. */
@@ -286,7 +290,11 @@ final class Rotor {
       engine.slide(item, more);
       return;
     }
-    Setting now = settingFor(item);
+    use(settingFor(item), item, forward, more);
+  }
+
+  /** Does it for this setting, whatever is chosen in the rotor. */
+  void use(Setting now, AccessibilityNodeInfo item, boolean forward, boolean more) {
     switch (now) {
       case ACTIONS:
         chooseAction(item, forward);
@@ -358,6 +366,9 @@ final class Rotor {
       case BRAILLE:
         ((ReaderService) context).perform(Gesture.BRAILLE);
         break;
+      case WRITING:
+        ((ReaderService) context).perform(Gesture.WRITE);
+        break;
       case ROWS:
         engine.moveInTable(item, true, forward);
         break;
@@ -365,7 +376,7 @@ final class Rotor {
         engine.moveInTable(item, false, forward);
         break;
       case VOLUME:
-        engine.changeVolume(more);
+        Look.changeVolume(context, speaker, more);
         break;
       case RATE:
         Settings settings = Settings.get(context);
@@ -420,7 +431,8 @@ final class Rotor {
 
   private List<Actions.Action> actionsOf(AccessibilityNodeInfo item) {
     return settingFor(item) == Setting.EDIT
-        ? Actions.toEdit(context, item) : Actions.of(context, item);
+        ? Actions.toEdit(context, item, engine.typing())
+        : Actions.of(context, item, engine.typing());
   }
 
   private void chooseAction(AccessibilityNodeInfo item, boolean forward) {
@@ -430,15 +442,46 @@ final class Rotor {
     }
     List<Actions.Action> all = actionsOf(item);
     action = (action + (forward ? 1 : -1) + all.size()) % all.size();
-    speaker.say(all.get(action).title, true);
+    actionTitle = all.get(action).title;
+    speaker.say(actionTitle, true);
   }
+
+  private String actionTitle = "";
 
   /** Does the chosen action. Returns false when only a press is wanted. */
   boolean act(AccessibilityNodeInfo item) {
+    if (item != null && wrong != null && chosenBetter >= 0) {
+      Spelling.Wrong word = wrong;
+      String better = word.better.get(chosenBetter);
+      wrong = null;
+      boolean done = Edits.text(item).equals(wrongText)
+          && engine.typing().edits.replace(item, word.start, word.end, better);
+      speaker.play(done ? Sounds.DONE : Sounds.ERROR);
+      speaker.say(
+          done ? context.getString(R.string.replaced, better)
+              : context.getString(R.string.act_failed),
+          true);
+      return true;
+    }
     if (action == 0 || item == null) {
       return false;
     }
     List<Actions.Action> all = actionsOf(item);
+    if (action >= all.size() || !all.get(action).title.equals(actionTitle)) {
+      // The app has changed its actions since the user has heard this one.
+      action = -1;
+      for (int i = 0; i < all.size(); i++) {
+        if (all.get(i).title.equals(actionTitle)) {
+          action = i;
+        }
+      }
+      if (action < 0) {
+        action = 0;
+        speaker.play(Sounds.ERROR);
+        speaker.say(context.getString(R.string.act_failed), true);
+        return true;
+      }
+    }
     if (action < all.size() && all.get(action).id == Actions.SELECT) {
       action = 0;
       changeSelecting(item);
@@ -465,7 +508,9 @@ final class Rotor {
   }
 
   /** How much a swipe selects, like in the text selection of the iPhone. The last one is all. */
-  private static final Setting[] UNITS = {Setting.CHARACTERS, Setting.WORDS, Setting.LINES, null};
+  private static final Setting[] UNITS = {
+    Setting.CHARACTERS, Setting.WORDS, Setting.LINES, Setting.SENTENCES, null
+  };
 
   private int chosenUnit;
 
@@ -531,10 +576,32 @@ final class Rotor {
     engine.typing().expectCursor();
     item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     String word = text.substring(found.start, found.end);
+    wrong = found;
+    wrongText = text;
+    chosenBetter = -1;
     speaker.say(
         found.better.isEmpty()
-            ? word : word + ", " + context.getString(R.string.spelling_better, found.better),
+            ? word : word + ", " + context.getString(R.string.spelling_better, found.better.get(0)),
         true);
+  }
+
+  /** The wrong word where the user is, and which better one he has chosen. */
+  private Spelling.Wrong wrong;
+
+  private String wrongText = "";
+  private int chosenBetter = -1;
+
+  /** Swipes to the side go through the better words. Returns false when there is none to choose. */
+  boolean chooseBetter(boolean forward) {
+    if (!turned || setting != Setting.MISSPELLED || wrong == null || wrong.better.isEmpty()) {
+      return false;
+    }
+    int count = wrong.better.size();
+    chosenBetter =
+        chosenBetter < 0 ? forward ? 0 : count - 1
+            : (chosenBetter + (forward ? 1 : count - 1)) % count;
+    speaker.say(wrong.better.get(chosenBetter), true);
+    return true;
   }
 
   /** Whether swipes to the side select now. The user has turned the rotor to it in this box. */
@@ -573,6 +640,10 @@ final class Rotor {
       return;
     }
     boolean selecting = editable && anchor >= 0;
+    if ((unit == null ? setting : unit) == Setting.LINES && !selecting
+        && moveByLine(item, text, editable, forward)) {
+      return;
+    }
     anchor = Math.min(anchor, text.length());
     int from = selecting ? head : editable ? item.getTextSelectionEnd() : position;
     boolean fresh = !editable && position < 0;
@@ -589,6 +660,7 @@ final class Rotor {
       place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start);
       place.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end);
       head = to;
+      speaker.play(Sounds.KEY);
       engine.typing().expectCursor();
       item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     }
@@ -617,10 +689,63 @@ final class Rotor {
     }
   }
 
+  /** Whether the next event about moving in a text shall be spoken. */
+  private long lineAt;
+
+  /**
+   * Goes on by one line as it is on the screen. Only the app knows where it breaks a long line.
+   * Returns false when the app does not tell.
+   */
+  private boolean moveByLine(
+      AccessibilityNodeInfo item, String text, boolean editable, boolean forward) {
+    int line = AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE;
+    if (item.isPassword() || (item.getMovementGranularities() & line) == 0) {
+      return false;
+    }
+    int from = item.getTextSelectionEnd();
+    Bundle how = new Bundle();
+    how.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT, line);
+    how.putBoolean(AccessibilityNodeInfo.ACTION_ARGUMENT_EXTEND_SELECTION_BOOLEAN, false);
+    engine.typing().expectCursor();
+    lineAt = SystemClock.uptimeMillis();
+    boolean done =
+        item.performAction(
+            forward
+                ? AccessibilityNodeInfo.ACTION_NEXT_AT_MOVEMENT_GRANULARITY
+                : AccessibilityNodeInfo.ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY,
+            how);
+    if (!done) {
+      lineAt = 0;
+      if (editable && from != (forward ? text.length() : 0)) {
+        return false;
+      }
+      speaker.play(Sounds.EDGE);
+    } else if (editable) {
+      speaker.play(Sounds.KEY);
+    }
+    return true;
+  }
+
+  /** The app tells which part of a text it has gone over. */
+  void onPassed(String text, int from, int to) {
+    if (SystemClock.uptimeMillis() - lineAt > 1000 || from < 0 || to > text.length() || from >= to) {
+      return;
+    }
+    lineAt = 0;
+    String part = text.substring(from, to).trim();
+    speaker.say(spell(part.isEmpty() ? "\n" : part, symbolNames), true);
+  }
+
   private int next(String text, int from, boolean forward) {
     switch (unit == null ? setting : unit) {
       case WORDS:
-        return word(text, from, forward);
+        int end = word(text, from, forward);
+        // Like on the iPhone, the cursor goes behind the space, but a selection ends before it.
+        while (forward && unit == null && anchor < 0 && end < text.length()
+            && (text.charAt(end) == ' ' || text.charAt(end) == '\u00a0')) {
+          end++;
+        }
+        return end;
       case LINES:
         return line(text, from, forward);
       case SENTENCES:

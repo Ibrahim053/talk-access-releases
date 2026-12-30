@@ -51,6 +51,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
       new HashSet<>(Arrays.asList("rate", "marks", "say_hints", "say_kinds", "echo", "say_rows"));
   static final String THIRD_TAP = "third_tap";
   static final String SIDE_KEY = "side_key";
+  static final String SELECT_DELAY = "select_delay";
+  static final String SHAKE_UNDO = "shake_undo";
   static final String WRAP = "wrap";
   static final String SOUND_PACK = "sound_pack";
   static final String SOUND_PACK_CHANGE = "sound_pack_change";
@@ -136,6 +138,11 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean captions;
   volatile boolean bigFrame;
   volatile int tapPause;
+
+  /** 0: at once, 1 to 3: a finger must stay longer before an item is chosen. */
+  volatile int selectDelay;
+
+  volatile boolean shakeUndo;
   private volatile Set<String> ownApps = new HashSet<>();
   private volatile String here = "";
   volatile boolean skipNameless;
@@ -219,6 +226,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     captions = isOn(CAPTIONS);
     bigFrame = isOn(BIG_FRAME);
     tapPause = choice(TAP_PAUSE, 3);
+    selectDelay = choice(SELECT_DELAY, 4);
+    shakeUndo = isOn(SHAKE_UNDO);
     skipNameless = isOn(SKIP_NAMELESS);
     soundLevel = choice(SOUND_LEVEL, 3);
     status = isOn(STATUS);

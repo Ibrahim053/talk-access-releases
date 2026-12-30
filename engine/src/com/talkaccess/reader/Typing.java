@@ -88,11 +88,21 @@ final class Typing {
   private String textNow = "";
   private boolean hidden;
   private long cursorAt;
+  final Edits edits;
+
+  /** The reader writes the text itself, so its letters are not spoken. */
+  private volatile long ownTextAt;
 
   Typing(AccessibilityService service, Speaker speaker, Rotor rotor) {
     this.service = service;
     this.speaker = speaker;
     this.rotor = rotor;
+    edits = new Edits(service, this);
+  }
+
+  void expectOwnText() {
+    ownTextAt = SystemClock.uptimeMillis();
+    typedAt = ownTextAt;
   }
 
   // ---------------------------------------------------------------- the keyboard of the phone
@@ -427,12 +437,21 @@ final class Typing {
     if (inApp != null && typedAt - spokenAt < KEY_MS) {
       liftTypes = typedAt - clickedAt > KEY_MS;
     }
-    CharSequence before = event.getBeforeText();
+    CharSequence given = event.getBeforeText();
+    String before = given == null ? "" : given.toString();
     if (textBefore == null) {
-      textBefore = before == null ? "" : before.toString();
+      textBefore = before;
     }
     textNow = event.getText().isEmpty() ? "" : String.valueOf(event.getText().get(0));
+    if (event.getAddedCount() == 0 && event.getRemovedCount() > 0
+        && event.getRemovedCount() == before.length()) {
+      // The box is empty now. Android gives its hint for the text.
+      textNow = "";
+    }
     hidden = event.isPassword();
+    if (!hidden) {
+      edits.onChange(before, textNow, typedAt);
+    }
   }
 
   /** Says what is new since the last time, however many steps the keyboard took for it. */
@@ -440,7 +459,7 @@ final class Typing {
     String old = textBefore;
     String now = textNow;
     textBefore = null;
-    if (old == null || old.equals(now)) {
+    if (old == null || old.equals(now) || typedAt - ownTextAt < KEY_MS) {
       return;
     }
     int start = 0;
@@ -548,6 +567,51 @@ final class Typing {
 
   // ---------------------------------------------------------------- copy, cut and paste
 
+  /** Writes at the end of the box. */
+  void append(AccessibilityNodeInfo box, String text) {
+    if (box == null) {
+      speaker.say(service.getString(R.string.assistant_no_box), true);
+      return;
+    }
+    String old = Edits.text(box);
+    boolean done =
+        edits.replace(box, old.length(), old.length(), old.isEmpty() ? text : " " + text);
+    speaker.play(done ? Sounds.DONE : Sounds.ERROR);
+    speaker.say(done ? text : service.getString(R.string.act_failed), true);
+  }
+
+  /**
+   * Writes a letter that was drawn at the cursor.
+   *
+   * @param instead whether the letter before the cursor goes away first
+   */
+  void draw(AccessibilityNodeInfo box, String letter, boolean instead) {
+    String text = Edits.text(box);
+    int one = Math.max(0, Math.min(box.getTextSelectionStart(), text.length()));
+    int two = Math.max(0, Math.min(box.getTextSelectionEnd(), text.length()));
+    int start = Math.min(one, two);
+    int end = Math.max(one, two);
+    String gone = "";
+    if (instead && start == end) {
+      if (start == 0) {
+        speaker.play(Sounds.EDGE);
+        return;
+      }
+      start = text.offsetByCodePoints(start, -1);
+    }
+    gone = text.substring(start, end);
+    if (!edits.replace(box, start, end, letter)) {
+      speaker.play(Sounds.ERROR);
+      speaker.say(service.getString(R.string.act_failed), true);
+      return;
+    }
+    speaker.play(letter.isEmpty() ? Sounds.DELETE : Sounds.KEY);
+    speaker.say(
+        letter.isEmpty()
+            ? service.getString(R.string.deleted, rotor.spell(gone)) : rotor.spell(letter),
+        true);
+  }
+
   /** Copies or cuts what is selected in the box, or puts the last copied text into it. */
   void edit(AccessibilityNodeInfo box, int action) {
     if (box == null) {
@@ -555,7 +619,7 @@ final class Typing {
       return;
     }
     if (action == AccessibilityNodeInfo.ACTION_PASTE) {
-      boolean done = box.performAction(action);
+      boolean done = box.performAction(action) || edits.insertCopied(box);
       expectText();
       answer(done, done ? R.string.pasted : R.string.act_failed);
       return;
