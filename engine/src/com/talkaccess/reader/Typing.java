@@ -244,6 +244,11 @@ final class Typing {
     spokenBy(key.name);
   }
 
+  /** The finger knows this key, although it is not spoken yet. */
+  void expect(Key key) {
+    spokenBy(key.name);
+  }
+
   private void spokenBy(String name) {
     spoken = name;
     spokenAt = SystemClock.uptimeMillis();
@@ -514,6 +519,12 @@ final class Typing {
     // With words only, a letter is never spoken, also when several come late together. A whole word
     // that no finger has typed, like a correction or a pasted text, is spoken.
     boolean byKeys = typedAt - pressedAt < 3 * KEY_MS && !letters.trim().contains(" ");
+    // While the finger types, it hears each key itself. What the keyboard does with the letters
+    // meanwhile is not worth a word, except when it puts another word there.
+    boolean corrected = end - start > 1 && start + same < old.length();
+    if (byKeys && Settings.get(service).keys == Settings.KEYS_LIFT && !corrected) {
+      heard = true;
+    }
     String word =
         echo == Settings.ECHO_LETTERS || letters.length() != 1 && !heard && !byKeys ? "" : wordBefore(now, end);
     boolean says = echo != Settings.ECHO_WORDS || letters.length() > 1 && !byKeys;
@@ -558,7 +569,7 @@ final class Typing {
 
   void onCursor(AccessibilityEvent event, AccessibilityNodeInfo current) {
     long now = SystemClock.uptimeMillis();
-    if (now - typedAt < Engine.TYPING_MS || now - cursorAt < 2 * Engine.TYPING_MS
+    if (now - typedAt < 2 * KEY_MS || isPressing() || now - cursorAt < 2 * Engine.TYPING_MS
         || event.isPassword()) {
       return;
     }

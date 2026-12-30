@@ -85,6 +85,11 @@ final class Menu {
     List<String> titles = new ArrayList<>();
     List<Runnable> tasks = new ArrayList<>();
     add(titles, tasks, R.string.clipboard, () -> showClips(Clips.RECENT));
+    String shown = engine.app();
+    if (!shown.isEmpty() && !shown.equals(service.getPackageName())) {
+      titles.add(service.getString(R.string.share_app, appName(shown)));
+      tasks.add(() -> chooseSharing(shown));
+    }
     add(titles, tasks, R.string.assistant,
         () -> main.postDelayed(() -> service.perform(Gesture.ASSISTANT), CLOSE_MS));
     add(titles, tasks, R.string.items, () -> main.postDelayed(this::collectItems, CLOSE_MS));
@@ -125,8 +130,6 @@ final class Menu {
       add(titles, tasks, R.string.rotor_choose,
           () -> open(new Intent(service, RotorActivity.class)));
       add(titles, tasks, R.string.rotor_here, () -> chooseRotorStart(app));
-      titles.add(service.getString(R.string.share_app, appName(app)));
-      tasks.add(() -> shareText(appName(app), PLAY + app));
     }
     add(titles, tasks, R.string.share_reader,
         () -> shareText(service.getString(R.string.app_name), READER));
@@ -364,6 +367,72 @@ final class Menu {
     } catch (android.content.pm.PackageManager.NameNotFoundException e) {
       return app;
     }
+  }
+
+  /** The link of the store works for everybody. The file also works without the store. */
+  private void chooseSharing(String app) {
+    show(
+        builder(R.string.share_link)
+            .setItems(
+                new String[] {
+                  service.getString(R.string.share_link), service.getString(R.string.share_file)
+                },
+                (window, which) -> main.postDelayed(() -> shareApp(app, which == 1), CLOSE_MS))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  void shareApp(String app, boolean asFile) {
+    String title = appName(app);
+    if (!asFile) {
+      shareText(title, PLAY + app);
+      return;
+    }
+    if (isLocked()) {
+      return;
+    }
+    android.content.pm.ApplicationInfo info;
+    try {
+      info = service.getPackageManager().getApplicationInfo(app, 0);
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      tell(service.getString(R.string.app_gone));
+      return;
+    }
+    if (info.splitSourceDirs != null && info.splitSourceDirs.length > 0) {
+      // Such an app is made of many files, and one of them alone cannot be installed.
+      tell(service.getString(R.string.share_parts));
+      return;
+    }
+    speaker.say(service.getString(R.string.share_wait), true);
+    new Thread(
+            () -> {
+              java.io.File folder = new java.io.File(service.getCacheDir(), "shared");
+              folder.mkdirs();
+              java.io.File file = new java.io.File(folder, app + ".apk");
+              try {
+                for (java.io.File old : folder.listFiles()) {
+                  if (old.getName().endsWith(".apk")) {
+                    old.delete();
+                  }
+                }
+                java.nio.file.Files.copy(new java.io.File(info.sourceDir).toPath(), file.toPath());
+              } catch (java.io.IOException | RuntimeException e) {
+                tell(service.getString(R.string.act_failed));
+                return;
+              }
+              android.net.Uri address =
+                  com.talkaccess.ext.ui.SharedFiles.address(service, file);
+              Intent send =
+                  new Intent(Intent.ACTION_SEND)
+                      .setType("application/vnd.android.package-archive")
+                      .putExtra(Intent.EXTRA_STREAM, address)
+                      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+              send.setClipData(android.content.ClipData.newRawUri("", address));
+              main.post(
+                  () -> open(Intent.createChooser(
+                          send, service.getString(R.string.share_app, title))
+                      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+            })
+        .start();
   }
 
   private void shareText(String title, String address) {
