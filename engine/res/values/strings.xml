@@ -420,7 +420,7 @@
   <string name="start_usual">as chosen last</string>
   <string name="share_app">Share %1$s</string>
   <string name="share_reader">Share Talk Access</string>
-  <string name="side_key">Three presses of the side button turn the speech off and on</string>
+  <string name="side_key">Three presses of the side button turn Talk Access off and on</string>
   <string name="describe">Describe pictures</string>
   <string name="describe_item">What this item shows, with Gemini</string>
   <string name="describe_screen">What the whole screen shows, with Gemini</string>
@@ -536,6 +536,12 @@
   <string name="reset_yes">Reset</string>
   <string name="reset_done">It is reset</string>
   <string name="update_tests">Get test versions before they are for all</string>
+  <string name="reader_rests">Talk Access rests. To get it back, press the side button three times, or both volume keys together</string>
+  <string name="share_link">Share the link of the app</string>
+  <string name="share_file">Share the file of the app, APK</string>
+  <string name="share_wait">Getting the file ready</string>
+  <string name="share_parts">This app is made of many files. Share its link</string>
+  <string name="app_details">App info</string>
   <string-array name="sound_names">
     <item>A text</item>
     <item>A row that you can press</item>

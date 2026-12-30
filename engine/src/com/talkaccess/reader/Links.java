@@ -126,31 +126,53 @@ final class Links {
     return cut > 0 && text.length() - cut < 25 && MORE.matcher(text.substring(cut)).matches();
   }
 
-  /** Where the last word is on the screen. */
-  private static Rect lastLetters(AccessibilityNodeInfo item) {
-    int length = item.getText().length();
+  /** Where the link of a text is, when there is only one and the app tells its place, or null. */
+  static Rect placeOfOne(AccessibilityNodeInfo item) {
+    CharSequence text = item.getText();
+    if (!(text instanceof Spanned) || item.isEditable()) {
+      return null;
+    }
+    Spanned all = (Spanned) text;
+    ClickableSpan[] spans = all.getSpans(0, all.length(), ClickableSpan.class);
+    if (spans.length != 1) {
+      return null;
+    }
+    int middle = (all.getSpanStart(spans[0]) + all.getSpanEnd(spans[0])) / 2;
+    return letter(item, Math.max(0, middle));
+  }
+
+  /** Where one letter of the text is on the screen, or null. */
+  private static Rect letter(AccessibilityNodeInfo item, int place) {
     Rect all = new Rect();
     item.getBoundsInScreen(all);
-    if (item.getAvailableExtraData()
-        .contains(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY)) {
-      Bundle wanted = new Bundle();
-      wanted.putInt(
-          AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, length - 2);
-      wanted.putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, 1);
-      if (item.refreshWithExtraData(
-          AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY, wanted)) {
-        Parcelable[] places =
-            item.getExtras()
-                .getParcelableArray(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY);
-        if (places != null && places.length > 0 && places[0] instanceof RectF) {
-          Rect letter = new Rect();
-          ((RectF) places[0]).round(letter);
-          if (!letter.isEmpty() && Rect.intersects(all, letter)) {
-            return letter;
-          }
-        }
-      }
+    String key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY;
+    if (!item.getAvailableExtraData().contains(key)) {
+      return null;
     }
+    Bundle wanted = new Bundle();
+    wanted.putInt(
+        AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, place);
+    wanted.putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, 1);
+    if (!item.refreshWithExtraData(key, wanted)) {
+      return null;
+    }
+    Parcelable[] places = item.getExtras().getParcelableArray(key);
+    if (places == null || places.length == 0 || !(places[0] instanceof RectF)) {
+      return null;
+    }
+    Rect letter = new Rect();
+    ((RectF) places[0]).round(letter);
+    return !letter.isEmpty() && Rect.intersects(all, letter) ? letter : null;
+  }
+
+  /** Where the last word is on the screen. */
+  private static Rect lastLetters(AccessibilityNodeInfo item) {
+    Rect found = letter(item, item.getText().length() - 2);
+    if (found != null) {
+      return found;
+    }
+    Rect all = new Rect();
+    item.getBoundsInScreen(all);
     if (all.isEmpty()) {
       return null;
     }

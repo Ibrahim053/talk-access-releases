@@ -160,4 +160,45 @@ final class Look {
     text = cursor.isEmpty() ? text : cursor + ", " + text;
     speaker.say(text.isEmpty() ? service.getString(R.string.no_text) : text, true);
   }
+
+  /** A button or a picture often waits for a real finger, like the one that records a message. */
+  static boolean wantsFinger(AccessibilityNodeInfo item) {
+    int kind = Sounds.of(item);
+    return kind == Sounds.BUTTON || kind == Sounds.IMAGE || kind == Sounds.LINK
+        || kind == Sounds.SLIDER;
+  }
+
+  /** Since Android 12 the system shows the picture of an app while it opens. */
+  static boolean isPictureOfApp(AccessibilityEvent event) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      return false;
+    }
+    AccessibilityNodeInfo source = event.getSource();
+    if (source == null) {
+      // The picture has gone already, or it cannot be reached yet.
+      return "android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()));
+    }
+    AccessibilityNodeInfo item = Order.edge(source, true, Nodes::isStop);
+    return item != null && isOpening(item) && Nodes.name(item).equals(join(event));
+  }
+
+  /** The status bar tells about itself while the user works in an app. */
+  static boolean isBehind(AccessibilityService service, int id) {
+    for (AccessibilityWindowInfo window : service.getWindows()) {
+      if (window.getId() == id) {
+        return window.getType() == AccessibilityWindowInfo.TYPE_SYSTEM
+            && !window.isActive() && !window.isFocused();
+      }
+    }
+    return false;
+  }
+
+  /** Some apps only name the action and forget to say that the item can be pressed. */
+  static boolean offers(AccessibilityNodeInfo node, boolean isLong) {
+    return (isLong ? node.isLongClickable() : node.isClickable())
+        || node.getActionList().contains(
+            isLong
+                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK
+                : AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+  }
 }
