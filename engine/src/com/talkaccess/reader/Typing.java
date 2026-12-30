@@ -251,6 +251,7 @@ final class Typing {
     if (SystemClock.uptimeMillis() - pressedAt > 3 * KEY_MS) {
       pressed = 0;
     }
+    others = false;
     pressed++;
     pressedAt = SystemClock.uptimeMillis();
     spokenAt = SystemClock.uptimeMillis();
@@ -291,8 +292,11 @@ final class Typing {
     return true;
   }
 
-  /** Says the other letters that the keyboard shows now. */
-  void sayMore() {
+  /** The keyboard itself follows the finger over the other letters and types the last one. */
+  volatile boolean others;
+
+  /** Says the other letters that the keyboard shows now. Some keyboards show them only to a finger. */
+  void sayMore(Runnable look) {
     lookForKeyboard();
     partial = 3;
     readKeys();
@@ -304,6 +308,9 @@ final class Typing {
     }
     if (more.length() > 0) {
       speaker.say(service.getString(R.string.more_letters, more), true);
+    } else {
+      others = true;
+      look.run();
     }
   }
 

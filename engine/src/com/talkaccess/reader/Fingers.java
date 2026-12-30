@@ -257,12 +257,16 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   }
 
   /** The keyboard feels the finger that stays on the key, and shows the other letters itself. */
-  void passKey() {
+  void passKey(boolean look) {
     if (started && sliding
         && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
       sliding = false;
       touches.reset();
-      controller.requestDelegating();
+      if (look) {
+        controller.requestTouchExploration();
+      } else {
+        controller.requestDelegating();
+      }
     }
   }
 

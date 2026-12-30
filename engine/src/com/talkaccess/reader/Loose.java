@@ -81,7 +81,7 @@ final class Loose {
       if (parent != null && parent.getChildCount() > 1) {
         part = node;
       }
-      if (parent != null && (parent.isScrollable() || parent.getCollectionInfo() != null)) {
+      if (parent != null && Nodes.isList(parent)) {
         return part;
       }
       node = parent;
