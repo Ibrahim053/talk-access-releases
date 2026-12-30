@@ -350,6 +350,7 @@ public final class MainActivity extends Activity {
   private void addUpdates() {
     update = addButton("", this::pressUpdate);
     addSwitch(Settings.AUTO_UPDATE, R.string.update_auto);
+    addSwitch(Settings.TESTS, R.string.update_tests);
     updates =
         stage -> {
           String text = Updater.get(this).describe();

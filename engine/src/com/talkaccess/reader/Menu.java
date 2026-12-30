@@ -285,6 +285,7 @@ final class Menu {
   }
 
   private void later(Runnable task) {
+    engine.expectReturn();
     main.postDelayed(task, CLOSE_MS);
   }
 
