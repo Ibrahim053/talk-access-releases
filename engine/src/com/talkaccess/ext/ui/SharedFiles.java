@@ -17,7 +17,7 @@ import java.io.FileNotFoundException;
 /** Lets another app read the one file that the user shares with it, and nothing else. */
 public final class SharedFiles extends ContentProvider {
 
-  static Uri address(Context context, File file) {
+  public static Uri address(Context context, File file) {
     return new Uri.Builder()
         .scheme("content")
         .authority(context.getPackageName() + ".files")
@@ -63,7 +63,9 @@ public final class SharedFiles extends ContentProvider {
 
   @Override
   public String getType(Uri uri) {
-    return "application/octet-stream";
+    String name = String.valueOf(uri.getLastPathSegment());
+    return name.endsWith(".jpg") ? "image/jpeg"
+        : name.endsWith(".zip") ? "application/zip" : "application/octet-stream";
   }
 
   @Override

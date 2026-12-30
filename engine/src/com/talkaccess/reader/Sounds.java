@@ -44,6 +44,7 @@ final class Sounds {
   static final int ERROR = 31;
   static final int LOCK = 32;
   static final int UNLOCK = 33;
+  static final int KEY = 34;
 
   private static final int[] FILES = {
     R.raw.text, R.raw.row, R.raw.button, R.raw.checkbox, R.raw.toggle, R.raw.radio, R.raw.edit,
@@ -51,7 +52,16 @@ final class Sounds {
     R.raw.hold, R.raw.edge, R.raw.scroll, R.raw.window, R.raw.dialog, R.raw.popup, R.raw.rotor,
     R.raw.done, R.raw.back, R.raw.on, R.raw.off, R.raw.clock,
     R.raw.password, R.raw.progress, R.raw.alert, R.raw.copy, R.raw.delete, R.raw.error,
-    R.raw.lock, R.raw.unlock
+    R.raw.lock, R.raw.unlock, R.raw.key
+  };
+
+  /** The names of the files in a pack, in the same order. */
+  static final String[] NAMES = {
+    "text", "row", "button", "checkbox", "toggle", "radio", "edit",
+    "slider", "dropdown", "tab", "link", "image", "heading", "click",
+    "hold", "edge", "scroll", "window", "dialog", "popup", "rotor",
+    "done", "back", "on", "off", "clock", "password", "progress",
+    "alert", "copy", "delete", "error", "lock", "unlock", "key"
   };
 
   /** Medium, quiet and loud. */
@@ -59,13 +69,36 @@ final class Sounds {
 
   private final SoundPool pool =
       new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(Speaker.AUDIO).build();
-  private final int[] loaded = new int[FILES.length];
+  private volatile int[] loaded = new int[0];
   private final Settings settings;
+  private final Context context;
+  private String used;
 
   Sounds(Context context) {
+    this.context = context;
     settings = Settings.get(context);
+    usePack();
+  }
+
+  /** Loads the sounds of the chosen pack. What the pack does not have comes from the reader. */
+  synchronized void usePack() {
+    String pack = settings.soundPack + "\n" + settings.soundPackChange;
+    if (pack.equals(used)) {
+      return;
+    }
+    used = pack;
+    int[] old = loaded;
+    int[] now = new int[FILES.length];
     for (int i = 0; i < FILES.length; i++) {
-      loaded[i] = pool.load(context, FILES[i], 1);
+      java.io.File own = SoundPacks.find(context, settings.soundPack, NAMES[i]);
+      now[i] = own == null ? 0 : pool.load(own.getPath(), 1);
+      if (now[i] == 0) {
+        now[i] = pool.load(context, FILES[i], 1);
+      }
+    }
+    loaded = now;
+    for (int sound : old) {
+      pool.unload(sound);
     }
   }
 
@@ -80,7 +113,11 @@ final class Sounds {
 
   void play(int sound) {
     float level = LEVELS[settings.soundLevel];
-    pool.play(loaded[sound], level, level, 1, 0, 1);
+    int[] all = loaded;
+    if (sound >= all.length) {
+      return;
+    }
+    pool.play(all[sound], level, level, 1, 0, 1);
   }
 
   void close() {
