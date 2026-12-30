@@ -977,7 +977,7 @@ final class Engine {
 
   /** An item for the swipes. What has no name at all is left out, unless the user wants it. */
   boolean isItem(AccessibilityNodeInfo node) {
-    return Nodes.isStop(node) && !(Settings.get(service).skipNameless && Names.isNameless(node));
+    return Nodes.isStop(node) && !Names.isSkipped(Settings.get(service), node);
   }
 
   void select(boolean more) {
