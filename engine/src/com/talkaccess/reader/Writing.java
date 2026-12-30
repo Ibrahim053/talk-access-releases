@@ -281,6 +281,11 @@ final class Writing {
       case Touches.SCRUB:
         end();
         return true;
+      case Touches.TURN_RIGHT:
+      case Touches.TURN_LEFT:
+        // Another setting of the rotor ends it too.
+        end();
+        return false;
       default:
         return false;
     }

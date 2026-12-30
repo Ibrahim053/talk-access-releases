@@ -498,7 +498,7 @@
   <string name="part_delete_marked">Delete from the beginning to here</string>
   <string name="part_spell">Spell this part</string>
   <string name="writing">Handwriting</string>
-  <string name="ink_on">Handwriting. %1$s. Draw a letter with one finger</string>
+  <string name="ink_on">Handwriting. %1$s. Draw a letter with one finger. A scrub with two fingers ends it</string>
   <string name="ink_off">Handwriting is off</string>
   <string name="ink_small">Small letters</string>
   <string name="ink_large">Capital letters</string>
@@ -736,7 +736,7 @@
     <item>Default navigation in the rotor goes from post to post or comment to comment without the small buttons. The buttons are under Actions. In the menu of the reader you choose for each app where the rotor stands</item>
     <item>Three presses of the side button: speech off or on</item>
     <item>Granular browsing: left, then down. The item is split into lines. Swipe to the side to go from part to part, up or down for letters, words, lines, sentences or paragraphs, and tap twice to copy, change or delete a part. The same gesture ends it</item>
-    <item>Handwriting in the rotor (Android 13 and later): draw a letter with one finger. Two fingers to the right: space, to the left: delete, up or down: another letter that looks like it. Three fingers up or down: the kind of letters. A scrub with two fingers ends it</item>
+    <item>Handwriting in the menu, or in the rotor when you add it (Android 13 and later): draw a letter with one finger. Two fingers to the right: space, to the left: delete, up or down: another letter that looks like it. Three fingers up or down: the kind of letters. A scrub with two fingers ends it</item>
     <item>Misspelled words in the rotor: swipe to the side to choose a better word, and tap twice to use it</item>
     <item>On a keyboard, Ctrl and Alt together work like the VO keys of VoiceOver. With Q, letters alone move: H for headings, L for links, B for buttons</item>
   </string-array>

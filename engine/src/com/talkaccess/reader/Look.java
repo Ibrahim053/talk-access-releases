@@ -164,6 +164,10 @@ final class Look {
   /** A button or a picture often waits for a real finger, like the one that records a message. */
   static boolean wantsFinger(AccessibilityNodeInfo item) {
     int kind = Sounds.of(item);
+    if (!offers(item, true)) {
+      // A row around it may know what holding means. Otherwise the finger is passed on anyway.
+      return false;
+    }
     return kind == Sounds.BUTTON || kind == Sounds.IMAGE || kind == Sounds.LINK
         || kind == Sounds.SLIDER;
   }
