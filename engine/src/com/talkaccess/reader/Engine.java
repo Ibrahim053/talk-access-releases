@@ -173,13 +173,29 @@ final class Engine {
     void take(Rect place);
   }
 
-  /** Holds the item, or lets the app feel the finger when the item knows no long press. */
-  void hold(Consumer passOn) {
+  /**
+   * After a double tap the finger stays: the app feels it, like on the iPhone. Only a row of a list
+   * is held by its own action, because that also works with a finger that leaves early.
+   */
+  void hold(boolean canPass, Consumer passOn) {
     onGesture(
         () -> {
           AccessibilityNodeInfo node = here();
-          for (int depth = 0; node != null && depth < 20; depth++) {
-            if (offers(node, true)) {
+          if (node != null && typing.isKeyboard(node.getWindowId())) {
+            Typing.Key key = typing.at(currentPlace.centerX(), currentPlace.centerY());
+            if (key != null) {
+              holdKey(key, () -> speaker.play(Sounds.ERROR));
+              return;
+            }
+          }
+          Rect link = node == null ? null : Links.placeOfOne(node);
+          if (link != null && touch(link, true)) {
+            speaker.play(Sounds.HOLD);
+            return;
+          }
+          boolean finger = canPass && node != null && Look.wantsFinger(node);
+          for (int depth = 0; !finger && node != null && depth < 20; depth++) {
+            if (Look.offers(node, true)) {
               click(true);
               return;
             }
@@ -586,7 +602,7 @@ final class Engine {
   }
 
   private void onWindow(AccessibilityEvent event) {
-    if (isBehind(event.getWindowId())) {
+    if (Look.isBehind(service, event.getWindowId())) {
       return;
     }
     String name = String.valueOf(event.getPackageName());
@@ -606,7 +622,7 @@ final class Engine {
     }
     // The lock screen calls itself the notifications. Its name is said by sayLock.
     boolean lock = Sleep.isSystem(event) && sleep.isWaking();
-    String title = lock || isPictureOfApp(event) ? "" : Look.join(event);
+    String title = lock || Look.isPictureOfApp(event) ? "" : Look.join(event);
     if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
       Log.v("TalkAccessWindow", event.getClassName() + ": " + title);
     }
@@ -620,31 +636,6 @@ final class Engine {
     waits = 0;
     handler.removeCallbacks(enterWindow);
     handler.postDelayed(enterWindow, NEW_WINDOW_MS);
-  }
-
-  /** Since Android 12 the system shows the picture of an app while it opens. */
-  private static boolean isPictureOfApp(AccessibilityEvent event) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-      return false;
-    }
-    AccessibilityNodeInfo source = event.getSource();
-    if (source == null) {
-      // The picture has gone already, or it cannot be reached yet.
-      return "android.widget.FrameLayout".contentEquals(String.valueOf(event.getClassName()));
-    }
-    AccessibilityNodeInfo item = Order.edge(source, true, Nodes::isStop);
-    return item != null && Look.isOpening(item) && Nodes.name(item).equals(Look.join(event));
-  }
-
-  /** The status bar tells about itself while the user works in an app. */
-  private boolean isBehind(int id) {
-    for (AccessibilityWindowInfo window : service.getWindows()) {
-      if (window.getId() == id) {
-        return window.getType() == AccessibilityWindowInfo.TYPE_SYSTEM
-            && !window.isActive() && !window.isFocused();
-      }
-    }
-    return false;
   }
 
   /** Puts the reader on the first item, or on the text box where the user can write. */
@@ -875,7 +866,8 @@ final class Engine {
     if (source == null || source.equals(current)) {
       return;
     }
-    if (typing.isKeyboard(source.getWindowId()) && typing.isPressing()) {
+    if (typing.isKeyboard(source.getWindowId())
+        && (typing.isPressing() || Settings.get(service).keys != Settings.KEYS_DOUBLE)) {
       // Some keyboards take the reader to the key that was typed. The user is in the text.
       handler.removeCallbacks(backToText);
       handler.postDelayed(backToText, 400);
@@ -973,7 +965,7 @@ final class Engine {
   private void lookForHold() {
     AccessibilityNodeInfo node = current;
     for (int depth = 0; node != null && depth < 8 && !holdable; depth++) {
-      holdable = offers(node, true);
+      holdable = Look.offers(node, true);
       node = node.getParent();
     }
   }
@@ -1822,15 +1814,6 @@ final class Engine {
         true);
   }
 
-  /** Some apps only name the action and forget to say that the item can be pressed. */
-  private static boolean offers(AccessibilityNodeInfo node, boolean isLong) {
-    return (isLong ? node.isLongClickable() : node.isClickable())
-        || node.getActionList().contains(
-            isLong
-                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK
-                : AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
-  }
-
   void click(boolean isLong) {
     AccessibilityNodeInfo node = here();
     if (rotor.act(textBox())) {
@@ -1858,7 +1841,7 @@ final class Engine {
         isLong ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
     for (int depth = 0; node != null && depth < 20; depth++) {
       typing.expectClick();
-      if (offers(node, isLong) && node.performAction(action)) {
+      if (Look.offers(node, isLong) && node.performAction(action)) {
         clickedAt = SystemClock.uptimeMillis();
         if (isLong) {
           speaker.play(Sounds.HOLD);
