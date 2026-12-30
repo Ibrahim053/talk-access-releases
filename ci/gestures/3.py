@@ -198,7 +198,7 @@
             tool("story")
             boards = adb("shell", "getevent", "-lp").split("add device")
             boards = [re.search(r"/dev/input/event\d+", b).group(0) for b in boards if "KEY_LEFTALT" in b and "KEY_SPACE" in b]
-            names = {"ctrl": 29, "alt": 56, "right": 106, "left": 105, "q": 16, "b": 48, "a": 30, "esc": 1}
+            names = {"ctrl": 29, "alt": 56, "right": 106, "left": 105, "q": 16, "b": 48, "a": 30, "esc": 1, "m": 50, "up": 103, "down": 108}
 
             def key(*wanted):
                 adb("logcat", "-c")
@@ -217,6 +217,28 @@
             print("دليل المفاتيح:", boards, keys)
             expect("مفاتيح فويس أوفر", yes(all(keys[:3]), keys), "نعم")
             expect("التنقل السريع", yes("Quick keys: on" in keys[3] and keys[4] and "Quick keys: off" in keys[5], keys), "نعم")
+            pairs = [key("left", "right"), key("right"), key("up", "right"), key("up", "left"), key("left", "right")]
+            print("دليل السهمين معا:", pairs)
+            expect("السهمين معا", yes("Quick keys: on" in pairs[0] and all(pairs[1:4]) and "Quick keys: off" in pairs[4], pairs), "نعم")
+            bar = [key("ctrl", "alt", "m"), key("alt", "up")]
+            print("دليل شريط الحالة:", bar, adb("logcat", "-d", "-s", "TalkAccessGesture:I")[-200:])
+            expect("إشعارات من شريط الحالة", adb("logcat", "-d", "-s", "TalkAccessGesture:I"), "NOTIFICATIONS")
+            adb("shell", "input", "keyevent", "4")
+            time.sleep(2)
+
+        # Feeling a picture with the finger. The answer of Gemini is a fixed one here.
+        adb("shell", "setprop", "log.tag.TalkAccessPicture", "VERBOSE")
+        tool("story")
+        open_menu()
+        go_to("Describe pictures", 30)
+        hear(tap(1, 2), 3)
+        go_to("Explore the whole screen", 12)
+        opened = hear(tap(1, 2), 7)
+        felt = [hear(swipe(1, R), 2) for _ in range(3)]
+        print("دليل استكشاف الصورة:", opened, felt)
+        expect("استكشاف الصورة", yes("red car" in opened + str(felt) and "a man" in opened + str(felt), (opened, felt)), "نعم")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
 
         # The notes about version 184. On a message with its own actions the rotor stays as it was.
         tool("story")
@@ -294,4 +316,57 @@
         expect("صوت فتح القفل", yes("unlock" in opened, opened), "نعم")
         expect("خبر التحديث", said, "There is a new Talk Access")
         expect("إشعار التحديث", " | ".join(notice), "There is a new version")
+        sys.exit(1 if bad else 0)
+    if "braille" in sys.argv:
+        PLACES = [(0.85, 0.3), (0.85, 0.5), (0.85, 0.7), (0.15, 0.3), (0.15, 0.5), (0.15, 0.7)]
+
+        def dots(names, hold=0.05):
+            points = [PLACES[int(n) - 1] for n in names]
+            return [(frame(points, "down"), hold), (frame(points, "up"), 0.05)]
+
+        def keyboard():
+            return adb("shell", "settings", "get", "secure", "default_input_method").strip()
+
+        usual = keyboard()
+        adb("shell", "ime", "enable", "com.talkaccess.reader/.BrailleKeyboard")
+        adb("shell", "am", "start", "-W", "-a", "android.settings.APP_SEARCH_SETTINGS")
+        time.sleep(5)
+        open_menu()
+        go_to("Braille keyboard")
+        opened = hear(tap(1, 2), 6)
+        print("اللوحة:", keyboard(), "|", opened)
+        if "six fingers" not in opened:
+            go_to("edit box", 6)
+            opened += hear(tap(1, 2), 4)
+        if "Keyboard hidden" in opened:
+            # Seen once on Android 14: the search box lost the keyboard while it opened.
+            opened = hear(tap(1, 2), 4)
+            print("فتح ثاني:", opened)
+        expect("فتح لوحة برايل", opened, "Hold the screen with six fingers")
+        expect("تعرف مكان الأصابع", hear(dots("123456", 1.8), 2), "Ready. The screen looks away")
+        written = [hear(dots(d), 1.5) for d in ("125", "24")]
+        print("الحروف:", written)
+        expect("حرف ببرايل", " ".join(written), "h")
+        # With dots 1 to 3 on the left of a screen that looks away, left and right are turned.
+        hear(swipe(1, L), 1.5)
+        expect("سماع النص", hear(swipe(2, D), 2), "hi")
+        hear(swipe(2, R), 1.5)
+        left = hear(swipe(2, D), 2)
+        expect("حذف الكلمة", "نعم" if left and "hi" not in left else left, "نعم")
+        for d in ("125", "24"):
+            hear(dots(d), 1)
+        print("دليل اقتراح برايل:", hear(swipe(1, D), 6))
+        expect("وضع الأوامر", hear(swipe(3, L), 2), "Commands")
+        obeyed = [hear(dots("123"), 3), hear(dots("4"), 2), hear(dots("134"), 2), hear(dots("134"), 2), hear(dots("56"), 2)]
+        print("دليل أوامر برايل:", obeyed)
+        expect("أوامر برايل", "نعم" if obeyed[1] and "Speech off" in obeyed[2] and "Speech on" in obeyed[3] and obeyed[4] else str(obeyed), "نعم")
+        expect("وضع الكتابة", hear(swipe(3, L), 2), "Writing")
+        expect("تغيير اللغة", hear(swipe(2, U), 2), "Arabic braille")
+        written = [hear(dots(d), 1.5) for d in ("134", "12")]
+        expect("حرف عربي", " ".join(written), "\u0645")
+        hear(swipe(2, U), 2)
+        hear(swipe(3, D), 4)
+        expect("رجوع للوحة العادية", keyboard(), usual)
+        expect("الإيماءات بعد اللوحة", hear(swipe(1, R), 2) + hear(swipe(1, R), 2), "e", "a")
+        adb("shell", "ime", "set", usual)
         sys.exit(1 if bad else 0)

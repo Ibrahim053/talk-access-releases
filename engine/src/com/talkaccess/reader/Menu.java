@@ -741,7 +741,8 @@ final class Menu {
     }
     int[] texts = {
       R.string.describe_item, R.string.describe_screen, R.string.describe_eyes_item,
-      R.string.describe_eyes_screen, R.string.describe_send
+      R.string.describe_eyes_screen, R.string.describe_send, R.string.act_ask_screen,
+      R.string.act_explore_screen
     };
     String[] choices = new String[texts.length];
     for (int i = 0; i < texts.length; i++) {
@@ -758,6 +759,14 @@ final class Menu {
   private void describe(int which) {
     if (which == 1) {
       describe(null);
+      return;
+    }
+    if (which == 5) {
+      askAbout(null);
+      return;
+    }
+    if (which == 6) {
+      explore(null);
       return;
     }
     if (which == 3) {
@@ -800,6 +809,17 @@ final class Menu {
       return;
     }
     describer().ask(area);
+  }
+
+  void explore(Rect area) {
+    if (isLocked()) {
+      return;
+    }
+    if (Describer.key(service).isEmpty() && !Describer.isTest()) {
+      describe(area);
+      return;
+    }
+    describer().explore(area);
   }
 
   /** Reads the area, or the whole screen when it is null. */
