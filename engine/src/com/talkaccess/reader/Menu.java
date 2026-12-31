@@ -1048,7 +1048,8 @@ final class Menu {
         () -> {
           boolean pasted =
               box != null && box.refresh()
-                  && box.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+                  && (box.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                      || engine.typing().edits.insertCopied(box));
           speaker.say(pasted ? service.getString(R.string.pasted) : copied, true);
         },
         CLOSE_MS);

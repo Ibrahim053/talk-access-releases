@@ -218,22 +218,58 @@ final class Speaker {
       usedPitch = settings.pitch;
       voice.setPitch(usedPitch / 100f);
     }
-    int longest = TextToSpeech.getMaxSpeechInputLength() - 1;
-    String part = text.length() > longest ? text.substring(0, longest) : text;
     given = SystemClock.uptimeMillis();
     int mode = now ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
     lastPart = 0;
-    if (settings.byScript ? !speakByScript(part, mode, id)
-        : voice.speak(part, mode, options, id) != TextToSpeech.SUCCESS) {
-      // The voice was updated or closed by Android.
-      waiting = part;
-      waitingId = id;
-      connectNow();
+    boolean done = true;
+    for (int from = 0; done && from < text.length(); mode = TextToSpeech.QUEUE_ADD) {
+      // Android refuses a very long text, so it is given in parts.
+      int to = endOfPart(text, from);
+      String part = text.substring(from, to);
+      boolean last = to == text.length();
+      if (last) {
+        lastPart = from;
+      }
+      done =
+          settings.byScript
+              ? speakByScript(part, from, mode, id, last)
+              : voice.speak(part, mode, options, last ? id : id + "/" + from)
+                  == TextToSpeech.SUCCESS;
+      from = to;
     }
+    if (done) {
+      return;
+    }
+    if (id.equals(refused)) {
+      // A voice that has just been connected refuses this text too. The next one may work.
+      finished(id);
+      return;
+    }
+    refused = id;
+    waiting = text;
+    waitingId = id;
+    connectNow();
+  }
+
+  /** The last text that the voice has not taken. */
+  private String refused;
+
+  private static int endOfPart(String text, int from) {
+    int longest = from + TextToSpeech.getMaxSpeechInputLength() - 1;
+    if (longest >= text.length()) {
+      return text.length();
+    }
+    for (int i = longest; i > from + 1000; i--) {
+      if (Character.isWhitespace(text.charAt(i - 1))) {
+        return i;
+      }
+    }
+    return Character.isLowSurrogate(text.charAt(longest)) ? longest - 1 : longest;
   }
 
   /** Arabic and Latin letters each get their language, if the voice has it. */
-  private boolean speakByScript(String text, int mode, String id) {
+  private boolean speakByScript(
+      String text, int from, int mode, String id, boolean isLast) {
     int start = 0;
     int now = 0;
     int first = mode;
@@ -243,16 +279,16 @@ final class Speaker {
         now = script == 0 ? now : script;
         continue;
       }
-      boolean last = i == text.length();
+      boolean last = isLast && i == text.length();
       if (last) {
-        lastPart = start;
+        lastPart = from + start;
       }
       // A space or a mark before the other script belongs to the part that ends.
       if (now != 0 && now != usedScript) {
         usedScript = now;
         voice.setLanguage(new Locale(now == ARABIC ? "ar" : "en"));
       }
-      if (voice.speak(text.substring(start, i), first, options, last ? id : id + "/" + start)
+      if (voice.speak(text.substring(start, i), first, options, last ? id : id + "/" + (from + start))
           != TextToSpeech.SUCCESS) {
         return false;
       }
