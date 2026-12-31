@@ -797,6 +797,11 @@ public final class ReaderService extends AccessibilityService {
   }
 
   /** Games that get the fingers themselves may turn the screen. */
+  /** The engine knows another app in front. When it is busy, that comes late. */
+  void onFront() {
+    main.post(keepUpright);
+  }
+
   private void keepUpright() {
     if (engine == null) {
       return;
