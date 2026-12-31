@@ -226,7 +226,11 @@ final class Nodes {
     String name = Marks.name(context, name(node), settings.marks);
     String role = settings.kinds || node.isEditable() ? role(context, node) : "";
     if (node.isPassword() && !ownText(node).isEmpty()) {
-      add(text, context.getString(R.string.password));
+      // The kind says that it is a password. Which one it is, only its label knows.
+      add(text, passwordLabel(node));
+      if (!node.isEditable()) {
+        add(text, context.getString(R.string.password));
+      }
     } else if (!name.isEmpty()) {
       add(text, name);
     } else if (!node.isEditable() && node.getRangeInfo() == null) {
@@ -248,6 +252,13 @@ final class Nodes {
       add(text, hint(context, node));
     }
     return text.toString();
+  }
+
+  private static String passwordLabel(AccessibilityNodeInfo node) {
+    String text =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? clean(node.getHintText()) : "";
+    AccessibilityNodeInfo label = text.isEmpty() ? node.getLabeledBy() : null;
+    return label == null ? text : ownText(label);
   }
 
   /** Like "3 of 20" in a list. */
