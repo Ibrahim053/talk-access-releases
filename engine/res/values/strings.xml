@@ -132,11 +132,12 @@
   <string name="time_battery">Time and battery</string>
   <string name="settings">Talk Access settings</string>
   <string name="unlock_first">Unlock the phone first</string>
-  <string name="update_check">Check for updates. You have version %1$d</string>
+  <string name="update_check">Check for updates. You have version %1$s</string>
+  <string name="version_test">%1$s, test version</string>
   <string name="update_checking">Looking for an update</string>
-  <string name="update_none">You have the newest version, %1$d</string>
-  <string name="update_found">Version %1$d is ready. Press to load and install it</string>
-  <string name="update_new">There is a new Talk Access, version %1$d. Install it from the Talk Access settings</string>
+  <string name="update_none">You have the newest version, %1$s</string>
+  <string name="update_found">Version %1$s is ready. Press to load and install it</string>
+  <string name="update_new">There is a new Talk Access, version %1$s. Install it from the Talk Access settings</string>
   <string name="update_loading">Loading the update, %1$d percent</string>
   <string name="update_allow">The update is loaded. Press to allow Talk Access to install, then come back and press again</string>
   <string name="update_installing">Installing the update. The reader is silent for a moment and comes back</string>
@@ -541,7 +542,7 @@
   <string name="light_off">The light of the camera is off</string>
   <string name="quick_on">Quick keys: on</string>
   <string name="quick_off">Quick keys: off</string>
-  <string name="update_notice">There is a new version, %1$d. Open this to install it</string>
+  <string name="update_notice">There is a new version, %1$s. Open this to install it</string>
   <string name="select_delay">Time before a touch chooses an item: %1$s</string>
   <string name="delay_none">none</string>
   <string name="delay_short">short</string>
