@@ -52,7 +52,12 @@ final class Clips {
     if (text == null || text.isEmpty()) {
       return false;
     }
-    board.setPrimaryClip(ClipData.newPlainText(null, text));
+    try {
+      board.setPrimaryClip(ClipData.newPlainText(null, text));
+    } catch (RuntimeException e) {
+      // Android refuses a text that is far too long.
+      return false;
+    }
     add(RECENT, text);
     return true;
   }

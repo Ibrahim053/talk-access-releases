@@ -1288,10 +1288,8 @@ public final class ReaderService extends AccessibilityService {
 
   void openApp(String name) {
     Intent intent = getPackageManager().getLaunchIntentForPackage(name);
-    if (intent == null) {
+    if (intent == null || !open(intent)) {
       speaker.say(getString(R.string.app_gone), true);
-    } else {
-      startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
   }
 
