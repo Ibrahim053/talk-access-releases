@@ -109,7 +109,7 @@ serve_update() {
   now=$(adb shell dumpsys package $PKG | grep -m1 -o "versionCode=[0-9]*" | cut -d= -f2)
   mkdir -p served; cp next.apk ocr-*.zip served/
   cat > served/releases.json <<J
-[{"tag_name": "build-$((now + 1))", "draft": false, "assets": [{"name": "next.apk",
+[{"tag_name": "build-$((now + 1))", "name": "توك اكسس السريع 9.9 تجريبية", "draft": false, "prerelease": false, "assets": [{"name": "next.apk",
   "browser_download_url": "http://10.0.2.2:8765/next.apk", "size": $(stat -c %s next.apk)}]}]
 J
   (cd served && exec python3 -m http.server 8765) > server.log 2>&1 &

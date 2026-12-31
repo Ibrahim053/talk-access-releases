@@ -501,7 +501,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 item = hear(swipe(1, R), 1)
                 if "Check for updates" in item or "The update failed" in item:
                     break
-        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version %d is ready" % (old + 1))
+        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version 9.9 is ready")
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
         expect("التنزيل", text, "Loading the update")
