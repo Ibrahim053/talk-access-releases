@@ -37,7 +37,7 @@ final class Errors {
     Log.e(TAG, what, error);
     String text =
         what + " " + new Date() + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android "
-            + Build.VERSION.RELEASE + ", build " + version(context) + "\n"
+            + Build.VERSION.RELEASE + ", version " + name(context) + ", build " + version(context) + "\n"
             + Log.getStackTraceString(error);
     try (FileOutputStream output = new FileOutputStream(file(context))) {
       output.write(text.getBytes(UTF_8));
@@ -66,6 +66,15 @@ final class Errors {
       return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
     } catch (android.content.pm.PackageManager.NameNotFoundException e) {
       return 0;
+    }
+  }
+
+  /** What people call this version, such as 1.2. */
+  static String name(Context context) {
+    try {
+      return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      return "";
     }
   }
 

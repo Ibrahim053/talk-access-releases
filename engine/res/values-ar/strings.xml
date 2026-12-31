@@ -132,11 +132,12 @@
   <string name="time_battery">الوقت والبطارية</string>
   <string name="settings">إعدادات توك اكسس</string>
   <string name="unlock_first">افتح قفل الجوال أول</string>
-  <string name="update_check">البحث عن تحديث. الإصدار الحالي %1$d</string>
+  <string name="update_check">البحث عن تحديث. الإصدار الحالي %1$s</string>
+  <string name="version_test">%1$s تجريبية</string>
   <string name="update_checking">جارٍ البحث عن تحديث</string>
-  <string name="update_none">لديك أحدث إصدار، %1$d</string>
-  <string name="update_found">فيه نسخة جديدة، %1$d. اضغط لتنزيلها وتثبيتها</string>
-  <string name="update_new">فيه نسخة جديدة من توك اكسس، %1$d. ثبتها من إعدادات توك اكسس</string>
+  <string name="update_none">لديك أحدث إصدار، %1$s</string>
+  <string name="update_found">فيه نسخة جديدة، %1$s. اضغط لتنزيلها وتثبيتها</string>
+  <string name="update_new">فيه نسخة جديدة من توك اكسس، %1$s. ثبتها من إعدادات توك اكسس</string>
   <string name="update_loading">جارٍ تنزيل التحديث، %1$d بالمئة</string>
   <string name="update_allow">التحديث نزل. اضغط للسماح لتوك اكسس بالتثبيت، ثم ارجع واضغط مرة ثانية</string>
   <string name="update_installing">جارٍ تثبيت التحديث. سيتوقف القارئ لحظات ثم يعود تلقائيًا</string>
@@ -541,7 +542,7 @@
   <string name="light_off">تم إطفاء ضوء الكاميرا</string>
   <string name="quick_on">التنقل السريع بالأحرف: تشغيل</string>
   <string name="quick_off">التنقل السريع بالأحرف: إيقاف</string>
-  <string name="update_notice">فيه نسخة جديدة، %1$d. افتح هذا الإشعار وثبتها</string>
+  <string name="update_notice">فيه نسخة جديدة، %1$s. افتح هذا الإشعار وثبتها</string>
   <string name="select_delay">المهلة قبل اختيار العنصر عند اللمس: %1$s</string>
   <string name="delay_none">بدون</string>
   <string name="delay_short">قصيرة</string>
