@@ -27,6 +27,8 @@ final class Assistant {
   private static final long LIMIT_MS = 15_000;
 
   /** The reader must be quiet before the phone listens, or it hears the reader. */
+  private static final long DICTATION_MS = 90_000;
+  private static final long ANSWER_MS = 6000;
   private static final long QUIET_MS = 250;
 
   /** What to do as if it had been said. Only somebody with adb can write this setting. */
@@ -92,7 +94,8 @@ final class Assistant {
     }
     speaker.stop();
     second.stop();
-    main.postDelayed(this::listen, QUIET_MS);
+    main.removeCallbacks(listen);
+    main.postDelayed(listen, QUIET_MS);
   }
 
   static boolean isAllowed(android.content.Context context) {
@@ -109,7 +112,25 @@ final class Assistant {
     }
   }
 
+  private final Runnable listen = this::listen;
+
+  /** What was said until now still counts. */
+  private void endListening() {
+    if (recognizer != null) {
+      recognizer.stopListening();
+      main.postDelayed(
+          () -> {
+            close();
+            say(service.getString(R.string.assistant_nothing));
+          },
+          ANSWER_MS);
+    }
+  }
+
   private void listen() {
+    if (recognizer != null) {
+      return;
+    }
     recognizer = SpeechRecognizer.createSpeechRecognizer(service);
     recognizer.setRecognitionListener(new Listener());
     recognizer.startListening(
@@ -119,7 +140,7 @@ final class Assistant {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, service.getPackageName()));
-    main.postDelayed(this::close, LIMIT_MS);
+    main.postDelayed(this::endListening, dictating ? DICTATION_MS : LIMIT_MS);
   }
 
   private void say(String text) {

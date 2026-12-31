@@ -161,6 +161,9 @@ final class Describer {
       } catch (IOException | JSONException e) {
         say(service.getString(R.string.describe_failed, String.valueOf(e.getMessage())));
         return;
+      } catch (RuntimeException e) {
+        say(service.getString(R.string.describe_bad_key));
+        return;
       }
       main.post(() -> {
         if (!ExploreActivity.show(service, picture, found)) {
@@ -181,6 +184,9 @@ final class Describer {
       return answer(picture, wish, question);
     } catch (IOException | JSONException e) {
       return service.getString(R.string.describe_failed, String.valueOf(e.getMessage()));
+    } catch (RuntimeException e) {
+      // A key with a letter that does not belong there. Its text must not be spoken.
+      return service.getString(R.string.describe_bad_key);
     }
   }
 
@@ -328,7 +334,8 @@ final class Describer {
           out.write(body);
         }
         int code = line.getResponseCode();
-        if (code == HttpURLConnection.HTTP_NOT_FOUND && i + 1 < MODELS.length) {
+        if ((code == HttpURLConnection.HTTP_NOT_FOUND || code >= 500) && i + 1 < MODELS.length) {
+          // Unknown there, or too busy at the moment.
           continue;
         }
         String text = read(code == 200 ? line.getInputStream() : line.getErrorStream());

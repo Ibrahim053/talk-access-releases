@@ -16,6 +16,7 @@ import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureFailure;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
@@ -235,12 +236,17 @@ public final class CameraActivity extends Activity {
             @Override
             public void onDisconnected(CameraDevice gone) {
               gone.close();
-              camera = null;
+              if (camera == gone) {
+                camera = null;
+              }
             }
 
             @Override
             public void onError(CameraDevice bad, int error) {
               bad.close();
+              if (camera != null && camera != bad) {
+                return;
+              }
               camera = null;
               say(getString(R.string.camera_failed));
             }
@@ -330,7 +336,19 @@ public final class CameraActivity extends Activity {
       CaptureRequest.Builder request =
           request(CameraDevice.TEMPLATE_STILL_CAPTURE, reader.getSurface());
       request.set(CaptureRequest.JPEG_ORIENTATION, turn);
-      session.capture(request.build(), null, main);
+      session.capture(
+          request.build(),
+          new CameraCaptureSession.CaptureCallback() {
+            @Override
+            public void onCaptureFailed(
+                CameraCaptureSession made, CaptureRequest asked, CaptureFailure failure) {
+              if (open && busy) {
+                busy = false;
+                say(getString(R.string.camera_failed));
+              }
+            }
+          },
+          main);
       busy = true;
       if (!goesOn) {
         ReaderService.sayNow(getString(R.string.describe_wait));
