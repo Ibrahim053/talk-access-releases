@@ -620,6 +620,7 @@ final class Engine {
         && (!own || String.valueOf(event.getClassName()).startsWith(name))) {
       // Our own menu lies over the app and does not count.
       front = name;
+      ((ReaderService) service).onFront();
     }
     if (!own && !keyboard.startsWith(name + "/")) {
       Words.get(service).pause(false);
