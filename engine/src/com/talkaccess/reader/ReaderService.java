@@ -273,7 +273,7 @@ public final class ReaderService extends AccessibilityService {
           () -> {
             if (speaker != null) {
               speaker.play(Sounds.ALERT);
-              speaker.say(getString(R.string.update_new, updater.build()), false);
+              speaker.say(getString(R.string.update_new, updater.name()), false);
             }
           });
     }
