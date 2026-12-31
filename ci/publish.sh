@@ -26,7 +26,9 @@ fi
 # نسخ جربناها ووافق صاحب المشروع تنزل للمستخدمين: تصير إصدار رسمي
 make_official() {
 for READY in $(cat ci/official.txt 2> /dev/null); do
-  gh release edit "build-$READY" --draft=false --prerelease=false --latest --title "توك اكسس السريع 1.0 (بناء $READY)" || true
+  # تصير رسمية بنفس اسمها، بدون كلمة تجريبية وبدون رقم البناء
+  TITLE=$(gh release view "build-$READY" --json name --jq .name | sed -E 's/ تجريبية$//; s/ \(بناء [0-9]+\)$//')
+  gh release edit "build-$READY" --draft=false --prerelease=false --latest --title "${TITLE:-توك اكسس السريع}" || true
 done
 }
 
@@ -36,7 +38,7 @@ if [ "$BUILT" = success ] && [ "$GOOD" = yes ] && [ "$ALL" = yes ] && [ "$SIGNED
   gh release view "ocr-$KEY" > /dev/null 2>&1 ||
     gh release create "ocr-$KEY" ocr-*.zip --prerelease --title "حزمة قراءة النص من الصور" \
       --notes "ينزلها توك اكسس لحاله. ما تحتاج تنزلها بنفسك." || exit 1
-  gh release create "build-$BUILD" "$NAME" --prerelease --title "توك اكسس السريع $BUILD" --notes-file notes.md
+  gh release create "build-$BUILD" "$NAME" --prerelease --title "توك اكسس السريع $(tr -d '[:space:]' < ci/version.txt) تجريبية" --notes-file notes.md
   DONE=$?
   make_official
   [ "$TESTED" != success ] || exit "$DONE"

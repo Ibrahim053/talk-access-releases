@@ -23,6 +23,6 @@ runs:
         TESTED: ${{ fromJSON(inputs.jobs).t.result }}
       run: |
         read -r NUMBER SIGNED ALL <<< "$INFO"
-        NAME="talk-access-fast-1.0-build$NUMBER.apk"
+        NAME="talk-access-$(tr -d '[:space:]' < ci/version.txt)-build$NUMBER.apk"
         [ ! -f app.apk ] || mv app.apk "$NAME"
         bash ci/publish.sh "$NUMBER" "$NAME" "$BUILT" "$TESTED" "$SIGNED" "$ALL"

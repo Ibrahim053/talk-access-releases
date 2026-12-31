@@ -2,7 +2,8 @@
 # يبني التطبيق بأدوات أندرويد مباشرة، بدون Gradle وبدون مكتبات: build.sh رقم_النسخة ملف.apk
 set -euo pipefail
 BUILD="$1"; NAME="$2"
-VERSION="1.0"
+# الاسم اللي يشوفه الناس. رقم البناء يبقى داخل التطبيق عشان التحديث
+VERSION=$(tr -d '[:space:]' < ci/version.txt)
 ROOT="$PWD"
 O="$ROOT/out"
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
