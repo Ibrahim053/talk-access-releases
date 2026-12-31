@@ -292,6 +292,12 @@ public final class BrailleKeyboard extends InputMethodService {
   private int betterNow;
 
   private void nextBetter(InputConnection text, boolean forward) {
+    EditorInfo info = getCurrentInputEditorInfo();
+    if (info != null && isPassword(info.inputType)) {
+      // It would be read out.
+      say(getString(R.string.password));
+      return;
+    }
     int length = lastWord(text);
     CharSequence before = text.getTextBeforeCursor(200, 0);
     if (length == 0 || before == null || Character.isWhitespace(before.charAt(before.length() - 1))) {

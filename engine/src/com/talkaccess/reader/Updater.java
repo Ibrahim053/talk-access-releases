@@ -28,6 +28,8 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -69,6 +71,7 @@ final class Updater {
 
   private static final String TAG_START = "build-";
   private static final int ATTEMPTS = 5;
+  private static final Pattern NAME = Pattern.compile("\\d+(\\.\\d+)+");
 
   private static Updater instance;
 
@@ -80,6 +83,7 @@ final class Updater {
   private Listener listener;
   private Stage stage = Stage.IDLE;
   private int build;
+  private String name = "";
   private String address = "";
   private long size;
   private int percent;
@@ -116,9 +120,9 @@ final class Updater {
       case CHECKING:
         return context.getString(R.string.update_checking);
       case NONE:
-        return context.getString(R.string.update_none, Errors.version(context));
+        return context.getString(R.string.update_none, Errors.name(context));
       case FOUND:
-        return context.getString(R.string.update_found, build);
+        return context.getString(R.string.update_found, name);
       case LOADING:
         return context.getString(R.string.update_loading, percent);
       case NOT_ALLOWED:
@@ -132,7 +136,7 @@ final class Updater {
       case FAILED:
         return context.getString(R.string.update_failed, error);
       default:
-        return context.getString(R.string.update_check, Errors.version(context));
+        return context.getString(R.string.update_check, Errors.name(context));
     }
   }
 
@@ -189,8 +193,17 @@ final class Updater {
     stored.edit().putLong("next", System.currentTimeMillis() + time).apply();
   }
 
-  int build() {
-    return build;
+  /** What people call the new version. */
+  String name() {
+    return name;
+  }
+
+  /** The title of a release has the name, such as 1.2. The very old ones have only a number. */
+  private String nameOf(JSONObject release, int build) {
+    Matcher found = NAME.matcher(release.optString("name"));
+    String name = found.find() ? found.group() : String.valueOf(build);
+    return release.optBoolean("prerelease")
+        ? context.getString(R.string.version_test, name) : name;
   }
 
   private void check(boolean asked, Runnable onNew) {
@@ -204,6 +217,7 @@ final class Updater {
                   boolean isNew = best != null && best.optInt("build") > Errors.version(context);
                   if (isNew) {
                     build = best.optInt("build");
+                    name = best.optString("name");
                     address = best.optString("address");
                     size = best.optLong("size");
                     set(Stage.FOUND);
@@ -243,7 +257,7 @@ final class Updater {
         new Intent(context, MainActivity.class)
             .putExtra(MainActivity.SECTION, 7)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    String text = context.getString(R.string.update_notice, build);
+    String text = context.getString(R.string.update_notice, name);
     notices.notify(
         7,
         new Notification.Builder(context, "updates")
@@ -293,6 +307,7 @@ final class Updater {
           best =
               new JSONObject()
                   .put("build", build)
+                  .put("name", nameOf(release, build))
                   .put("address", file.getString("browser_download_url"))
                   .put("size", file.getLong("size"));
         }
