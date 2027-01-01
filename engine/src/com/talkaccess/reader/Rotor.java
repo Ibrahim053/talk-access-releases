@@ -311,6 +311,11 @@ final class Rotor {
     if (old != setting) {
       // Like on the iPhone, letters begin where the last word was.
       position = begun;
+      String text = item == null ? "" : Nodes.name(item);
+      while (setting == Setting.WORDS && position > 0 && position < text.length()
+          && !Character.isWhitespace(text.charAt(position - 1))) {
+        position--;
+      }
     }
     turned = true;
     turnedHere = true;

@@ -194,7 +194,12 @@ public final class MainActivity extends Activity {
           R.string.delay_none, R.string.delay_short, R.string.delay_medium, R.string.delay_long
         },
         settings.selectDelay);
-    addSwitch(Settings.WRAP, R.string.wrap);
+    Button ends = addButton(wrapState(), null);
+    ends.setOnClickListener(
+        view -> {
+          settings.stored.edit().putBoolean(Settings.WRAP, !settings.wrap).apply();
+          ends.setText(wrapState());
+        });
     addChoice(
         Settings.IMAGES, R.string.stop_images,
         new int[] {R.string.images_all, R.string.images_named, R.string.images_none},
@@ -225,6 +230,11 @@ public final class MainActivity extends Activity {
             touch.setText(own ? R.string.touch_own : R.string.touch_android);
           });
     }
+  }
+
+  private String wrapState() {
+    return getString(
+        R.string.wrap, getString(settings.wrap ? R.string.wrap_endless : R.string.wrap_stop));
   }
 
   /** Lists the apps. Pressing one changes where the rotor stands in it. */
