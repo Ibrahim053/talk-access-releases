@@ -237,10 +237,30 @@ final class Rotor {
     return chosen.isEmpty() ? USUAL : chosen;
   }
 
-  void onNewItem() {
+  private AccessibilityNodeInfo lastItem;
+  private String lastName = "";
+
+  /** Some apps tell again and again that the reader is on the same item. */
+  void onItem(AccessibilityNodeInfo item, String name) {
+    if (item.equals(lastItem) && name.equals(lastName)) {
+      return;
+    }
+    lastItem = item;
+    lastName = name;
     anchor = -1;
+    begun = -1;
+    movedTo = -1;
     resetPlace();
   }
+
+  /** Where the part of the text begins that was spoken last, or -1. */
+  private int begun = -1;
+
+  /** Where the reader has put the cursor, in which text, and where the app said it was before. */
+  private int movedTo = -1;
+
+  private int movedFrom;
+  private String movedIn = "";
 
   private void resetPlace() {
     position = -1;
@@ -285,8 +305,13 @@ final class Rotor {
         break;
       }
     }
+    Setting old = setting;
     setting = all.get(place);
     resetPlace();
+    if (old != setting) {
+      // Like on the iPhone, letters begin where the last word was.
+      position = begun;
+    }
     turned = true;
     turnedHere = true;
     speaker.say(context.getString(setting.title), true);
@@ -341,7 +366,10 @@ final class Rotor {
         break;
       case MAIN:
         Loose loose = new Loose();
-        engine.moveTo(node -> engine.isItem(node) && loose.isMain(node), forward);
+        Nodes.Filter main = node -> engine.isItem(node) && loose.isMain(node);
+        // Where nothing looks like a post or a message, every item counts.
+        boolean any = Look.hasOther(engine.root(), item, main);
+        engine.moveTo(any ? main : engine::isItem, forward);
         break;
       case CONTAINERS:
         engine.moveOver(item, true, forward);
@@ -686,15 +714,23 @@ final class Rotor {
       return;
     }
     anchor = Math.min(anchor, text.length());
-    int from = selecting ? head : editable ? item.getTextSelectionEnd() : position;
-    boolean fresh = !editable && position < 0;
-    from = Math.max(0, Math.min(from, text.length()));
+    int cursor = editable ? item.getTextSelectionEnd() : -1;
+    // Some boxes do not tell where the cursor is, or they go on telling the old place.
+    boolean untold = editable && movedTo >= 0 && movedIn.equals(text)
+        && (cursor < 0 || cursor == movedFrom);
+    int from = selecting ? head : untold ? movedTo : editable ? cursor : position;
+        from = Math.max(0, Math.min(from, text.length()));
     int to = next(text, from, forward);
     if (to == from) {
       speaker.play(Sounds.EDGE);
+      speaker.say(context.getString(forward ? R.string.text_end : R.string.text_start), true);
       return;
     }
+    begun = Math.min(from, to);
     if (editable) {
+      movedFrom = cursor;
+      movedTo = to;
+      movedIn = text;
       Bundle place = new Bundle();
       int start = selecting ? Math.min(anchor, to) : to;
       int end = selecting ? Math.max(anchor, to) : to;
@@ -706,10 +742,6 @@ final class Rotor {
       item.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, place);
     }
     position = to;
-    if (!fresh && !editable && !forward && to == 0 && from == 0) {
-      speaker.play(Sounds.EDGE);
-      return;
-    }
     String part = text.substring(Math.min(from, to), Math.max(from, to));
     if (selecting) {
       boolean more = Math.abs(to - anchor) > Math.abs(from - anchor);
@@ -773,6 +805,8 @@ final class Rotor {
       return;
     }
     lineAt = 0;
+    begun = from;
+    position = to;
     String part = text.substring(from, to).trim();
     speaker.say(spell(part.isEmpty() ? "\n" : part, symbolNames), true);
   }

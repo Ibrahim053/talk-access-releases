@@ -157,8 +157,90 @@ with zipfile.ZipFile("pack.zip", "w") as z:
     z.write("click.wav", "my sounds/Click.wav")
     z.writestr("other.wav", b"x")
     z.writestr("../../evil.wav", b"x")
+with zipfile.ZipFile("jieshuo.spk", "w") as z:
+    for name in ("focus1", "focus3", "focus4", "beep", "click"):
+        z.write("click.wav", name + ".wav")
 P
   )
+  mkdir -p ext/plugins/shot ext/plugins/lacks ext/plugins/sealed ext/tools/feed ext/tools/tweets
+  cat > ext/plugins/shot/main.lua <<'L'
+require "import"
+import "com.nirenr.screencapture.ScreenCaptureListener"
+service.getScreenShot(luajava.createProxy("com.nirenr.screencapture.ScreenCaptureListener", {
+  onScreenCaptureDone = function(bitmap) print(bitmap.getWidth() > 100 and "picture ok" or "small") end,
+  onScreenCaptureError = function(message) print("bad " .. message) end
+}))
+L
+  echo 'service.flyToMoon()' > ext/plugins/lacks/main.lua
+  echo '=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo0NTY3ODk' > ext/plugins/sealed/main.lua
+  cat > ext/tools/feed/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local wide = activity.getResources().getDisplayMetrics().widthPixels
+local function press() end
+local function button(title)
+  local it = Button(activity)
+  it.setText(title)
+  it.setAllCaps(false)
+  it.setMaxWidth(math.floor(wide * 0.3))
+  it.onClick = press
+  return it
+end
+for _, name in ipairs({"sara", "omar", "lina"}) do
+  local head = LinearLayout(activity)
+  local face = ImageView(activity)
+  face.setImageResource(17301651)
+  face.setContentDescription("Profile picture of " .. name)
+  face.onClick = press
+  head.addView(face)
+  head.addView(button(name))
+  head.addView(button("More actions for this post"))
+  rows.addView(head)
+  local photo = ImageView(activity)
+  photo.setImageResource(17301651)
+  photo.setContentDescription("Photo by " .. name .. " on December 31 2026")
+  photo.setMinimumHeight(400)
+  photo.setMinimumWidth(wide)
+  photo.onClick = press
+  rows.addView(photo)
+  rows.addView(button("View tagged people"))
+  local bar = LinearLayout(activity)
+  for _, title in ipairs({"Like", "Comment", "Add to saved"}) do bar.addView(button(title)) end
+  rows.addView(bar)
+  local caption = TextView(activity)
+  caption.setText("The caption of " .. name .. " tells about a day at the sea with the whole family and the dog.")
+  rows.addView(caption)
+end
+local scroll = ScrollView(activity)
+scroll.addView(rows)
+activity.setTitle("feed")
+activity.setContentView(scroll)
+L
+  cat > ext/tools/tweets/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local wide = activity.getResources().getDisplayMetrics().widthPixels
+for _, name in ipairs({"one", "two", "three", "four"}) do
+  local row = LinearLayout(activity)
+  row.setOrientation(1)
+  row.setContentDescription("The tweet of " .. name .. ", this morning, 4 likes")
+  row.onClick = function() end
+  local photo = ImageView(activity)
+  photo.setImageResource(17301651)
+  photo.setContentDescription("Image " .. name)
+  photo.setMinimumHeight(250)
+  photo.setMinimumWidth(wide)
+  photo.onClick = function() end
+  row.addView(photo)
+  rows.addView(row)
+end
+local scroll = ScrollView(activity)
+scroll.addView(rows)
+activity.setTitle("tweets")
+activity.setContentView(scroll)
+L
   cat > ext/tools/posts/main.lua <<'L'
 import "android.widget.*"
 import "android.text.Html"
@@ -504,6 +586,7 @@ test_on() {
       check "أندرويد $api: ملاحظات المستخدمين"
       serve_update
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" apple $several || BAD=1
+      timeout 1500 python3 -I ci/gestures.py "أندرويد $api" users $several || BAD=1
       kill "$SERVER" 2> /dev/null
       check "أندرويد $api: دليل فويس أوفر"
     fi
