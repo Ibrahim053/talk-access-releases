@@ -839,10 +839,26 @@ public final class ReaderService extends AccessibilityService {
     }
 
     @Override
+    public void onDirectDown(int x, int y) {
+      onKeysEnd();
+      Typing.Key key = engine == null ? null : engine.typing().at(x, y);
+      if (key != null) {
+        sayOrWait(key, false);
+      }
+    }
+
+    @Override
+    public void onDirectEnd() {
+      main.removeCallbacks(sayKey);
+    }
+
+    @Override
     public void onDirectKey(int x, int y, boolean held) {
       Typing.Key key = engine == null ? null : engine.typing().at(x, y);
+      main.removeCallbacks(sayKey);
       if (key != null && held) {
-        engine.holdKey(key, () -> speaker.play(Sounds.ERROR));
+        heldKey = key;
+        engine.holdKey(key, () -> passKey(key));
       } else if (key != null) {
         engine.press(key);
       }
@@ -977,7 +993,9 @@ public final class ReaderService extends AccessibilityService {
     private void passKey(Typing.Key key) {
       main.post(
           () -> {
-            if (heldKey == key || heldKey == NO_KEY) {
+            Fingers used = fingers instanceof Fingers ? (Fingers) fingers : null;
+            if (used != null && (used.isSliding() || used.isHoldingDirect())
+                && (heldKey == key || heldKey == NO_KEY)) {
               speaker.play(Sounds.HOLD);
               onKeysEnd();
               ((Fingers) fingers).passKey();
@@ -994,6 +1012,21 @@ public final class ReaderService extends AccessibilityService {
       lastKey = null;
     }
 
+    private void sayOrWait(Typing.Key key, boolean looking) {
+      main.removeCallbacks(sayKey);
+      boolean letters =
+          settings.echo == Settings.ECHO_LETTERS || settings.echo == Settings.ECHO_BOTH;
+      if (letters || looking) {
+        engine.typing().say(key);
+      } else {
+        // Who does not want letters hears a key only when the finger stays on it. In fast typing
+        // some of them would be cut off and others not.
+        engine.typing().expect(key);
+        keyToSay = key;
+        main.postDelayed(sayKey, KEY_SAY_MS);
+      }
+    }
+
     @Override
     public boolean onKey(int x, int y) {
       if (engine == null || settings.keys != Settings.KEYS_LIFT || !engine.isTyping(x, y)) {
@@ -1002,18 +1035,7 @@ public final class ReaderService extends AccessibilityService {
       }
       Typing.Key key = engine.typing().at(x, y);
       if (key != null && key != lastKey) {
-        main.removeCallbacks(sayKey);
-        boolean letters =
-            settings.echo == Settings.ECHO_LETTERS || settings.echo == Settings.ECHO_BOTH;
-        if (letters || lastKey != null) {
-          engine.typing().say(key);
-        } else {
-          // Who does not want letters hears a key only when the finger stays on it. In fast typing
-          // some of them would be cut off and others not.
-          engine.typing().expect(key);
-          keyToSay = key;
-          main.postDelayed(sayKey, KEY_SAY_MS);
-        }
+        sayOrWait(key, lastKey != null);
       }
       if (key != lastKey) {
         // After another key was held, the finger looks for one of its letters.
@@ -1595,6 +1617,8 @@ public final class ReaderService extends AccessibilityService {
             });
         break;
       case HOME:
+      case RECENTS:
+        // The lock screen has no apps to choose from.
         if (!openLock()) {
           performGlobalAction(action.global);
         }

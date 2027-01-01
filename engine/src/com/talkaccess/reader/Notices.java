@@ -74,7 +74,9 @@ final class Notices {
     } else {
       text = app + ": " + text;
     }
-    speaker.play(Sounds.ALERT);
+    if (Settings.get(service).noticeSound) {
+      speaker.play(Sounds.ALERT);
+    }
     second.say(SecondVoice.FOR_NOTIFICATIONS, text, false);
   }
 

@@ -55,6 +55,10 @@ public final class JavaObject extends LuaUserdata {
       return new JavaMethodRef(runtime, self, self.getClass(), name);
     }
     LuaValue value = runtime.bridge().read(self, self.getClass(), name);
+    if (value == null) {
+      boolean service = self.getClass().getSimpleName().equals("ScriptService");
+      runtime.miss((service ? "service" : self.getClass().getSimpleName()) + "." + name);
+    }
     return value == null ? LuaValue.NIL : value;
   }
 
