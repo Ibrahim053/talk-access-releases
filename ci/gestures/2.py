@@ -515,6 +515,10 @@
                     hear(tap(1, 2), 5)
                 steps = on_key("a", 0.05) + [(b"", 1.2)] + on_key("a", 0.05, 2) if mode[0] == "s" else on_key("b", 0.08) + on_key("c", 0.05)
                 said = hear(steps, 3)
+                if mode[0] == "d":
+                    # A longer touch only tells which key it is.
+                    only = hear(on_key("d", 0.5), 3)
+                    expect("اللمس المباشر ينطق الحرف بدون كتابة", only, "d")
                 box = text_in_box()
                 print("طريقة الكتابة:", mode, "|", chosen, "|", said, "|", box, "|", adb("logcat", "-d", "-s", "TalkAccessTouch")[-300:].replace("\n", " / "))
                 expect("طريقة الكتابة", chosen, mode)
