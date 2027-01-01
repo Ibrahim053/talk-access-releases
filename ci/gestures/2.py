@@ -410,10 +410,14 @@
         for state in ("Talk Access rests", "Talk Access is on"):
             adb("logcat", "-c")
             for _ in range(3):
-                adb("shell", "input", "keyevent", "26")
-                time.sleep(0.5)
-            time.sleep(4)
-            said = heard()
+                # A slow phone may need seconds for one press, and then they do not belong together.
+                adb("shell", "for i in 1 2 3; do input keyevent 26; sleep 0.3; done")
+                time.sleep(6)
+                said = heard()
+                if state in " | ".join(said):
+                    break
+                adb("shell", "input", "keyevent", "224")
+                time.sleep(4)
             print("الزر الجانبي:", said, re.findall(r"(\d\d\.\d+) .*(side button.*)", adb("logcat", "-d", "-v", "time", "-s", "TalkAccess")))
             expect("الزر الجانبي", " | ".join(said), state)
             adb("shell", "input", "keyevent", "82")
