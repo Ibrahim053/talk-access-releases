@@ -49,6 +49,26 @@
         print("دليل الأحرف في المربع:", up, down)
         expect("الأحرف في المربع", yes(all(up) and all(down), up + down), "نعم")
 
+        # At the last item: stop there, or go on with the first one.
+        adb("shell", "setprop", "log.tag.TalkAccessWrap", "INFO")
+
+        def ends():
+            """Turns the choice and says what comes after the last tweet."""
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "3")
+            time.sleep(4)
+            go_to("Movement through the items", 30)
+            chosen = hear(tap(1, 2), 2)
+            tool("tweets")
+            go_to("tweet of four", 20)
+            return chosen, [hear(swipe(1, R), 5) for _ in range(4)]
+
+        endless, round_ = ends()
+        stop, last = ends()
+        print("دليل التمرير:", endless, round_, "|", stop, last)
+        expect("التمرير بدون نهاية", yes("endless" in endless and "Nothing more" not in str(round_) and any("tweets" in i or "tweet of one" in i for i in round_), round_), "نعم")
+        expect("التمرير يتوقف", yes("stops" in stop and "Nothing more" in str(last) and not any("tweet of one" in i for i in last), last), "نعم")
+        adb("shell", "setprop", "log.tag.TalkAccessWrap", "VERBOSE")
+
         # Extensions of Jieshuo.
         def extension(name):
             adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
