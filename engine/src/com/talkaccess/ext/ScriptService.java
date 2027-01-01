@@ -8,6 +8,8 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,13 +17,16 @@ import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.ContextThemeWrapper;
+import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
 import com.talkaccess.ext.compat.LuaDialog;
 import com.talkaccess.ext.compat.OcrResult;
+import com.talkaccess.ext.compat.ScreenCaptureListener;
 import com.talkaccess.ext.lua.LuaRuntime;
 import com.talkaccess.ext.lua.LuaTask;
+import com.talkaccess.ext.ui.SharedFiles;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -148,7 +153,9 @@ public final class ScriptService extends ContextThemeWrapper {
       long length = Math.max(1, Math.min(duration, 5000));
       if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
         vibrator.vibrate(
-            VibrationEffect.createOneShot(length, VibrationEffect.DEFAULT_AMPLITUDE));
+            VibrationEffect.createOneShot(length, VibrationEffect.DEFAULT_AMPLITUDE),
+            new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).build());
       } else {
         vibrator.vibrate(length);
       }
@@ -673,8 +680,7 @@ public final class ScriptService extends ContextThemeWrapper {
 
   @Override
   public void startActivity(Intent intent) {
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    service.startActivity(intent);
+    service.startActivity(readable(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
   }
 
   // ---------------------------------------------------------------- text
@@ -949,5 +955,285 @@ public final class ScriptService extends ContextThemeWrapper {
     } else {
       listener.onDone(new OcrResult(text));
     }
+  }
+
+  // ---------------------------------------------------------------- pictures of the screen
+
+  public void getScreenShot(ScreenCaptureListener listener) {
+    shoot(null, listener);
+  }
+
+  public void getScreenShot2(ScreenCaptureListener listener) {
+    shoot(null, listener);
+  }
+
+  public void getScreenShot(Rect area, ScreenCaptureListener listener) {
+    shoot(area, listener);
+  }
+
+  public void getScreenShot(AccessibilityNodeInfo node, ScreenCaptureListener listener) {
+    Rect area = new Rect();
+    node.getBoundsInScreen(area);
+    shoot(area, listener);
+  }
+
+  private void shoot(Rect area, ScreenCaptureListener listener) {
+    service.takeScreenshot(
+        Display.DEFAULT_DISPLAY,
+        handler::post,
+        new AccessibilityService.TakeScreenshotCallback() {
+          @Override
+          public void onSuccess(AccessibilityService.ScreenshotResult shot) {
+            Bitmap picture = null;
+            try {
+              // Extensions write it to a file, which the picture of Android itself does not allow.
+              picture =
+                  Bitmap.wrapHardwareBuffer(shot.getHardwareBuffer(), shot.getColorSpace())
+                      .copy(Bitmap.Config.ARGB_8888, true);
+              Rect all = new Rect(0, 0, picture.getWidth(), picture.getHeight());
+              if (area != null && all.intersect(area)) {
+                picture =
+                    Bitmap.createBitmap(picture, all.left, all.top, all.width(), all.height());
+              }
+            } catch (RuntimeException | OutOfMemoryError e) {
+              picture = null;
+            } finally {
+              shot.getHardwareBuffer().close();
+            }
+            if (picture == null) {
+              listener.onScreenCaptureError("no picture");
+            } else {
+              listener.onScreenCaptureDone(picture);
+            }
+          }
+
+          @Override
+          public void onFailure(int code) {
+            listener.onScreenCaptureError("no picture, " + code);
+          }
+        });
+  }
+
+  public void ocr(Rect area, OcrResult.OCRListener listener) {
+    host.recognize(area, text -> answer(text, listener));
+  }
+
+  // ---------------------------------------------------------------- files for other apps
+
+  public Uri getUriForPath(String path) {
+    return getUriForFile(resolve(path));
+  }
+
+  /** Other apps cannot read the folder of an extension, so they get a copy. */
+  public Uri getUriForFile(File file) {
+    File shared = new File(service.getCacheDir(), "shared");
+    shared.mkdirs();
+    String name = file.getName();
+    while (name.startsWith(".")) {
+      name = name.substring(1);
+    }
+    File copy = new File(shared, name.isEmpty() ? "file" : name);
+    if (!copy.equals(file)) {
+      try (java.io.InputStream in = new java.io.FileInputStream(file);
+          java.io.OutputStream out = new java.io.FileOutputStream(copy)) {
+        byte[] part = new byte[16384];
+        for (int n = in.read(part); n > 0; n = in.read(part)) {
+          out.write(part, 0, n);
+        }
+      } catch (java.io.IOException e) {
+        throw new LuaError("cannot read " + file);
+      }
+    }
+    return SharedFiles.address(service, copy);
+  }
+
+  public void shareFile(String path) {
+    Uri address = getUriForPath(path);
+    Intent send =
+        new Intent(Intent.ACTION_SEND)
+            .setType(service.getContentResolver().getType(address))
+            .putExtra(Intent.EXTRA_STREAM, address);
+    startActivity(Intent.createChooser(send, null));
+  }
+
+  /** Android stops an app that gives an address of its own files to another one. */
+  private Intent readable(Intent intent) {
+    if (Intent.ACTION_CHOOSER.equals(intent.getAction())) {
+      Intent inside = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+      if (inside != null) {
+        intent.putExtra(Intent.EXTRA_INTENT, readable(inside));
+        intent.setClipData(inside.getClipData());
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      }
+      return intent;
+    }
+    Uri data = intent.getData();
+    if (data != null && "file".equals(data.getScheme())) {
+      intent.setDataAndType(getUriForFile(new File(data.getPath())), intent.getType());
+    }
+    Object stream = intent.getExtras() == null ? null : intent.getExtras().get(Intent.EXTRA_STREAM);
+    if (stream instanceof Uri) {
+      Uri file = (Uri) stream;
+      file = "file".equals(file.getScheme()) ? getUriForFile(new File(file.getPath())) : file;
+      intent.putExtra(Intent.EXTRA_STREAM, file);
+      intent.setClipData(android.content.ClipData.newRawUri("", file));
+    }
+    return intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  }
+
+  // ---------------------------------------------------------------- more that extensions ask for
+
+  public LuaTask task(LuaFunction work) {
+    return LuaTask.background(runtime, work, LuaValue.NONE, LuaValue.NIL);
+  }
+
+  public LuaTask task(LuaFunction work, LuaFunction done) {
+    return LuaTask.background(runtime, work, LuaValue.NONE, done);
+  }
+
+  public LuaTask thread(LuaFunction work) {
+    return LuaTask.background(runtime, work, LuaValue.NONE, LuaValue.NIL);
+  }
+
+  public LuaTask timer(LuaFunction work, long period) {
+    return LuaTask.repeating(runtime, work, 0, period, LuaValue.NONE);
+  }
+
+  public LuaTask timer(LuaFunction work, long delay, long period) {
+    return LuaTask.repeating(runtime, work, delay, period, LuaValue.NONE);
+  }
+
+  public LuaTask ticker(LuaFunction work, long period) {
+    return LuaTask.repeating(runtime, work, period, period, LuaValue.NONE);
+  }
+
+  public ScriptService getContext() {
+    return this;
+  }
+
+  public ScriptService getService() {
+    return this;
+  }
+
+  public float getDensity() {
+    return service.getResources().getDisplayMetrics().density;
+  }
+
+  public void sendMsg(String text) {
+    runtime.globals().get("print").call(text);
+  }
+
+  public void print(String text) {
+    runtime.globals().get("print").call(text);
+  }
+
+  public void playSoundClick() {
+    beep();
+  }
+
+  public void playSoundTick() {
+    beep();
+  }
+
+  public boolean toQuickSettings() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS);
+  }
+
+  public boolean toLockScreen() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);
+  }
+
+  public boolean toPowerDialog() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG);
+  }
+
+  public boolean toTakeScreenshot() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);
+  }
+
+  public boolean toSplitScreen() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);
+  }
+
+  public boolean toHeadsetHook() {
+    return performGlobalAction(AccessibilityService.GLOBAL_ACTION_KEYCODE_HEADSETHOOK);
+  }
+
+  public boolean toTextStart() {
+    return toStart();
+  }
+
+  public boolean toTextEnd() {
+    return toEnd();
+  }
+
+  public boolean accessibilityFocus(AccessibilityNodeInfo node) {
+    return setFocusView(node);
+  }
+
+  public boolean clearAccessibilityFocus(AccessibilityNodeInfo node) {
+    return node.performAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
+  }
+
+  public boolean isClickable(AccessibilityNodeInfo node) {
+    return node != null && node.isClickable();
+  }
+
+  public boolean isEditable(AccessibilityNodeInfo node) {
+    return node != null && node.isEditable();
+  }
+
+  public boolean isAccessibilityFocusable(AccessibilityNodeInfo node) {
+    return node != null && node.isVisibleToUser();
+  }
+
+  public boolean isInWebView(AccessibilityNodeInfo node) {
+    return inside(node, this::isWebView);
+  }
+
+  public boolean isInListView(AccessibilityNodeInfo node) {
+    return inside(node, this::isListView);
+  }
+
+  public boolean isInScrollView(AccessibilityNodeInfo node) {
+    return inside(node, this::isScrollView);
+  }
+
+  private static boolean inside(
+      AccessibilityNodeInfo node, java.util.function.Predicate<AccessibilityNodeInfo> kind) {
+    for (int i = 0; node != null && i < 60; i++) {
+      if (kind.test(node)) {
+        return true;
+      }
+      node = node.getParent();
+    }
+    return false;
+  }
+
+  public int getBatteryLevel() {
+    android.os.BatteryManager battery =
+        (android.os.BatteryManager) service.getSystemService(BATTERY_SERVICE);
+    return battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+  }
+
+  public boolean isLock() {
+    return ((android.app.KeyguardManager) service.getSystemService(KEYGUARD_SERVICE))
+        .isKeyguardLocked();
+  }
+
+  public boolean doubleClick(AccessibilityNodeInfo node) {
+    return click(node) && click(node);
+  }
+
+  public boolean sendText(CharSequence text) {
+    return insert(text);
+  }
+
+  public boolean commitText(CharSequence text) {
+    return insert(text);
+  }
+
+  public boolean pasteText(CharSequence text) {
+    return paste(text);
   }
 }

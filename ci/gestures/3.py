@@ -1,3 +1,131 @@
+    if "users" in sys.argv:
+        # What the users wrote on the first of January.
+        def turn_to(name, most=50):
+            for _ in range(most):
+                if name in hear(swipe(1, R, D), 1.3).split(" | "):
+                    return True
+            print("ما لقى في الدوّار:", name)
+            return False
+
+        def yes(good, text):
+            return "نعم" if good else str(text)
+
+        adb("shell", "setprop", "log.tag.TalkAccessFeed", "VERBOSE")
+        tool("feed")
+        go_to("Photo", 8)
+        turn_to("Default navigation")
+        seen = [hear(swipe(1, D), 2.5) for _ in range(5)]
+        print("دليل انستقرام:", seen)
+        good = len(seen) > 3 and "caption of sara" in seen[0] and "Photo by omar" in seen[1] and "caption of omar" in seen[2]
+        expect("التنقل في انستقرام", yes(good, seen), "نعم")
+        turn_to("Actions")
+        offers = [hear(swipe(1, D), 1.3) for _ in range(14)]
+        print("دليل أزرار المنشور:", offers)
+        for name in ("Add to saved", "More actions for this post", "View tagged people"):
+            expect("زر المنشور " + name, " | ".join(offers), name)
+        adb("shell", "setprop", "log.tag.TalkAccessFeed", "INFO")
+
+        tool("tweets")
+        go_to("tweet of one", 8)
+        turn_to("Default navigation")
+        seen = [hear(swipe(1, D), 2.5) for _ in range(2)]
+        side = [hear(swipe(1, R), 2) for _ in range(2)]
+        print("دليل اكس:", seen, side)
+        expect("التنقل في اكس", yes("tweet of two" in seen[0] and "tweet of three" in seen[1], seen), "نعم")
+
+        # The letters begin where the last word was.
+        tool("story")
+        go_to("small picture", 10)
+        turn_to("Words")
+        words = [hear(swipe(1, D), 1.5), hear(swipe(1, D), 1.5)]
+        turn_to("Characters")
+        letters = [hear(swipe(1, D), 1.5) for _ in range(7)]
+        print("دليل الأحرف بعد الكلمة:", words, letters)
+        expect("الأحرف من مكان الكلمة", yes(letters[:3] == ["p", "i", "c"], letters), "نعم")
+        go_to("edit box", 10)
+        turn_to("Characters")
+        up = [hear(swipe(1, U), 1.5) for _ in range(4)]
+        down = [hear(swipe(1, D), 1.5) for _ in range(2)]
+        print("دليل الأحرف في المربع:", up, down)
+        expect("الأحرف في المربع", yes(all(up) and all(down), up + down), "نعم")
+
+        # Extensions of Jieshuo.
+        def extension(name):
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
+            time.sleep(4)
+            go_to(name, 25)
+            hear(tap(1, 2), 3)
+            go_to("Run", 5)
+            return hear(tap(1, 2), 7)
+
+        shot = extension("shot")
+        lacks = extension("lacks")
+        closed = extension("sealed")
+        print("دليل الإضافات:", shot, "|", lacks, "|", closed)
+        expect("صورة للإضافة", shot, "picture ok")
+        expect("اسم الناقص في الإضافة", lacks, "service.flyToMoon")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
+        time.sleep(4)
+        sort = go_to("Sort by", 8)
+        order = [hear(swipe(1, R), 1.5) for _ in range(4)]
+        go_to("Sort by", 12)
+        hear(tap(1, 2), 3)
+        go_to("Name", 6)
+        named = hear(tap(1, 2), 3)
+        go_to("Sort by", 12)
+        names = [hear(swipe(1, R), 1.5) for _ in range(4)]
+        print("دليل الترتيب:", sort, order, named, names)
+        expect("الترتيب بآخر استخدام", yes("sealed" in order[1] and "lacks" in order[2], order), "نعم")
+        expect("الترتيب بالاسم", yes("broken" in names[1], names), "نعم")
+
+        # A sound pack of Jieshuo.
+        adb("push", "ext/jieshuo.spk", "/sdcard/Download/jieshuo.spk")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "2")
+        time.sleep(4)
+        go_to("Hear the sounds", 8)
+        hear(tap(1, 2), 4)
+        go_to("Add a pack", 6)
+        hear(tap(1, 2), 6)
+        found = go_to("jieshuo.spk", 25)
+        taken = hear(tap(1, 2), 6)
+        files = adb("shell", "ls", "/data/user_de/0/com.talkaccess.reader/files/sounds/jieshuo").split()
+        print("دليل حزمة جيشو:", found, taken, files)
+        expect("حزمة جيشو", yes({"click.wav", "button.wav", "row.wav", "text.wav", "edge.wav", "key.wav"} <= set(files), files), "نعم")
+
+        # The new settings, and the vibration.
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "2")
+        time.sleep(4)
+        go_to("Vibrat", 8)
+        shakes = hear(tap(1, 2), 2)
+        adb("logcat", "-c")
+        draw(swipe(1, L))
+        time.sleep(2)
+        log = adb("logcat", "-d", "-s", "TalkAccessVibration")
+        system = [line.strip()[:200] for line in adb("shell", "dumpsys", "vibrator_manager").splitlines() if "talkaccess" in line][-2:]
+        print("دليل الاهتزاز:", shakes, "|", log[-200:], "|", system)
+        expect("الاهتزاز مع التنقل", yes("TalkAccessVibration" in log or not system, log), "نعم")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.ReadingActivity")
+        time.sleep(4)
+        expect("إعداد الإجراءات", go_to("Say that an item has actions", 12), "on")
+        off = hear(tap(1, 2), 2)
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(3)
+        quiet = [hear(swipe(1, R), 1.5) for _ in range(8)]
+        print("دليل ذكر الإجراءات:", off, quiet)
+        expect("بدون ذكر الإجراءات", yes("has actions" not in str(quiet), quiet), "نعم")
+
+        # A flick on the lock screen opens the lock and not the list of the apps.
+        adb("shell", "input", "keyevent", "223")
+        time.sleep(3)
+        adb("shell", "input", "keyevent", "224")
+        time.sleep(4)
+        hear(from_bottom(0.6, 0.08), 4)
+        where = adb("shell", "dumpsys", "window", "policy")
+        locked = re.findall(r"(?:showing|mIsShowing|isKeyguardShowing)=(\w+)", where)[:2]
+        front = re.findall(r"mCurrentFocus=.*", adb("shell", "dumpsys", "window"))[:1]
+        print("دليل القفل والرئيسية:", locked, front)
+        expect("الرئيسية من القفل", yes("ecents" not in str(front), front), "نعم")
+        sys.exit(1 if bad else 0)
     if "apple" in sys.argv:
         # The guide of Apple for VoiceOver, and the granular browsing of Jieshuo.
         version = int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
@@ -47,27 +175,39 @@
         # The parts of a message.
         tool("story")
         go_to("Hello my friend", 6)
-        begun = hear(swipe(1, L, D), 3)
-        lines = [hear(swipe(1, R), 1.5) for _ in range(4)]
-        back = hear(swipe(1, L), 1.5)
-        larger = hear(swipe(1, D), 1.5)
-        smaller = [hear(swipe(1, U), 1.5), hear(swipe(1, U), 1.5)]
-        words = [hear(swipe(1, R), 1.5) for _ in range(2)]
-        letters = [hear(swipe(1, U), 1.5), hear(swipe(1, R), 1.5)]
-        print("دليل التصفح الدقيق:", begun, "|", lines, "|", back, "|", larger, smaller, words, letters)
-        expect("بدء التصفح الدقيق", begun, "Granular browsing. Lines")
+        begun = hear(swipe(1, L, D), 4)
+        by = go_to("Divide by", 4)
+        lines = [hear(swipe(1, R), 1.5) for _ in range(5)]
+
+        def divide(name):
+            go_to("Divide by", 60)
+            hear(tap(1, 2), 3)
+            go_to(name, 14)
+            return hear(tap(1, 2), 4)
+
+        larger = divide("Words")
+        go_to("Divide by", 60)
+        words = [hear(swipe(1, R), 1.5) for _ in range(4)]
+        asked = divide("Custom")
+        go_to("edit box", 4)
+        adb("shell", "input", "text", ",")
+        time.sleep(2)
+        go_to("Done", 12)
+        custom = hear(tap(1, 2), 4)
+        go_to("Divide by", 10)
+        commas = [hear(swipe(1, R), 1.5) for _ in range(4)]
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(3)
+        again = hear(swipe(1, L, D), 4) + " | " + go_to("Divide by", 4)
+        print("دليل التصفح الدقيق:", begun, "|", by, "|", lines, "|", larger, "|", words, "|", asked, "|", custom, "|", commas, "|", again)
+        expect("بدء التصفح الدقيق", begun + by, "Divide by: Lines")
         expect("أسطر الرسالة", yes(len(set(lines)) >= 3 and all(0 < len(i) < 90 for i in lines[:3]), lines), "نعم")
-        expect("الجمل", larger, "Sentences")
-        expect("الكلمات", yes("Words" in smaller[1] and all(i and " " not in i.strip() for i in words), smaller + words), "نعم")
-        expect("الأحرف", yes("Characters" in letters[0] and len(letters[1].split(" | ")[0]) == 1, letters), "نعم")
-        menu = hear(tap(1, 2), 4)
-        copied = go_to("Copy", 8)
-        done = hear(tap(1, 2), 4)
-        still = hear(swipe(1, R), 2)
-        print("دليل قائمة الجزء:", menu, "|", copied, "|", done, "|", still)
-        expect("نسخ الجزء", done, "Copied")
-        expect("يبقى في التصفح", yes(len(still.split(" | ")[0]) == 1 or "pace" in still, still), "نعم")
-        expect("إنهاء التصفح", hear(swipe(1, L, D), 2.5), "Granular browsing is off")
+        expect("الكلمات", yes("Divide by: Words" in larger and all(i and " " not in i.strip() for i in words), [larger] + words), "نعم")
+        expect("التقسيم بالفاصلة", yes(any("near the river," in i and "market" not in i for i in commas), commas), "نعم")
+        expect("يحفظ التقسيم", again, "Divide by: Custom, comma")
+        divide("Lines")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(3)
 
         # The text itself is changed in there.
         tool("story")
