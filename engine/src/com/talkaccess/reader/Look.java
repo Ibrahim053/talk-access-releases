@@ -85,6 +85,26 @@ final class Look {
     return list;
   }
 
+  /** Whether the screen has such an item besides this one. */
+  static boolean hasOther(
+      AccessibilityNodeInfo root, AccessibilityNodeInfo item, Nodes.Filter filter) {
+    return root == null
+        || Order.edge(root, true, node -> !node.equals(item) && filter.accepts(node)) != null;
+  }
+
+  /** How long a list may move on by itself before the reader says that there is nothing. */
+  static final class Way {
+    private static final long LONGEST_MS = 3500;
+    private final java.util.Set<String> seen = new java.util.HashSet<>();
+    private final long start = android.os.SystemClock.uptimeMillis();
+
+    /** False when the list shows again what it has shown already, or when it takes too long. */
+    boolean goesOn(AccessibilityNodeInfo list, boolean forward) {
+      boolean fresh = seen.add(sight(list, forward) + sight(list, !forward));
+      return fresh && android.os.SystemClock.uptimeMillis() - start < LONGEST_MS;
+    }
+  }
+
   /** The first row and its place. */
   static String sight(AccessibilityNodeInfo list, boolean forward) {
     AccessibilityNodeInfo row = Order.edge(list, forward, Nodes::isStop);

@@ -30,7 +30,7 @@ public final class LuaTask {
     return task;
   }
 
-  static LuaTask background(
+  public static LuaTask background(
       LuaRuntime runtime, LuaValue function, Varargs args, LuaValue done) {
     LuaTask task = new LuaTask();
     task.thread =
@@ -50,7 +50,7 @@ public final class LuaTask {
     return task;
   }
 
-  static LuaTask repeating(
+  public static LuaTask repeating(
       LuaRuntime runtime, LuaValue function, long delayMs, long periodMs, Varargs args) {
     LuaTask task = new LuaTask();
     long period = Math.max(20, periodMs);

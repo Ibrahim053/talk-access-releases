@@ -860,4 +860,21 @@
     <item>ألف مقصورة</item>
     <item>يد</item>
   </string-array>
+  <string name="say_actions">Say that an item has actions</string>
+  <string name="notice_sound">Sound of the reader for notifications</string>
+  <string name="parts_custom">Custom</string>
+  <string name="parts_by">Divide by: %1$s</string>
+  <string name="parts_choose">Divide the text by</string>
+  <string name="parts_new_line">new line</string>
+  <string name="parts_mark">The mark, for example a comma</string>
+  <string name="parts_help">Write the mark after which the text is divided, like a comma or a full stop. For each new line, press Enter or leave the box empty.</string>
+  <string name="parts_done">Done</string>
+  <string name="parts_copy">Copy this part</string>
+  <string name="parts_copy_from">Copy from here to the end</string>
+  <string name="parts_copy_all">Copy all</string>
+  <string name="sort_by">Sort by: %1$s</string>
+  <string name="sort_used">Last used</string>
+  <string name="sort_added">Date of import</string>
+  <string name="sort_name">Name</string>
+  <string name="ext_missing_part">It needs %1$s, which Talk Access does not have yet</string>
 </resources>
