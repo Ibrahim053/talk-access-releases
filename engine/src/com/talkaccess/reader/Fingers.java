@@ -62,8 +62,14 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     /** Whether a key here types at once, without being heard first. */
     boolean isDirectKey(int x, int y);
 
+    /** A finger has landed on the key at this place. */
+    void onDirectDown(int x, int y);
+
     /** A finger has pressed the key at this place, or stays on it. */
     void onDirectKey(int x, int y, boolean held);
+
+    /** The finger was lifted, but not soon enough to mean the key. */
+    void onDirectEnd();
 
     boolean wantsThird();
 
@@ -275,6 +281,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   private static final long HOLD_KEY_MS = 700;
 
+  /** A finger that stays longer only wants to hear the key. */
+  private static final long QUICK_KEY_MS = 350;
+
+  /** When each finger has landed. */
+  private final Map<Integer, Long> landedAt = new HashMap<>();
+
   private final Runnable holdKey = () -> guard(this::holdDirect);
 
   private void holdDirect() {
@@ -287,6 +299,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   private void endDirect() {
     typing.clear();
+    landedAt.clear();
     main.removeCallbacks(holdKey);
   }
 
@@ -300,6 +313,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       case MotionEvent.ACTION_POINTER_DOWN:
         main.removeCallbacks(holdKey);
         typing.put(id, place);
+        landedAt.put(id, event.getEventTime());
+        owner.onDirectDown(place.x, place.y);
         if (typing.size() == 1) {
           main.postDelayed(holdKey, HOLD_KEY_MS);
         }
@@ -308,8 +323,13 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       case MotionEvent.ACTION_UP:
         main.removeCallbacks(holdKey);
         Point landed = typing.remove(id);
+        Long since = landedAt.remove(id);
+        boolean quick = since != null && event.getEventTime() - since <= QUICK_KEY_MS;
+        if (!quick) {
+          owner.onDirectEnd();
+        }
         // A finger that went far away did not mean a key.
-        if (landed != null
+        if (landed != null && quick
             && Math.hypot(place.x - landed.x, place.y - landed.y) < 1.2f * perCm) {
           owner.onDirectKey(landed.x, landed.y, false);
         }
@@ -382,12 +402,29 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   /** The keyboard feels the finger that stays on the key, and shows the other letters itself. */
   void passKey() {
+    if (started && direct && touches(1)
+        && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
+      direct = false;
+      endDirect();
+      controller.requestDelegating();
+      return;
+    }
     if (started && sliding
         && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
       sliding = false;
       touches.reset();
       controller.requestDelegating();
     }
+  }
+
+  /** Whether this many fingers type without being told first. */
+  private boolean touches(int count) {
+    return landedAt.size() == count;
+  }
+
+  /** Whether a finger still holds a key that it pressed directly. */
+  boolean isHoldingDirect() {
+    return started && direct && touches(1);
   }
 
   private boolean isAtEdge(float y) {
@@ -538,7 +575,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
   public void buzz() {
     Vibrator vibrator = service.getSystemService(Vibrator.class);
     if (vibrator != null) {
-      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
+      vibrator.vibrate(
+          VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK), Speaker.AUDIO);
     }
   }
 }

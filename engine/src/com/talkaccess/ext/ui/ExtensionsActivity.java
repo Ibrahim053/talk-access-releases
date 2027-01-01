@@ -62,6 +62,11 @@ public final class ExtensionsActivity extends Activity {
     addButton(layout, getString(R.string.ta_ext_add), view -> pick());
     addButton(layout, getString(R.string.ta_command_new), view -> edit(null));
     addButton(layout, getString(R.string.ta_voice_project_new), view -> editVoice(null));
+    Button sort = new Button(this);
+    sort.setAllCaps(false);
+    sort.setText(getString(R.string.sort_by, getString(ORDERS[store.order()])));
+    sort.setOnClickListener(view -> chooseOrder(sort));
+    layout.addView(sort, matchWidth());
     content = new LinearLayout(this);
     content.setOrientation(LinearLayout.VERTICAL);
     layout.addView(content);
@@ -84,6 +89,28 @@ public final class ExtensionsActivity extends Activity {
   protected void onResume() {
     super.onResume();
     refresh();
+  }
+
+  private static final int[] ORDERS = {R.string.sort_used, R.string.sort_added, R.string.sort_name};
+
+  private void chooseOrder(Button button) {
+    String[] names = new String[ORDERS.length];
+    for (int i = 0; i < names.length; i++) {
+      names[i] = getString(ORDERS[i]);
+    }
+    new AlertDialog.Builder(this)
+        .setTitle(getString(R.string.sort_by, "").replace(":", "").trim())
+        .setSingleChoiceItems(
+            names,
+            store.order(),
+            (dialog, which) -> {
+              store.setOrder(which);
+              button.setText(getString(R.string.sort_by, names[which]));
+              dialog.dismiss();
+              refresh();
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
   }
 
   private void refresh() {
@@ -148,7 +175,11 @@ public final class ExtensionsActivity extends Activity {
   private void run(Kind kind, String name) {
     ExtensionManager manager = ExtensionManager.get();
     if (kind == Kind.TOOL) {
-      com.talkaccess.ext.compat.LuaActivity.open(this, store.file(kind, name), new String[0]);
+      if (manager != null) {
+        manager.run(kind, name, null);
+      } else {
+        com.talkaccess.ext.compat.LuaActivity.open(this, store.file(kind, name), new String[0]);
+      }
       return;
     }
     if (manager == null) {

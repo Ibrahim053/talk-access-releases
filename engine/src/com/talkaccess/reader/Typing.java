@@ -497,7 +497,7 @@ final class Typing {
     boolean heard = typedAt - spokenAt < KEY_MS && length == 1
         || typedAt - pressedAt < 3 * KEY_MS
             && (length <= pressed || now.substring(start, end).trim().equalsIgnoreCase(spoken));
-    heard &= Settings.get(service).keys == Settings.KEYS_LIFT;
+    heard &= Settings.get(service).keys != Settings.KEYS_DOUBLE;
     pressed = Math.max(0, pressed - length);
     if (hidden) {
       if (!heard) {
@@ -522,7 +522,7 @@ final class Typing {
     // While the finger types, it hears each key itself. What the keyboard does with the letters
     // meanwhile is not worth a word, except when it puts another word there.
     boolean corrected = end - start > 1 && start + same < old.length();
-    if (byKeys && Settings.get(service).keys == Settings.KEYS_LIFT && !corrected) {
+    if (byKeys && Settings.get(service).keys != Settings.KEYS_DOUBLE && !corrected) {
       heard = true;
     }
     String word =
