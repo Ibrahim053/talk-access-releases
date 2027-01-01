@@ -475,7 +475,9 @@
   <string name="spack_empty">ما لقيت في هذا الملف أصوات بأسماء معروفة</string>
   <string name="spack_taken">تمت إضافة %1$s، وعدد أصواتها %2$d</string>
   <string name="spack_bad">ما يضبط هذا الملف. لازم يكون الصوت قصير</string>
-  <string name="wrap">متابعة السحب عند آخر عنصر تعود إلى أول عنصر</string>
+  <string name="wrap">التمرير بين العناصر: %1$s</string>
+  <string name="wrap_endless">بدون نهاية، من آخر عنصر إلى أول عنصر</string>
+  <string name="wrap_stop">يتوقف عند آخر عنصر</string>
   <string name="rotor_reset">استعادة الدوّار الأصلي</string>
   <string name="links_choose">اختر الرابط</string>
   <string name="undo_none">ما فيه شي تتراجع عنه</string>
