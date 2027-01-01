@@ -318,9 +318,19 @@ final class Typing {
 
   private volatile long heldAt;
 
-  /** Whether the keyboard has told something since a key was held, so the letters are coming. */
+  /** When a keyboard got the finger itself, because it did not answer. */
+  private volatile long givenAt;
+
+  /** A keyboard that has shown its letters without a finger. It may only need some time. */
+  private String answers = "";
+
+  /** Whether the letters are coming, so that the keyboard does not need the finger. */
   boolean answersHold() {
-    return toldAt > heldAt;
+    return toldAt > heldAt || answers.equals(keyboard);
+  }
+
+  void onGiven() {
+    givenAt = SystemClock.uptimeMillis();
   }
 
   /** Holds the key. Returns false when the keyboard knows this only from a finger. */
@@ -361,6 +371,9 @@ final class Typing {
       return false;
     }
     others = found;
+    if (givenAt < heldAt) {
+      answers = keyboard;
+    }
     speaker.say(service.getString(R.string.more_letters, more), true);
     return true;
   }
