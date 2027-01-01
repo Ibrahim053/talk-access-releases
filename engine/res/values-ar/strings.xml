@@ -788,4 +788,21 @@
     <item>مسافة</item>
     <item>سطر جديد</item>
   </string-array>
+  <string name="say_actions">ذكر توفر الإجراءات</string>
+  <string name="notice_sound">صوت القارئ عند وصول إشعار</string>
+  <string name="parts_custom">تخصيص</string>
+  <string name="parts_by">التقسيم حسب: %1$s</string>
+  <string name="parts_choose">تقسيم النص حسب</string>
+  <string name="parts_new_line">سطر جديد</string>
+  <string name="parts_mark">العلامة، مثل الفاصلة</string>
+  <string name="parts_help">اكتب العلامة التي ينقسم النص بعدها، مثل الفاصلة أو النقطة. وللتقسيم عند كل سطر جديد اضغط إدخال أو اترك المربع فارغًا.</string>
+  <string name="parts_done">تم</string>
+  <string name="parts_copy">نسخ هذا الجزء</string>
+  <string name="parts_copy_from">نسخ من هنا إلى النهاية</string>
+  <string name="parts_copy_all">نسخ النص كاملًا</string>
+  <string name="sort_by">الترتيب حسب: %1$s</string>
+  <string name="sort_used">آخر استخدام</string>
+  <string name="sort_added">تاريخ الاستيراد</string>
+  <string name="sort_name">الاسم</string>
+  <string name="ext_missing_part">تحتاج %1$s، وهي غير متوفرة في توك اكسس بعد</string>
 </resources>
