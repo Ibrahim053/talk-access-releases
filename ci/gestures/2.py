@@ -700,7 +700,7 @@
                 steps += [(frame([(0.5 - w, 0.35), (0.5 + w, 0.35)], "move"), 0.02) for w in ways]
                 return steps + [(frame([(0.5 - ways[-1], 0.35), (0.5 + ways[-1], 0.35)], "up"), 0)]
 
-            expect("توسيع بين إصبعين", hear(pinch(True), 2), ", selected")
+            expect("توسيع بين إصبعين", hear(pinch(True), 2), ", selected", "The whole text is selected")
             expect("تقريب إصبعين", hear(pinch(False), 2), "Nothing is selected")
         # A keyboard may take several steps for one letter. Only the letter is new.
         tool("burst")
