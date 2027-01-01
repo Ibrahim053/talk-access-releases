@@ -750,7 +750,7 @@ final class Engine {
     handler.postDelayed(
         () -> guard(() -> {
           if (gestureAt == asked && !typing.sayMore() && times > 0) {
-            if (none != null && times == 15) {
+            if (none != null && times == 15 && !typing.answersHold()) {
               none.run();
             }
             lookForMore(asked, times - 1, times > 15 ? none : null);
