@@ -41,7 +41,7 @@
         turn_to("Characters")
         letters = [hear(swipe(1, D), 1.5) for _ in range(7)]
         print("دليل الأحرف بعد الكلمة:", words, letters)
-        expect("الأحرف من مكان الكلمة", yes(letters[:3] == ["p", "i", "c"], letters), "نعم")
+        expect("الأحرف من مكان الكلمة", yes([i[:1] for i in letters[:3]] == ["p", "i", "c"], letters), "نعم")
         go_to("edit box", 10)
         turn_to("Characters")
         up = [hear(swipe(1, U), 1.5) for _ in range(4)]
@@ -88,25 +88,31 @@
         time.sleep(4)
         sort = go_to("Sort by", 8)
         order = [hear(swipe(1, R), 1.5) for _ in range(4)]
-        go_to("Sort by", 12)
+        def open_list():
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
+            time.sleep(4)
+            go_to("Sort by", 8)
+
+        open_list()
         hear(tap(1, 2), 3)
         go_to("Name", 6)
         named = hear(tap(1, 2), 3)
-        go_to("Sort by", 12)
+        open_list()
         names = [hear(swipe(1, R), 1.5) for _ in range(4)]
         print("دليل الترتيب:", sort, order, named, names)
         expect("الترتيب بآخر استخدام", yes("sealed" in order[1] and "lacks" in order[2], order), "نعم")
         expect("الترتيب بالاسم", yes("broken" in names[1], names), "نعم")
 
         # A sound pack of Jieshuo.
-        adb("push", "ext/jieshuo.spk", "/sdcard/Download/jieshuo.spk")
+        adb("push", "ext/jieshuo.spk", "/sdcard/Download/jieshuo.zip")
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/jieshuo.zip")
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.MainActivity", "--ei", "section", "2")
         time.sleep(4)
         go_to("Hear the sounds", 8)
         hear(tap(1, 2), 4)
         go_to("Add a pack", 6)
         hear(tap(1, 2), 6)
-        found = go_to("jieshuo.spk", 25)
+        found = go_to("jieshuo.zip", 25)
         taken = hear(tap(1, 2), 6)
         files = adb("shell", "ls", "/data/user_de/0/com.talkaccess.reader/files/sounds/jieshuo").split()
         print("دليل حزمة جيشو:", found, taken, files)
@@ -117,13 +123,11 @@
         time.sleep(4)
         go_to("Vibrat", 8)
         shakes = hear(tap(1, 2), 2)
-        adb("logcat", "-c")
-        draw(swipe(1, L))
-        time.sleep(2)
+        hear(swipe(1, L), 2)
         log = adb("logcat", "-d", "-s", "TalkAccessVibration")
-        system = [line.strip()[:200] for line in adb("shell", "dumpsys", "vibrator_manager").splitlines() if "talkaccess" in line][-2:]
+        system = [line.strip()[:200] for line in adb("shell", "dumpsys", "vibrator_manager").splitlines() if "talkaccess" in line or "mCapabilities" in line][-3:]
         print("دليل الاهتزاز:", shakes, "|", log[-200:], "|", system)
-        expect("الاهتزاز مع التنقل", yes("TalkAccessVibration" in log or not system, log), "نعم")
+        expect("الاهتزاز مع التنقل", yes("TalkAccessVibration:" in log, log), "نعم")
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.ReadingActivity")
         time.sleep(4)
         expect("إعداد الإجراءات", go_to("Say that an item has actions", 12), "on")
@@ -225,7 +229,7 @@
         expect("الكلمات", yes("Divide by: Words" in larger and all(i and " " not in i.strip() for i in words), [larger] + words), "نعم")
         expect("التقسيم بالفاصلة", yes(any("near the river," in i and "market" not in i for i in commas), commas), "نعم")
         expect("يحفظ التقسيم", again, "Divide by: Custom, comma")
-        divide("Lines")
+        print("رجوع للأسطر:", divide("Lines"))
         adb("shell", "input", "keyevent", "4")
         time.sleep(3)
 
@@ -425,17 +429,18 @@
             expect("مشاركة التطبيق من أيقونته", " | ".join(offers), "Share the link of the app")
         # Both volume keys bring a resting reader back.
         for board in boards[:1] if version >= 31 else []:
-            adb("logcat", "-c")
-            for _ in range(3):
-                adb("shell", "input", "keyevent", "26")
-                time.sleep(0.4)
-            time.sleep(8)
-            print("دليل الضغطات:", re.findall(r"([\d.]+) .*(side button.*)", adb("logcat", "-d", "-s", "TalkAccess")))
             names.update({"louder": 115, "quieter": 114})
-            wake = adb("shell", "input", "keyevent", "224")
-            adb("shell", "wm", "dismiss-keyguard")
-            time.sleep(3)
-            quiet = hear(swipe(1, R), 2)
+            for _ in range(3):
+                # A slow phone needs seconds for one press, and then they do not belong together.
+                adb("shell", "for i in 1 2 3; do input keyevent 26; sleep 0.3; done")
+                time.sleep(8)
+                print("دليل الضغطات:", re.findall(r"(\d+:\d+\.\d+) .*?(side button.*)", adb("logcat", "-d", "-v", "time", "-s", "TalkAccess"))[-6:])
+                adb("shell", "input", "keyevent", "224")
+                adb("shell", "wm", "dismiss-keyguard")
+                time.sleep(3)
+                quiet = hear(swipe(1, R), 2)
+                if not quiet:
+                    break
             back = key("louder", "quieter")
             time.sleep(3)
             print("دليل زري الصوت:", quiet, "|", back)

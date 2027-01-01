@@ -101,7 +101,9 @@ final class Posts {
     Rect place = new Rect();
     Rect around = new Rect();
     node.getBoundsInScreen(place);
-    row.getBoundsInScreen(around);
+    AccessibilityNodeInfo list = row.getParent();
+    // Android leaves out boxes that only arrange things. Then the item is its own row.
+    (list == null ? row : list).getBoundsInScreen(around);
     boolean wide = place.width() * 10 >= around.width() * 7;
     boolean small = has(id, SMALL);
     if (wide && !small && (has(id, MEDIA) || PICTURE.matcher(name).matches())) {
@@ -126,7 +128,9 @@ final class Posts {
     Rect place = new Rect();
     Rect around = new Rect();
     node.getBoundsInScreen(place);
-    row.getBoundsInScreen(around);
+    AccessibilityNodeInfo list = row.getParent();
+    // Android leaves out boxes that only arrange things. Then the item is its own row.
+    (list == null ? row : list).getBoundsInScreen(around);
     return Nodes.isActionable(node) && place.width() * 20 < around.width() * 9
         && Nodes.name(node).length() <= 60;
   }

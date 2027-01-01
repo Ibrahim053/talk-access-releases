@@ -10,8 +10,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Toast;
 import java.util.ArrayList;
@@ -29,6 +32,7 @@ public final class PartsActivity extends ListActivity {
   private static List<int[]> lines = new ArrayList<>();
 
   private Settings settings;
+  private Button by;
   private ArrayAdapter<String> rows;
   private List<int[]> parts = new ArrayList<>();
 
@@ -46,7 +50,19 @@ public final class PartsActivity extends ListActivity {
     super.onCreate(state);
     settings = Settings.get(this);
     setTitle(R.string.pieces);
-    getListView().setFitsSystemWindows(true);
+    LinearLayout all = new LinearLayout(this);
+    all.setOrientation(LinearLayout.VERTICAL);
+    all.setFitsSystemWindows(true);
+    // It stays above the list, so it is never far away in a long text.
+    by = new Button(this);
+    by.setAllCaps(false);
+    by.setOnClickListener(view -> chooseSize());
+    all.addView(by);
+    ListView list = new ListView(this);
+    list.setId(android.R.id.list);
+    all.addView(
+        list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+    setContentView(all);
     rows =
         new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<String>());
     setListAdapter(rows);
@@ -75,7 +91,7 @@ public final class PartsActivity extends ListActivity {
             : Pieces.split(text, settings.partSize, settings.partMark);
     String[] names = getResources().getStringArray(R.array.symbol_names);
     List<String> all = new ArrayList<>();
-    all.add(getString(R.string.parts_by, sizeName()));
+    by.setText(getString(R.string.parts_by, sizeName()));
     for (int[] part : parts) {
       all.add(Rotor.spell(text.substring(part[0], part[1]), names));
     }
@@ -87,11 +103,7 @@ public final class PartsActivity extends ListActivity {
 
   @Override
   protected void onListItemClick(ListView list, View view, int place, long id) {
-    if (place == 0) {
-      chooseSize();
-      return;
-    }
-    int[] part = parts.get(place - 1);
+    int[] part = parts.get(place);
     String chosen = text.substring(part[0], part[1]);
     String[] choices = {
       getString(R.string.parts_copy), getString(R.string.parts_copy_from),
