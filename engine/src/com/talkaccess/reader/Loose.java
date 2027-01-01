@@ -33,8 +33,14 @@ final class Loose {
     if (row == null) {
       return false;
     }
+    if (Posts.isFeed(node, row)) {
+      return !Posts.isMain(node, row);
+    }
     if (row.equals(node)) {
       return isInFlatList(node);
+    }
+    if (isPartOfPost(node, row)) {
+      return true;
     }
     if (!isSmall(node, row)) {
       return false;
@@ -47,6 +53,33 @@ final class Loose {
     return known;
   }
 
+  /**
+   * The post tells all of it in one text, or the thing is only the picture that belongs to the text
+   * before it.
+   */
+  private static boolean isPartOfPost(AccessibilityNodeInfo node, AccessibilityNodeInfo row) {
+    if (node.isEditable() || Nodes.isHeading(node)) {
+      return false;
+    }
+    AccessibilityNodeInfo around = node.getParent();
+    for (int depth = 0; around != null && depth < 20; depth++) {
+      if (Nodes.isActionable(around) && !Nodes.ownText(around).isEmpty()) {
+        return true;
+      }
+      if (around.equals(row)) {
+        break;
+      }
+      around = around.getParent();
+    }
+    if (!Posts.isPicture(node)) {
+      return false;
+    }
+    AccessibilityNodeInfo before =
+        Order.edge(row, true, other -> other.equals(node)
+            || Nodes.isStop(other) && !isSmall(other, row) && !Posts.isPicture(other));
+    return before != null && !before.equals(node);
+  }
+
   /** The buttons of the item: the ones that come after it, and in its own row also before it. */
   List<AccessibilityNodeInfo> of(AccessibilityNodeInfo item) {
     List<AccessibilityNodeInfo> found = new ArrayList<>();
@@ -54,6 +87,9 @@ final class Loose {
       return found;
     }
     AccessibilityNodeInfo row = row(item);
+    if (Posts.isFeed(item, row)) {
+      return Posts.parts(item, this);
+    }
     AccessibilityNodeInfo node = item;
     for (int i = 0; i < MOST; i++) {
       node = Order.next(node, false, Nodes::isStop);
@@ -96,7 +132,14 @@ final class Loose {
   }
 
   private static boolean isSmall(AccessibilityNodeInfo node, AccessibilityNodeInfo row) {
-    if (!node.isClickable() && !node.isCheckable() || node.isEditable() || Nodes.isHeading(node)) {
+    if (node.isEditable() || Nodes.isHeading(node)) {
+      return false;
+    }
+    int kind = Sounds.of(node);
+    String type = String.valueOf(node.getClassName());
+    boolean button = kind == Sounds.BUTTON || kind == Sounds.TOGGLE || kind == Sounds.CHECKBOX
+        || type.endsWith("ImageView");
+    if (!node.isClickable() && !node.isCheckable() && !(button && Nodes.isActionable(node))) {
       return false;
     }
     Rect place = new Rect();
@@ -106,10 +149,7 @@ final class Loose {
     if (place.width() * 20 >= around.width() * 9) {
       return false;
     }
-    int kind = Sounds.of(node);
-    String type = String.valueOf(node.getClassName());
-    return kind == Sounds.BUTTON || kind == Sounds.TOGGLE || kind == Sounds.CHECKBOX
-        || type.endsWith("ImageView") || Nodes.name(node).length() <= 40;
+    return button || Nodes.name(node).length() <= 40;
   }
 
   private static boolean hasMain(AccessibilityNodeInfo row) {
