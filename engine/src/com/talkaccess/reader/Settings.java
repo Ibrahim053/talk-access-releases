@@ -34,6 +34,12 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String KINDS = "say_kinds";
   static final String ROWS = "say_rows";
   static final String HINTS = "say_hints";
+
+  /** Whether an item with actions of its own says so. */
+  static final String ACTIONS = "say_actions";
+
+  /** The sound of the reader before a notification. */
+  static final String NOTICE_SOUND = "notice_sound";
   static final String CAPITALS = "say_capitals";
   static final String PHONETIC = "say_phonetic";
   static final String KEYS = "key_mode";
@@ -61,6 +67,11 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String SELECT_DELAY = "select_delay";
   static final String SHAKE_UNDO = "shake_undo";
   static final String WRAP = "wrap";
+
+  /** How the window of a long text divides it, and the mark that the user has chosen for it. */
+  static final String PART_SIZE = "part_size";
+
+  static final String PART_MARK = "part_mark";
   static final String SOUND_PACK = "sound_pack";
   static final String SOUND_PACK_CHANGE = "sound_pack_change";
 
@@ -115,6 +126,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean kinds;
   volatile boolean rows;
   volatile boolean hints;
+  volatile boolean sayActions;
+  volatile boolean noticeSound;
   volatile boolean capitals;
   volatile boolean phonetic;
 
@@ -137,6 +150,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
 
   /** Whether swiping on at the end goes to the other end. */
   volatile boolean wrap;
+
+  volatile int partSize;
+  volatile String partMark = ",";
 
   /** The name of the sound pack, or empty for the sounds of the reader. */
   volatile String soundPack = "";
@@ -212,6 +228,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     kinds = isOn(KINDS);
     rows = isOn(ROWS);
     hints = isOn(HINTS);
+    sayActions = isOn(ACTIONS);
+    noticeSound = isOn(NOTICE_SOUND);
     capitals = isOn(CAPITALS);
     phonetic = isOn(PHONETIC);
     lowerOthers = isOn(LOWER);
@@ -224,6 +242,8 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     grouped = isOn(GROUPED);
     sideKey = isOn(SIDE_KEY);
     wrap = isOn(WRAP);
+    partSize = stored.contains(PART_SIZE) ? choice(PART_SIZE, 6) : Pieces.LINES;
+    partMark = text(PART_MARK).isEmpty() ? "," : text(PART_MARK);
     soundPack = text(SOUND_PACK);
     soundPackChange = number(SOUND_PACK_CHANGE, 0);
     Map<String, Integer> found = new HashMap<>();

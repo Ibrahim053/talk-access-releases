@@ -4,6 +4,7 @@
 package com.talkaccess.reader;
 
 import android.content.Context;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -14,8 +15,12 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
@@ -31,6 +36,26 @@ final class SoundPacks {
   private static final int LONGEST = 1 << 20;
   private static final int MOST_FILES = 500;
   private static final int LONGEST_NAME = 40;
+
+  /** What Jieshuo and TalkBack call their sounds, and where the reader uses each of them. */
+  private static final Map<String, String> OTHERS = new HashMap<>();
+
+  static {
+    String clickable = "row button checkbox toggle radio slider dropdown tab link";
+    String plain = "text image heading progress";
+    String[] names = {
+      "focus0", "rotor", "focus1", clickable, "focus2", "edit password", "focus3", "key",
+      "focus4", plain, "click2", "done", "long_click", "hold", "long_clicked", "hold",
+      "scroll_up", "scroll", "scroll_down", "scroll", "beep", "edge", "screen_off", "lock",
+      "screen_on", "wake unlock", "window_state", "window", "cancel", "back",
+      "focus", plain, "focus_actionable", clickable, "hyperlink", "link", "complete", "edge",
+      "chime_up", "on", "chime_down", "off", "turn_on", "on", "turn_off", "off", "typo", "error",
+      "scroll_tone", "scroll", "view_entered", "text", "popup_window", "popup"
+    };
+    for (int i = 0; i < names.length; i += 2) {
+      OTHERS.put(names[i], names[i + 1]);
+    }
+  }
 
   private SoundPacks() {}
 
@@ -147,6 +172,8 @@ final class SoundPacks {
     int dot = title.lastIndexOf('.');
     String pack = create(context, dot > 0 ? title.substring(0, dot) : title);
     boolean done = false;
+    Map<String, byte[]> others = new HashMap<>();
+    Set<String> own = new HashSet<>();
     try (ZipInputStream zip = new ZipInputStream(from)) {
       int files = 0;
       for (ZipEntry entry = zip.getNextEntry();
@@ -161,12 +188,29 @@ final class SoundPacks {
                 ? "" : file.substring(0, file.length() - kind.length()).toLowerCase(Locale.ROOT);
         if (Arrays.asList(Sounds.NAMES).contains(sound)) {
           put(context, pack, sound, file, zip);
+          own.add(sound);
           done = true;
+        }
+        if (kind != null && OTHERS.containsKey(sound) && others.size() < 100) {
+          byte[] data = own.contains(sound) ? null : read(zip);
+          if (data != null && data.length > 0) {
+            others.put(sound + kind, data);
+          }
         }
       }
     } catch (ZipException e) {
       // Android stops at a file with a dangerous name. What came before it is fine.
     } finally {
+      for (Map.Entry<String, byte[]> other : others.entrySet()) {
+        String file = other.getKey();
+        for (String sound : OTHERS.get(file.substring(0, file.lastIndexOf('.'))).split(" ")) {
+          // A sound with our own name in the same file comes first.
+          if (!own.contains(sound)) {
+            put(context, pack, sound, file, new ByteArrayInputStream(other.getValue()));
+            done = true;
+          }
+        }
+      }
       if (!done) {
         delete(context, pack);
       }

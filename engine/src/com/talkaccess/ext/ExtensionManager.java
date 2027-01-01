@@ -126,6 +126,16 @@ public final class ExtensionManager {
       host.speak(host.service().getString(R.string.ta_ext_missing, name), false);
       return false;
     }
+    store.used(kind, name);
+    try {
+      if (kind != ExtensionStore.Kind.COMMAND
+          && ExtensionStore.isLocked(new File(store.file(kind, name), ExtensionStore.MAIN))) {
+        host.speak(host.service().getString(R.string.ta_ext_locked, name), false);
+        return false;
+      }
+    } catch (IOException e) {
+      // Running it tells more.
+    }
     switch (kind) {
       case PLUGIN:
         runPlugin(name, focus);
@@ -303,6 +313,14 @@ public final class ExtensionManager {
       say(context.getString(R.string.ta_ext_error, name, first));
     }
 
+    @Override
+    public void onMissing(String part, String message) {
+      Log.w(TAG, name + ": " + message + ": " + part);
+      LastError.set(name, message + "\n" + part);
+      say(context.getString(
+          R.string.ta_ext_error, name, context.getString(R.string.ext_missing_part, part)));
+    }
+
     private void say(String text) {
       ExtensionManager manager = ExtensionManager.get();
       if (manager != null) {
@@ -326,6 +344,8 @@ public final class ExtensionManager {
         case "com.nirenr.talkman.ai.OcrResult":
         case "com.nirenr.talkman.ai.OcrResult$OCRListener":
           return className.replace("com.nirenr.talkman.ai", "com.talkaccess.ext.compat");
+        case "com.nirenr.screencapture.ScreenCaptureListener":
+          return "com.talkaccess.ext.compat.ScreenCaptureListener";
         case "com.luajava.LuaTable":
         case "com.luajava.LuaFunction":
           return className.replace("com.luajava", "org.luaj.vm2");

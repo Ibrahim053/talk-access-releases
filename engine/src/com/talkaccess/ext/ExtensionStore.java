@@ -4,6 +4,7 @@
 package com.talkaccess.ext;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -18,7 +19,9 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -102,7 +105,41 @@ public final class ExtensionStore {
       }
     }
     Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+    int order = order();
+    if (order != BY_NAME) {
+      // The sorting keeps the names in order where the times are the same.
+      SharedPreferences kept = ExtensionManager.preferences(context);
+      Map<String, Long> times = new HashMap<>();
+      for (String name : names) {
+        String key = (order == BY_USE ? "used/" : "added/") + kind + "/" + name;
+        long time = kept.getLong(key, 0);
+        times.put(name, time == 0 && order == BY_IMPORT ? file(kind, name).lastModified() : time);
+      }
+      names.sort((one, two) -> Long.compare(times.get(two), times.get(one)));
+    }
     return names;
+  }
+
+  public static final int BY_USE = 0;
+  public static final int BY_IMPORT = 1;
+  public static final int BY_NAME = 2;
+
+  /** How the lists are sorted. */
+  public int order() {
+    return ExtensionManager.preferences(context).getInt("order", BY_USE);
+  }
+
+  public void setOrder(int order) {
+    ExtensionManager.preferences(context).edit().putInt("order", order).apply();
+  }
+
+  /** The user has run it now. */
+  void used(Kind kind, String name) {
+    keep("used/" + kind + "/" + name, System.currentTimeMillis());
+  }
+
+  private void keep(String key, long time) {
+    ExtensionManager.preferences(context).edit().putLong(key, time).apply();
   }
 
   public File file(Kind kind, String name) {
@@ -125,6 +162,12 @@ public final class ExtensionStore {
             && exists(kind, name)
             && !file(kind, clean).exists()
             && file(kind, name).renameTo(file(kind, clean));
+    if (done) {
+      SharedPreferences kept = ExtensionManager.preferences(context);
+      for (String list : new String[] {"used/", "added/"}) {
+        keep(list + kind + "/" + clean, kept.getLong(list + kind + "/" + name, 0));
+      }
+    }
     return done ? clean : null;
   }
 
@@ -184,7 +227,9 @@ public final class ExtensionStore {
       if (raw == null) {
         throw new ImportException(Problem.FAILED);
       }
-      return importStream(new BufferedInputStream(raw), name);
+      Imported done = importStream(new BufferedInputStream(raw), name);
+      keep("added/" + done.kind + "/" + done.name, System.currentTimeMillis());
+      return done;
     } catch (IOException | SecurityException | IllegalArgumentException e) {
       throw new ImportException(Problem.FAILED);
     }
@@ -297,8 +342,22 @@ public final class ExtensionStore {
   static boolean isLocked(File main) throws IOException {
     try (InputStream input = new FileInputStream(main)) {
       byte[] bytes = readAll(input, 8 * 1024 * 1024);
-      return bytes.length > 0 && !isText(bytes);
+      return bytes.length > 0 && (!isText(bytes) || isEncoded(bytes));
     }
+  }
+
+  /** Protected code can also be one long word of letters that begins with this mark. */
+  private static boolean isEncoded(byte[] bytes) {
+    if (bytes[0] != '=') {
+      return false;
+    }
+    int length = Math.min(bytes.length, 200);
+    for (int i = 1; i < length; i++) {
+      if (bytes[i] == ' ' || bytes[i] == '(') {
+        return false;
+      }
+    }
+    return true;
   }
 
   static boolean isText(byte[] bytes) {

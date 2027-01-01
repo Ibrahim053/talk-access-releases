@@ -46,6 +46,9 @@ public final class LuaRuntime {
 
     void onError(String message);
 
+    /** The extension called something that is not here. */
+    void onMissing(String part, String message);
+
     /** Classes that Jieshuo extensions import under another name. */
     String translateClass(String name);
   }
@@ -201,7 +204,12 @@ public final class LuaRuntime {
       try {
         return action.run();
       } catch (LuaError e) {
-        host.onError(e.getMessage());
+        String message = String.valueOf(e.getMessage());
+        if (missed != null && message.contains("attempt to call")) {
+          host.onMissing(missed, message);
+        } else {
+          host.onError(message);
+        }
       } catch (TimeoutError e) {
         host.onError(e.getMessage());
       } catch (RuntimeException | Error e) {
@@ -399,7 +407,22 @@ public final class LuaRuntime {
     }
   }
 
+  /** What the code has asked for last without finding it, or null. */
+  private volatile String missed;
+
+  void miss(String name) {
+    missed = name;
+  }
+
   private LuaValue missingGlobal(LuaValue key) {
+    LuaValue found = findGlobal(key);
+    if (found.isnil() && key.type() == LuaValue.TSTRING) {
+      miss(key.tojstring());
+    }
+    return found;
+  }
+
+  private LuaValue findGlobal(LuaValue key) {
     if (key.type() != LuaValue.TSTRING) {
       return LuaValue.NIL;
     }
