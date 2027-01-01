@@ -998,6 +998,7 @@ public final class ReaderService extends AccessibilityService {
                 && (heldKey == key || heldKey == NO_KEY)) {
               speaker.play(Sounds.HOLD);
               onKeysEnd();
+              engine.typing().onGiven();
               ((Fingers) fingers).passKey();
             }
           });
