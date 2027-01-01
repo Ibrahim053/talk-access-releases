@@ -90,6 +90,7 @@ final class Touches {
   private static final float REST = 0.3f;
   private static final float SAMPLE = 0.2f;
   private static final float LEG = 0.7f;
+  private static final long FLICK_MS = 450;
   private static final float EDGE = 0.32f;
   private static final float EDGE_SHORT = 1.5f;
   private static final float EDGE_LONG = 4.5f;
@@ -345,7 +346,8 @@ final class Touches {
         if (buzzed > 0) {
           boolean top = firstY < height / 2;
           gesture(top ? buzzed == 1 ? FROM_TOP : FROM_TOP_LONG
-              : buzzed == 1 ? FROM_BOTTOM : FROM_BOTTOM_LONG);
+              // A quick flick goes far without meaning it.
+              : buzzed == 1 || time - began < FLICK_MS ? FROM_BOTTOM : FROM_BOTTOM_LONG);
         } else if (time - began <= TAP_MS) {
           tap(time);
         }

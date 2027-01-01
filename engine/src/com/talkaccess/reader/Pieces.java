@@ -3,6 +3,7 @@
  */
 package com.talkaccess.reader;
 
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.graphics.RectF;
 import android.os.Bundle;
@@ -22,9 +23,12 @@ final class Pieces {
 
   private static final int LETTERS = 0;
   private static final int WORDS = 1;
-  private static final int LINES = 2;
+  static final int LINES = 2;
   private static final int SENTENCES = 3;
   private static final int PARAGRAPHS = 4;
+
+  /** At a mark that the user has chosen. */
+  static final int CUSTOM = 5;
 
   private static final int[] NAMES = {
     R.string.rotor_chars, R.string.rotor_words, R.string.rotor_lines, R.string.rotor_sentences,
@@ -82,6 +86,13 @@ final class Pieces {
     if (wanted == null || wanted.isPassword() || !start(wanted, 0)) {
       speaker.play(Sounds.EDGE);
       speaker.say(context.getString(R.string.no_text), true);
+      return;
+    }
+    KeyguardManager lock = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+    if (!item.isEditable() && !lock.isKeyguardLocked()) {
+      // A window of its own. The app cannot take the reader away from the text there.
+      item = null;
+      ((ReaderService) context).open(PartsActivity.of(context, text, lines));
       return;
     }
     if (item.isEditable() && item.getTextSelectionEnd() > 0) {
@@ -214,11 +225,21 @@ final class Pieces {
       pieces = lines;
       return;
     }
-    pieces = split(text, size);
+    pieces = split(text, size, "");
   }
 
-  static List<int[]> split(String text, int size) {
+  static List<int[]> split(String text, int size, String mark) {
     List<int[]> found = new ArrayList<>();
+    if (size == CUSTOM) {
+      int from = 0;
+      while (from < text.length()) {
+        int at = end(text, from, mark);
+        // The mark stays with the part that it ends.
+        add(found, text, from, at, 0);
+        from = at;
+      }
+      return found;
+    }
     if (size == SENTENCES) {
       BreakIterator sentences = BreakIterator.getSentenceInstance();
       sentences.setText(text);
@@ -250,6 +271,17 @@ final class Pieces {
       }
     }
     return found;
+  }
+
+  /** Behind the next mark. The comma and the question mark look different in Arabic. */
+  private static int end(String text, int from, String mark) {
+    String other = mark.equals(",") ? "\u060c" : mark.equals("\u060c") ? ","
+        : mark.equals("?") ? "\u061f" : mark.equals("\u061f") ? "?"
+        : mark.equals(";") ? "\u061b" : mark.equals("\u061b") ? ";" : mark;
+    int one = text.indexOf(mark, from);
+    int two = text.indexOf(other, from);
+    int at = one < 0 ? two : two < 0 ? one : Math.min(one, two);
+    return at < 0 ? text.length() : at + mark.length();
   }
 
   /** The piece at this place of the text. */

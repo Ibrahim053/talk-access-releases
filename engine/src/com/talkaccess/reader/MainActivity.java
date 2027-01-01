@@ -288,6 +288,7 @@ public final class MainActivity extends Activity {
 
   private void addNotices() {
     addSwitch(Settings.NOTIFICATIONS, R.string.notices);
+    addSwitch(Settings.NOTICE_SOUND, R.string.notice_sound);
     addChoice(Settings.SAY_TIME, R.string.say_time, TIMES, settings.sayTime);
     addSwitch(Settings.STATUS, R.string.say_status);
   }
