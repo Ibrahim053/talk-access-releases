@@ -121,9 +121,9 @@ def rub():
     return steps + [(frame(fingers(2, 0.65), "up"), 0)]
 
 
-def from_bottom(way):
+def from_bottom(way, slow=0.01):
     steps = [(frame([(0.5, 0.998)], "down"), 0.01)]
-    steps += [(frame([(0.5, 0.998 - way * i / 10)], "move"), 0.01) for i in range(1, 11)]
+    steps += [(frame([(0.5, 0.998 - way * i / 10)], "move"), slow) for i in range(1, 11)]
     return steps + [(frame([(0.5, 0.998 - way)], "up"), 0)]
 
 
@@ -330,7 +330,7 @@ if "engine" in sys.argv:
                                        (frame(fingers(4, 0.5, 0.3), "up"), 0)], "FIRST"),
                 ("فرك بإصبعين", rub(), "BACK"),
                 ("من الحافة السفلية", from_bottom(0.25), "HOME"),
-                ("من الحافة السفلية بعيد", from_bottom(0.6), "RECENTS"),
+                ("من الحافة السفلية بعيد", from_bottom(0.6, 0.08), "RECENTS"),
             ]
 
 
@@ -399,7 +399,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp", "finger", "typing", "iphone", "notes", "apple"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp", "finger", "typing", "iphone", "notes", "apple", "users"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -578,7 +578,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("قراءة عنصر", text, place.split(",")[0].split(" ")[0])
         adb("shell", "settings", "delete", "global", "talk_access_test_update")
         sys.exit(1 if bad else 0)
-    if {"web", "form", "finger", "typing", "iphone", "notes", "apple"} & set(sys.argv):
+    if {"web", "form", "finger", "typing", "iphone", "notes", "apple", "users"} & set(sys.argv):
         def rotor(name):
             for _ in range(30):
                 said = hear(swipe(1, R, D))

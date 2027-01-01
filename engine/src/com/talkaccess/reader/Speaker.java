@@ -5,6 +5,7 @@ package com.talkaccess.reader;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,6 +18,8 @@ import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -157,6 +160,14 @@ final class Speaker {
           @Override
           public void onBeginSynthesis(String id, int rate, int format, int channels) {
             measure("answers", id);
+            int size = format == AudioFormat.ENCODING_PCM_8BIT ? 1
+                : format == AudioFormat.ENCODING_PCM_FLOAT ? 4 : 2;
+            onSound(id, 0, rate * size * Math.max(1, channels));
+          }
+
+          @Override
+          public void onAudioAvailable(String id, byte[] audio) {
+            onSound(id, audio.length, 0);
           }
 
           @Override
@@ -233,8 +244,7 @@ final class Speaker {
       done =
           settings.byScript
               ? speakByScript(part, from, mode, id, last)
-              : voice.speak(part, mode, options, last ? id : id + "/" + from)
-                  == TextToSpeech.SUCCESS;
+              : speakPart(part, mode, last ? id : id + "/" + from);
       from = to;
     }
     if (done) {
@@ -249,6 +259,16 @@ final class Speaker {
     waiting = text;
     waitingId = id;
     connectNow();
+  }
+
+  private boolean speakPart(String part, int mode, String id) {
+    synchronized (this) {
+      if (mode == TextToSpeech.QUEUE_FLUSH) {
+        parts.clear();
+      }
+      parts.put(id, new long[] {part.length(), 0, 0});
+    }
+    return voice.speak(part, mode, options, id) == TextToSpeech.SUCCESS;
   }
 
   /** The last text that the voice has not taken. */
@@ -288,8 +308,7 @@ final class Speaker {
         usedScript = now;
         voice.setLanguage(new Locale(now == ARABIC ? "ar" : "en"));
       }
-      if (voice.speak(text.substring(start, i), first, options, last ? id : id + "/" + (from + start))
-          != TextToSpeech.SUCCESS) {
+      if (!speakPart(text.substring(start, i), first, last ? id : id + "/" + (from + start))) {
         return false;
       }
       first = TextToSpeech.QUEUE_ADD;
@@ -362,8 +381,65 @@ final class Speaker {
       return;
     }
     heardTo = place + (mark < 0 ? lastPart : Integer.parseInt(id.substring(mark + 1)));
+    spokenPart = id;
+    places.add(new long[] {heardTo, SystemClock.uptimeMillis()});
+    if (places.size() > 12) {
+      places.removeFirst();
+    }
     tellsPlace |= told;
     startedAt = SystemClock.uptimeMillis();
+  }
+
+  /** For each part of a text: its letters, its bytes of sound, and the bytes of a second. */
+  private final Map<String, long[]> parts = new HashMap<>();
+
+  private String spokenPart = "";
+
+  /** The places that the voice has told, and when. The sound comes a moment later. */
+  private final ArrayDeque<long[]> places = new ArrayDeque<>();
+
+  private static final long SOUND_LAG_MS = 150;
+
+  private synchronized void onSound(String id, int bytes, int rate) {
+    if (id == null || tellsPlace) {
+      return;
+    }
+    long[] part = parts.get(id);
+    if (part != null) {
+      part[1] += bytes;
+      part[2] = rate > 0 ? rate : part[2];
+    }
+  }
+
+  /** Where the voice is in the text, as far as the user has heard it. */
+  private int heard() {
+    long now = SystemClock.uptimeMillis();
+    if (tellsPlace) {
+      int place = heardTo;
+      for (long[] told : places) {
+        if (told[1] <= now - SOUND_LAG_MS) {
+          place = (int) told[0];
+        } else {
+          // What was told only now was not heard yet.
+          place = places.peekFirst() == told ? (int) told[0] : place;
+          break;
+        }
+      }
+      return place;
+    }
+    if (startedAt == 0) {
+      return heardTo;
+    }
+    long spoken = Math.max(0, now - startedAt - SOUND_LAG_MS);
+    long[] part = parts.get(spokenPart);
+    if (part != null && part[2] > 0 && part[1] > 0) {
+      // The voice makes the sound much faster than it is heard, so its length is known.
+      long all = Math.max(1, part[1] * 1000 / part[2]);
+      if (all > spoken) {
+        return heardTo + (int) (part[0] * spoken / all);
+      }
+    }
+    return heardTo + Math.round(spoken / 1000f * pace * settings.rate / 100f);
   }
 
   /** Keeps what the user has not heard yet. */
@@ -373,12 +449,11 @@ final class Speaker {
     for (String text : open.values()) {
       int from = 0;
       if (first) {
-        from = heardTo;
-        if (!tellsPlace && startedAt > 0) {
-          float seconds = (SystemClock.uptimeMillis() - startedAt) / 1000f;
-          from += Math.round(seconds * pace * settings.rate / 100f);
+        from = Math.max(0, Math.min(heard(), text.length()));
+        // Some voices count the space to the word after it.
+        while (from > 0 && from < text.length() && Character.isWhitespace(text.charAt(from))) {
+          from++;
         }
-        from = Math.max(0, Math.min(from, text.length()));
         // The word that was cut comes again as a whole.
         while (from > 0 && from < text.length() && !Character.isWhitespace(text.charAt(from - 1))) {
           from--;
@@ -403,6 +478,7 @@ final class Speaker {
   private void finished(String id) {
     Runnable task = null;
     synchronized (this) {
+      parts.remove(id);
       String text = id == null ? null : open.remove(id);
       if (text != null) {
         long time = SystemClock.uptimeMillis() - startedAt;
@@ -411,6 +487,7 @@ final class Speaker {
         }
         heardTo = 0;
         startedAt = 0;
+        places.clear();
       }
       if (id != null && id.equals(speaking)) {
         speaking = null;
@@ -489,6 +566,7 @@ final class Speaker {
       open.clear();
       heardTo = 0;
       startedAt = 0;
+      places.clear();
     }
     open.put(id, text);
     if (now) {
@@ -569,17 +647,23 @@ final class Speaker {
     }
     boolean strong = sound == Sounds.EDGE || sound == Sounds.HOLD || sound == Sounds.ERROR;
     int tick = VibrationEffect.Composition.PRIMITIVE_TICK;
+    VibrationEffect effect;
     if (vibrator.areAllPrimitivesSupported(tick)) {
       VibrationEffect.Composition light =
-          VibrationEffect.startComposition().addPrimitive(tick, strong ? 0.6f : 0.3f);
+          VibrationEffect.startComposition().addPrimitive(tick, strong ? 1f : 0.6f);
       if (sound == Sounds.EDGE) {
-        light.addPrimitive(tick, 0.6f, 60);
+        light.addPrimitive(tick, 1f, 60);
       }
-      vibrator.vibrate(light.compose());
+      effect = light.compose();
     } else if (vibrator.hasAmplitudeControl()) {
-      vibrator.vibrate(VibrationEffect.createOneShot(strong ? 12 : 7, strong ? 90 : 45));
+      effect = VibrationEffect.createOneShot(strong ? 20 : 12, strong ? 160 : 90);
     } else {
-      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
+      effect = VibrationEffect.createOneShot(strong ? 30 : 18, VibrationEffect.DEFAULT_AMPLITUDE);
+    }
+    // Since Android 12 the vibration of an app without a window counts only for accessibility.
+    vibrator.vibrate(effect, AUDIO);
+    if (Log.isLoggable("TalkAccessSpeech", Log.VERBOSE)) {
+      Log.v("TalkAccessVibration", Sounds.NAMES[sound]);
     }
   }
 
