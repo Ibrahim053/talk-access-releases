@@ -475,7 +475,9 @@
   <string name="spack_empty">There is no sound with a known name in this file</string>
   <string name="spack_taken">%1$s is added, %2$d sounds</string>
   <string name="spack_bad">This file cannot be used. A sound must be short</string>
-  <string name="wrap">Another swipe at the end goes to the start again</string>
+  <string name="wrap">Movement through the items: %1$s</string>
+  <string name="wrap_endless">endless, from the last one to the first one</string>
+  <string name="wrap_stop">stops at the last one</string>
   <string name="rotor_reset">Back to the usual rotor</string>
   <string name="links_choose">Choose a link</string>
   <string name="undo_none">There is no change to take back</string>

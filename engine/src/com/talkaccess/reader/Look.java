@@ -85,6 +85,29 @@ final class Look {
     return list;
   }
 
+  /** The first or the last item of this kind on the screen, or null. */
+  static AccessibilityNodeInfo start(
+      AccessibilityNodeInfo root, boolean first, Nodes.Filter filter) {
+    return root == null ? null : Order.edge(root, first, filter);
+  }
+
+  /** Moves the list of the item back to its beginning, or on to its end. */
+  static void toOtherEnd(AccessibilityNodeInfo from, boolean forward) {
+    AccessibilityNodeInfo list = Nodes.scrollable(from, !forward);
+    int action =
+        forward
+            ? AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            : AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
+    long end = android.os.SystemClock.uptimeMillis() + 3000;
+    while (list != null && android.os.SystemClock.uptimeMillis() < end
+        && list.performAction(action)) {
+      android.os.SystemClock.sleep(120);
+      if (!list.refresh() || !list.equals(Nodes.scrollable(list, !forward))) {
+        return;
+      }
+    }
+  }
+
   /** Whether the screen has such an item besides this one. */
   static boolean hasOther(
       AccessibilityNodeInfo root, AccessibilityNodeInfo item, Nodes.Filter filter) {
@@ -98,8 +121,15 @@ final class Look {
     private final java.util.Set<String> seen = new java.util.HashSet<>();
     private final long start = android.os.SystemClock.uptimeMillis();
 
+    private boolean moved;
+
     /** False when the list shows again what it has shown already, or when it takes too long. */
     boolean goesOn(AccessibilityNodeInfo list, boolean forward) {
+      if (!moved) {
+        // Nearly always one movement is enough, and that one must not wait.
+        moved = true;
+        return true;
+      }
       boolean fresh = seen.add(sight(list, forward) + sight(list, !forward));
       return fresh && android.os.SystemClock.uptimeMillis() - start < LONGEST_MS;
     }
