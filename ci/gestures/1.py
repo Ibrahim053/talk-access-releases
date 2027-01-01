@@ -751,8 +751,12 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             open_menu()
             go_to("Extensions", 18)
             print("الإضافات:", hear(tap(1, 2), 3))
-            found = go_to(name, 18)
-            return hear(tap(1, 2), wait) if found else ""
+            found = go_to(name, 30)
+            said = hear(tap(1, 2), wait) if found else ""
+            if not found:
+                # An open list would lie above everything that comes later.
+                adb("shell", "input", "keyevent", "4")
+            return said
 
         expect("إضافة تنطق وتقرأ الشاشة", run("talker"), "lua says 42")
         expect("إضافة فيها خطأ", run("broken"), "Error in broken")
