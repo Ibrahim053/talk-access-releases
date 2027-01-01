@@ -922,11 +922,6 @@ final class Engine {
           AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
     }
     AccessibilityNodeInfo root = service.getRootInActiveWindow();
-    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.LOLLIPOP && root != null
-        && root.getChildCount() > 0) {
-      Nodes.goByPlace = false;
-      Nodes.goByPlace = !Nodes.isVisible(root) && !(root.refresh() && Nodes.isVisible(root));
-    }
     return root;
   }
 
@@ -1035,7 +1030,7 @@ final class Engine {
       item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
     }
     AccessibilityNodeInfo list = Look.listAround(item);
-    if (list != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+    if (list != null
         && Nodes.isCut(item, list)) {
       item.performAction(
           AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
@@ -1083,7 +1078,7 @@ final class Engine {
       speaker.say(service.getString(R.string.not_found), true);
       return;
     }
-    if (!Nodes.isVisible(cell) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+    if (!Nodes.isVisible(cell)) {
       ownScrollAt = SystemClock.uptimeMillis();
       cell.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
       SystemClock.sleep(150);
@@ -1239,11 +1234,11 @@ final class Engine {
       // A list may have got its rows after Android has looked at it.
       forgetScreenSlowly();
       found = Order.next(from, forward, filter);
-      AccessibilityNodeInfo root =
-          found == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.O ? root() : null;
-      if (root != null) {
-        found = Order.nextFromTop(root, from, forward, filter);
-        Log.i("TalkAccessSpeed", "order: from the top " + (found != null));
+      if (found == null && Settings.get(service).wrap) {
+        // A list without an end needs a moment to get more.
+        SystemClock.sleep(400);
+        forgetScreenSlowly();
+        found = Order.next(from, forward, filter);
       }
     }
     if (found != null) {
@@ -1252,9 +1247,19 @@ final class Engine {
       return;
     }
     speaker.play(Sounds.EDGE);
+    boolean wrap = Settings.get(service).wrap;
+    if (wrap) {
+      ownScrollAt = SystemClock.uptimeMillis();
+      Look.toOtherEnd(from, forward);
+      forgetScreenSlowly();
+      AccessibilityNodeInfo start = Look.start(root(), forward, filter);
+      if (start != null && !start.equals(from)) {
+        goOrStop(start);
+        return;
+      }
+    }
     if (atEdge) {
-      // Only when the user wants it, the second swipe at the end starts again at the other end.
-      if (Settings.get(service).wrap || Log.isLoggable("TalkAccessWrap", Log.VERBOSE)) {
+      if (wrap || Log.isLoggable("TalkAccessWrap", Log.VERBOSE)) {
         first(forward);
       }
       return;
@@ -1307,7 +1312,7 @@ final class Engine {
 
   /** The texts of a row that is cut at the edge of its list are missing, so it moves first. */
   private void showWhole(AccessibilityNodeInfo item) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !Look.isIncomplete(item)) {
+    if (!Look.isIncomplete(item)) {
       return;
     }
     int before;
@@ -1352,9 +1357,6 @@ final class Engine {
   private AccessibilityNodeInfo reveal(
       AccessibilityNodeInfo list, AccessibilityNodeInfo from, boolean forward,
       Nodes.Filter filter) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-      return null;
-    }
     AccessibilityNodeInfo hidden = Order.next(from, forward, node -> !Nodes.isVisible(node));
     if (hidden == null || !Order.isInside(hidden, list)) {
       return null;
@@ -1881,7 +1883,7 @@ final class Engine {
   }
 
   private boolean touch(Rect place, boolean isLong) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || place.isEmpty() || place.centerX() < 0 || place.centerY() < 0) {
+    if (place.isEmpty() || place.centerX() < 0 || place.centerY() < 0) {
       return false;
     }
     Path finger = new Path();
