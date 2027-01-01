@@ -585,7 +585,7 @@ final class Engine {
 
   private String describe(AccessibilityNodeInfo item) {
     String text = Nodes.describe(service, item);
-    return Actions.hasOwn(item)
+    return Settings.get(service).sayActions && Actions.hasOwn(item)
         ? text + ", " + service.getString(R.string.has_actions)
         : text;
   }
@@ -737,19 +737,23 @@ final class Engine {
   /** The finger stays on the key: the keyboard shows the other letters. */
   void holdKey(Typing.Key key, Runnable none) {
     onGesture(() -> {
-      if (typing.hold(key)) {
-        lookForMore(gestureAt, 18);
-      } else {
+      boolean held = typing.hold(key);
+      if (!held) {
         none.run();
       }
+      lookForMore(gestureAt, 18, held ? none : null);
     });
   }
 
-  private void lookForMore(long asked, int times) {
+  /** Some keyboards say that they hold the key, but only a finger opens its other letters. */
+  private void lookForMore(long asked, int times, Runnable none) {
     handler.postDelayed(
         () -> guard(() -> {
           if (gestureAt == asked && !typing.sayMore() && times > 0) {
-            lookForMore(asked, times - 1);
+            if (none != null && times == 15) {
+              none.run();
+            }
+            lookForMore(asked, times - 1, times > 15 ? none : null);
           }
         }),
         250);
@@ -912,7 +916,7 @@ final class Engine {
 
   // ---------------------------------------------------------------- moving
 
-  private AccessibilityNodeInfo root() {
+  AccessibilityNodeInfo root() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       return service.getRootInActiveWindow(
           AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
@@ -1011,7 +1015,7 @@ final class Engine {
     }
     atEdge = false;
     pieces.onItem(item);
-    rotor.onNewItem();
+    rotor.onItem(item, currentName);
   }
 
   private boolean focus(AccessibilityNodeInfo item, boolean now) {
@@ -1197,8 +1201,16 @@ final class Engine {
     }
     // Before the reader leaves a list, the rest of the list comes on the screen.
     AccessibilityNodeInfo list = Nodes.scrollable(from, forward);
+    Look.Way way = new Look.Way();
+    long began = touchAt;
     for (int i = 0; list != null && i < 20; i++) {
       if (found != null && Order.isInside(found, list)) {
+        break;
+      }
+      if (touchAt != began) {
+        return;
+      }
+      if (!way.goesOn(list, forward)) {
         break;
       }
       AccessibilityNodeInfo inList = i == 0 ? reveal(list, from, forward, filter) : null;
