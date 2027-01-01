@@ -727,8 +727,7 @@ final class Rotor {
         from = Math.max(0, Math.min(from, text.length()));
     int to = next(text, from, forward);
     if (to == from) {
-      speaker.play(Sounds.EDGE);
-      speaker.say(context.getString(forward ? R.string.text_end : R.string.text_start), true);
+      sayEdge(forward);
       return;
     }
     begun = Math.min(from, to);
@@ -767,8 +766,15 @@ final class Rotor {
     }
   }
 
+  private void sayEdge(boolean atEnd) {
+    speaker.play(Sounds.EDGE);
+    speaker.say(context.getString(atEnd ? R.string.text_end : R.string.text_start), true);
+  }
+
   /** Whether the next event about moving in a text shall be spoken. */
   private long lineAt;
+
+  private boolean lineForward;
 
   /**
    * Goes on by one line as it is on the screen. Only the app knows where it breaks a long line.
@@ -780,12 +786,17 @@ final class Rotor {
     if (item.isPassword() || (item.getMovementGranularities() & line) == 0) {
       return false;
     }
+    if (!editable && position == (forward ? text.length() : 0)) {
+      sayEdge(forward);
+      return true;
+    }
     int from = item.getTextSelectionEnd();
     Bundle how = new Bundle();
     how.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT, line);
     how.putBoolean(AccessibilityNodeInfo.ACTION_ARGUMENT_EXTEND_SELECTION_BOOLEAN, false);
     engine.typing().expectCursor();
     lineAt = SystemClock.uptimeMillis();
+    lineForward = forward;
     boolean done =
         item.performAction(
             forward
@@ -794,10 +805,11 @@ final class Rotor {
             how);
     if (!done) {
       lineAt = 0;
-      if (editable && from != (forward ? text.length() : 0)) {
+      // The app may still have its place at the end, although the user has heard nothing yet.
+      if (editable ? from != (forward ? text.length() : 0) : position < 0) {
         return false;
       }
-      speaker.play(Sounds.EDGE);
+      sayEdge(forward);
     } else if (editable) {
       speaker.play(Sounds.KEY);
     }
@@ -811,7 +823,7 @@ final class Rotor {
     }
     lineAt = 0;
     begun = from;
-    position = to;
+    position = lineForward ? to : from;
     String part = text.substring(from, to).trim();
     speaker.say(spell(part.isEmpty() ? "\n" : part, symbolNames), true);
   }

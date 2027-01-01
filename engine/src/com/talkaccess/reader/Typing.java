@@ -313,8 +313,19 @@ final class Typing {
   /** The names of the keys before one was held. */
   private final List<String> before = new ArrayList<>();
 
+  /** When the keyboard has told something last. */
+  private volatile long toldAt;
+
+  private volatile long heldAt;
+
+  /** Whether the keyboard has told something since a key was held, so the letters are coming. */
+  boolean answersHold() {
+    return toldAt > heldAt;
+  }
+
   /** Holds the key. Returns false when the keyboard knows this only from a finger. */
   boolean hold(Key key) {
+    heldAt = SystemClock.uptimeMillis();
     before.clear();
     for (Key known : keys) {
       before.add(known.name);
@@ -429,6 +440,9 @@ final class Typing {
 
   /** The app says the letter that the finger has just heard. */
   boolean isSpoken(CharSequence app, String text) {
+    if (keyboard.contentEquals(String.valueOf(app))) {
+      toldAt = SystemClock.uptimeMillis();
+    }
     if (isPressing() && keyboard.contentEquals(String.valueOf(app))) {
       // Some keyboards say each letter themselves.
       return true;
