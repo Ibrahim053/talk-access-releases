@@ -250,7 +250,7 @@ final class Engine {
   private volatile boolean stoppedReading;
   private volatile boolean pausedReading;
 
-  private void onFinger() {
+  void onFinger() {
     long now = SystemClock.uptimeMillis();
     if (reading || speaker.isSpeaking()) {
       stoppedReading = reading || now - stoppedAt < 300 && stoppedReading;
