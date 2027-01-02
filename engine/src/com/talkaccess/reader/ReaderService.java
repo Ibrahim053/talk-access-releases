@@ -42,7 +42,6 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import com.talkaccess.ext.ExtensionManager;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -90,7 +89,6 @@ public final class ReaderService extends AccessibilityService {
   private VoiceTest voiceTest;
   private Motion motion;
   private Assistant assistant;
-  private ExtensionManager extensions;
   private Settings settings;
   private Schemes schemes;
 
@@ -297,7 +295,6 @@ public final class ReaderService extends AccessibilityService {
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
     assistant = new Assistant(this, speaker, second, engine);
-    extensions = new ExtensionManager(new Extensions(this, speaker, engine, textReader));
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       // Android's own double tap can press twice when a window closes under it.
@@ -373,7 +370,6 @@ public final class ReaderService extends AccessibilityService {
     upright.set(false);
     captions.set(false);
     assistant.close();
-    extensions.shutdown();
     textReader.close();
     main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
@@ -1210,8 +1206,7 @@ public final class ReaderService extends AccessibilityService {
     if (motion != null) {
       motion.end();
     }
-    if (extensions != null) {
-      extensions.shutdown();
+    if (textReader != null) {
       textReader.close();
     }
     if (assistant != null) {
@@ -1310,10 +1305,6 @@ public final class ReaderService extends AccessibilityService {
     }
   }
 
-  boolean obey(String sentence) {
-    return assistant != null && assistant.obey(sentence);
-  }
-
   void openApp(String name) {
     Intent intent = getPackageManager().getLaunchIntentForPackage(name);
     if (intent == null || !open(intent)) {
@@ -1332,11 +1323,6 @@ public final class ReaderService extends AccessibilityService {
     if (changed != null && changed.startsWith(Schemes.APP)) {
       Log.i("TalkAccessGesture", changed);
       openApp(changed.substring(Schemes.APP.length()));
-      return true;
-    }
-    if (changed != null && changed.startsWith(Schemes.RUN)) {
-      Log.i("TalkAccessGesture", changed);
-      extensions.runValue(changed.substring(Schemes.RUN.length()), extensions.host().focus());
       return true;
     }
     Gesture action =
@@ -1563,9 +1549,6 @@ public final class ReaderService extends AccessibilityService {
       case PIECES:
         used.onGesture(used::splitItem);
         break;
-      case EXTENSIONS:
-        menu.openExtensions();
-        return true;
       case READ_ALL:
         used.onGesture(used::readAll);
         break;
