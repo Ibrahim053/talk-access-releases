@@ -72,6 +72,8 @@ enum Gesture {
   DICTATE,
   PIECES,
   EXPLORE,
+  WATCH,
+  MARKS,
   NOTHING;
 
   private static final boolean NEW = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;

@@ -14,7 +14,7 @@ import org.json.JSONObject;
 final class Backup {
 
   /** The copied texts are private and stay on the phone. */
-  private static final String[] NAMES = {"settings", "words", "labels", "gestures", "keys"};
+  private static final String[] NAMES = {"settings", "words", "labels", "gestures", "keys", "marks"};
 
   private static final String MARK = "talkaccess_backup";
 
