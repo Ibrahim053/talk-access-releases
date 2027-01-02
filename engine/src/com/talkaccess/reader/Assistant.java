@@ -15,8 +15,6 @@ import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
-import com.talkaccess.ext.ExtensionManager;
-import com.talkaccess.ext.ExtensionStore;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -201,11 +199,6 @@ final class Assistant {
       engine.type(sentences.get(0));
       return;
     }
-    ExtensionManager extensions = ExtensionManager.get();
-    // Commands of the user for whole sentences get only what was most likely said.
-    if (extensions != null && extensions.runVoice(sentences.get(0), extensions.host().focus())) {
-      return;
-    }
     for (String sentence : sentences) {
       if (handle(sentence)) {
         return;
@@ -214,18 +207,9 @@ final class Assistant {
     say(service.getString(R.string.assistant_unknown, sentences.get(0)));
   }
 
-  /** Does what the sentence says, without listening. Used by extensions. */
-  boolean obey(String sentence) {
-    return handle(sentence);
-  }
-
   /** Returns false when nothing fits the sentence. */
   private boolean handle(String sentence) {
     String text = Menu.simple(sentence);
-    ExtensionManager extensions = ExtensionManager.get();
-    if (extensions != null && runExtension(extensions, text)) {
-      return true;
-    }
     String rest = after(text, OPEN);
     if (rest != null && openApp(rest)) {
       return true;
@@ -256,21 +240,6 @@ final class Assistant {
       return true;
     }
     return openApp(text);
-  }
-
-  /** The names that the user gave come first. */
-  private static boolean runExtension(ExtensionManager extensions, String text) {
-    for (ExtensionStore.Kind kind :
-        new ExtensionStore.Kind[] {
-          ExtensionStore.Kind.COMMAND, ExtensionStore.Kind.PLUGIN, ExtensionStore.Kind.TOOL
-        }) {
-      for (String name : extensions.names(kind)) {
-        if (Menu.simple(name).equals(text)) {
-          return extensions.run(kind, name, extensions.host().focus());
-        }
-      }
-    }
-    return false;
   }
 
   private static String after(String text, String[] starts) {

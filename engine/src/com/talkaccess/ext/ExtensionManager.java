@@ -102,8 +102,7 @@ public final class ExtensionManager {
   /** Keeps the gestures of an extension that got another name. Null when it was deleted. */
   public static void renamed(
       Context context, ExtensionStore.Kind kind, String name, String newName) {
-    com.talkaccess.reader.Extensions.renamed(
-        context, kind.name() + "/" + name, newName == null ? null : kind.name() + "/" + newName);
+    // Only the reader kept gestures for them.
   }
 
   /** Runs "PLUGIN/name", as a gesture keeps it. */

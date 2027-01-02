@@ -41,7 +41,6 @@ enum Gesture {
   SETTINGS,
   ASSISTANT,
   TRANSLATE,
-  EXTENSIONS,
   READ_ALL,
   ROTOR_SETTING_BACK,
   OCR_ITEM,
@@ -208,7 +207,7 @@ enum Gesture {
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_RIGHT:
         return MENU;
       case AccessibilityService.GESTURE_SWIPE_UP_AND_LEFT:
-        return EXTENSIONS;
+        return NOTHING;
       case AccessibilityService.GESTURE_SWIPE_DOWN_AND_LEFT:
         return ASSISTANT;
       case Touches.TURN_RIGHT:

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ta_command_new">New command</string>
+  <string name="ta_command_nothing">%1$s did not find where to start</string>
+  <string name="ta_command_steps">Steps, one on each line</string>
+  <string name="ta_command_stopped">The command stopped. This was not found: %1$s</string>
+  <string name="ta_commands">Commands</string>
+  <string name="ta_copied">Copied</string>
+  <string name="ta_crash_copy">Copy the error report</string>
+  <string name="ta_delete">Delete</string>
+  <string name="ta_delete_question">Delete %1$s?</string>
+  <string name="ta_deleted">Deleted</string>
+  <string name="ta_edit">Edit</string>
+  <string name="ta_ext_add">Add files</string>
+  <string name="ta_ext_error">Error in %1$s: %2$s</string>
+  <string name="ta_ext_failed">%1$s could not be opened</string>
+  <string name="ta_ext_help">Add extension files of the Jieshuo reader (ppk, xpk, vpk or lua) and command files. Then run them from the Talk Access menu, by voice or with a gesture.</string>
+  <string name="ta_ext_imported">%1$s was added</string>
+  <string name="ta_ext_install">Install</string>
+  <string name="ta_ext_large">%1$s is too large</string>
+  <string name="ta_ext_last_error">The last error of an extension</string>
+  <string name="ta_ext_locked">%1$s has locked code, so it works only in its original app. Ask its author for the open version.</string>
+  <string name="ta_ext_missing">%1$s is not installed</string>
+  <string name="ta_ext_no_picker">There is no app to choose files with</string>
+  <string name="ta_ext_none">There is nothing here yet</string>
+  <string name="ta_ext_run">Run</string>
+  <string name="ta_ext_unknown">%1$s is not an extension that can run here</string>
+  <string name="ta_ext_warning">An extension can read the screen and tap in your apps. Install it only when you trust its author.</string>
+  <string name="ta_extensions">Extensions</string>
+  <string name="ta_name">Name</string>
+  <string name="ta_plugins">Extensions of the reader</string>
+  <string name="ta_record_not_saved">It was not saved. Check the name.</string>
+  <string name="ta_rename">Rename</string>
+  <string name="ta_rename_failed">This name cannot be used</string>
+  <string name="ta_saved">Saved</string>
+  <string name="ta_share">Share the file</string>
+  <string name="ta_tools">Tools with their own screen</string>
+  <string name="ta_voice_project_code">Code</string>
+  <string name="ta_voice_project_example">local text = tostring(cmd or \"\")\nlocal words = text:match(\"^repeat (.+)$\")\nif words then\n  service.speak(words)\n  return true\nend\nreturn false</string>
+  <string name="ta_voice_project_new">New smart voice command</string>
+  <string name="ta_voice_projects">Smart voice commands</string>
+  <string name="ta_ext_confirm">Install extensions: %1$d?</string>
+  <string name="sort_by">Sort by: %1$s</string>
+  <string name="sort_used">Last used</string>
+  <string name="sort_added">Date of import</string>
+  <string name="sort_name">Name</string>
+  <string name="ext_missing_part">It needs %1$s, which Talk Access does not have yet</string>
+</resources>
