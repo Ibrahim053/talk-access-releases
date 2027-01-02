@@ -201,50 +201,6 @@
   <string name="translate_wait">جارٍ الترجمة</string>
   <string name="translate_failed">ما نجحت الترجمة: %1$s</string>
   <string name="update_restart">تحدث توك اكسس، بس أندرويد ما شغله من جديد. أعد تشغيل الجوال، أو طف القارئ وشغله من إعدادات إمكانية الوصول</string>
-  <string name="ta_command_new">أمر جديد مكتوب</string>
-  <string name="ta_command_nothing">لم يجد الأمر %1$s نقطة يبدأ منها</string>
-  <string name="ta_command_steps">الخطوات، كل خطوة في سطر</string>
-  <string name="ta_command_stopped">توقف الأمر. لم يُعثر على: %1$s</string>
-  <string name="ta_commands">الأوامر المسجلة</string>
-  <string name="ta_copied">تم النسخ</string>
-  <string name="ta_crash_copy">نسخ تقرير الخطأ</string>
-  <string name="ta_delete">حذف</string>
-  <string name="ta_delete_question">تبغى تحذف %1$s؟</string>
-  <string name="ta_deleted">تم الحذف</string>
-  <string name="ta_edit">تعديل</string>
-  <string name="ta_ext_add">إضافة ملفات</string>
-  <string name="ta_ext_error">خطأ في %1$s: %2$s</string>
-  <string name="ta_ext_failed">تعذّر فتح %1$s</string>
-  <string name="ta_ext_help">أضف ملفات إضافات قارئ جيشو (ppk أو xpk أو vpk أو lua) وملفات الأوامر. ثم شغّلها من قائمة توك اكسس أو بالصوت أو بإيماءة.</string>
-  <string name="ta_ext_imported">تمت إضافة %1$s</string>
-  <string name="ta_ext_install">تثبيت</string>
-  <string name="ta_ext_large">حجم %1$s كبير جدًا</string>
-  <string name="ta_ext_last_error">آخر خطأ في إضافة</string>
-  <string name="ta_ext_locked">كود %1$s مقفل، ولا يعمل إلا في تطبيقه الأصلي. اطلب من صاحبها النسخة المفتوحة.</string>
-  <string name="ta_ext_missing">%1$s غير مثبت</string>
-  <string name="ta_ext_no_picker">ما عندك تطبيق يختار الملفات</string>
-  <string name="ta_ext_none">ما فيه شي هنا للحين</string>
-  <string name="ta_ext_run">تشغيل</string>
-  <string name="ta_ext_unknown">%1$s ليس إضافة يمكن تشغيلها هنا</string>
-  <string name="ta_ext_warning">الإضافة تقدر تقرأ الشاشة وتضغط داخل تطبيقاتك. ثبّتها فقط إذا كنت تثق بصاحبها.</string>
-  <string name="ta_extensions">الإضافات</string>
-  <string name="ta_name">الاسم</string>
-  <string name="ta_plugins">إضافات القارئ</string>
-  <string name="ta_record_not_saved">ما انحفظ. تأكد من الاسم.</string>
-  <string name="ta_rename">إعادة التسمية</string>
-  <string name="ta_rename_failed">ما يضبط هذا الاسم</string>
-  <string name="ta_saved">تم الحفظ</string>
-  <string name="ta_share">مشاركة الملف</string>
-  <string name="ta_tools">أدوات لها شاشة خاصة</string>
-  <string name="ta_voice_project_code">الكود</string>
-  <string name="ta_voice_project_example">local text = tostring(cmd or \"\")\nlocal words = text:match(\"^كرر (.+)$\")\nif words then\n  service.speak(words)\n  return true\nend\nreturn false</string>
-  <string name="ta_voice_project_new">أمر صوتي ذكي جديد</string>
-  <string name="ta_voice_projects">الأوامر الصوتية الذكية</string>
-  <string name="extensions">الإضافات</string>
-  <string name="extensions_manage">إضافة الإضافات وإدارتها</string>
-  <string name="gesture_runs">إضافة %1$s</string>
-  <string name="ext_no_action">هذا الأمر غير متوفر في توك اكسس حتى الآن</string>
-  <string name="ta_ext_confirm">تثبيت إضافات، عددها %1$d؟</string>
   <string name="ocr">قراءة النص من الصور</string>
   <string name="ocr_item">قراءة هذا العنصر</string>
   <string name="ocr_screen">قراءة الشاشة كلها</string>
@@ -368,7 +324,7 @@
   <string name="group_gestures">الإيماءات واللمس والدوّار</string>
   <string name="group_typing">الكتابة وبرايل</string>
   <string name="group_notices">الإشعارات والوقت والشاحن</string>
-  <string name="group_tools">الإضافات والأذونات</string>
+  <string name="group_tools">الأدوات والأذونات</string>
   <string name="group_updates">التحديثات والنسخة الاحتياطية</string>
   <string name="group_help">المساعدة وقياس السرعة</string>
   <string name="sounds">المؤثرات الصوتية أثناء التنقل</string>
@@ -635,7 +591,6 @@
     <item>إعدادات توك اكسس</item>
     <item>المساعد الصوتي</item>
     <item>ترجمة العنصر</item>
-    <item>الإضافات</item>
     <item>قراءة الشاشة من البداية</item>
     <item>إعداد الدوّار السابق</item>
     <item>قراءة النص من صورة العنصر</item>
@@ -745,7 +700,7 @@
     <item>السحب بأربع أصابع لليمين أو لليسار: التطبيق السابق أو التالي (أندرويد 13 وأحدث). ولتحت: المساعد الصوتي</item>
     <item>السحب من الحافة السفلية لفوق حتى يهتز الجوال: الشاشة الرئيسية. ومتابعة السحب حتى يهتز مرة أخرى: التطبيقات الأخيرة</item>
     <item>السحب من الحافة العلوية لتحت: الإعدادات السريعة. ومتابعة السحب: الإشعارات. والسحب بثلاث أصابع لتحت على شريط الحالة: الإشعارات، ولفوق: الإعدادات السريعة</item>
-    <item>لتحت ثم لليمين: قائمة القارئ. لتحت ثم لليسار: المساعد الصوتي. لفوق ثم لليسار: الإضافات</item>
+    <item>لتحت ثم لليمين: قائمة القارئ. لتحت ثم لليسار: المساعد الصوتي.</item>
     <item>لليمين ثم لليسار: رجوع. لليسار ثم لليمين: التطبيقات الأخيرة. لليسار ثم لفوق: الإشعارات</item>
     <item>لليمين ثم لفوق: القراءة من هنا. لليمين ثم لتحت: إعداد الدوّار التالي. لفوق ثم لليمين: ضغط مطول</item>
     <item>في مربع النص، تجد النسخ والقص واللصق والتحديد في الدوّار ضمن تحرير النص. إبعاد إصبعين عن بعضهما: تحديد الكلمة ثم الجملة ثم الفقرة ثم الكل. وتقريبهما: تصغير التحديد. ونقرتان أثناء الكتابة: الانتقال إلى نهاية النص أو بدايته. نقرة بثلاث أصابع مع التثبيت: لصق. نقرتان مع التثبيت: قص. ثلاث نقرات بإصبعين مع التثبيت: إضافة العنصر إلى آخر نص منسوخ. ثلاث نقرات بثلاث أصابع مع التثبيت: الحافظة</item>
@@ -802,9 +757,4 @@
   <string name="parts_copy">نسخ هذا الجزء</string>
   <string name="parts_copy_from">نسخ من هنا إلى النهاية</string>
   <string name="parts_copy_all">نسخ النص كاملًا</string>
-  <string name="sort_by">الترتيب حسب: %1$s</string>
-  <string name="sort_used">آخر استخدام</string>
-  <string name="sort_added">تاريخ الاستيراد</string>
-  <string name="sort_name">الاسم</string>
-  <string name="ext_missing_part">تحتاج %1$s، وهي غير متوفرة في توك اكسس بعد</string>
 </resources>
