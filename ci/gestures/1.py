@@ -502,6 +502,16 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 if "Check for updates" in item or "The update failed" in item:
                     break
         expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version 9.9 is ready")
+        coming = go_to("What is new in version 9.9", 4)
+        hear(tap(1, 2), 4)
+        shown = [hear(swipe(1, R), 1.5) for _ in range(3)]
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+        print("المستجدات قبل التحديث:", coming, shown)
+        expect("مستجدات النسخة الجاية", "نعم" if coming and any("A line of news" in i for i in shown) and "hidden" not in str(shown) else str(shown), "نعم")
+        for _ in range(6):
+            if "is ready" in hear(swipe(1, L), 1.5):
+                break
         text = hear(tap(1, 2), 10)
         print("التنزيل:", text)
         expect("التنزيل", text, "Loading the update")
@@ -519,7 +529,9 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             time.sleep(3)
         expect("النسخة بعد التحديث", str(version()), str(old + 1))
         time.sleep(20)
-        print("بعد التحديث:", " | ".join(heard())[-300:])
+        after = " | ".join(heard())
+        print("بعد التحديث:", after[-300:])
+        expect("يقول المستجدات بعد التحديث", after, "What is new is in the notifications")
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
         time.sleep(4)
         if "Application Error" in adb("shell", "dumpsys", "window"):

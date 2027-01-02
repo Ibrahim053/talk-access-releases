@@ -229,6 +229,18 @@ final class Keys {
     }
   }
 
+  /** The same for the list of all keys, whatever is turned on at the moment. */
+  static Gesture usual(KeyEvent event) {
+    boolean wasQuick = quick;
+    boolean wasInStatus = inStatus;
+    quick = false;
+    inStatus = false;
+    Gesture found = find(event);
+    quick = wasQuick;
+    inStatus = wasInStatus;
+    return found;
+  }
+
   /** What the key does together with Alt, or null when the app gets it. */
   static Gesture find(KeyEvent event) {
     if (event.isAltPressed() && event.isCtrlPressed()) {

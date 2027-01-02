@@ -207,11 +207,15 @@ public final class GestureActivity extends ListActivity {
   }
 
   private String actionName(String action) {
+    return actionName(this, action);
+  }
+
+  static String actionName(Context context, String action) {
     if (action.startsWith(Schemes.APP)) {
-      return getString(R.string.gesture_opens, appName(action.substring(Schemes.APP.length())));
+      return context.getString(R.string.gesture_opens, appName(context, action.substring(Schemes.APP.length())));
     }
     Gesture known = Gesture.named(action);
-    return getResources()
+    return context.getResources()
         .getStringArray(R.array.action_names)[(known == null ? Gesture.NOTHING : known).ordinal()];
   }
 
@@ -249,12 +253,16 @@ public final class GestureActivity extends ListActivity {
 
   // ---------------------------------------------------------------- apps
 
-  private interface OnApp {
+  interface OnApp {
     void onApp(String name);
   }
 
   private void chooseApp(OnApp answer) {
-    PackageManager manager = getPackageManager();
+    chooseApp(this, answer);
+  }
+
+  static void chooseApp(Context context, OnApp answer) {
+    PackageManager manager = context.getPackageManager();
     TreeMap<String, String> found = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     for (ResolveInfo info :
         manager.queryIntentActivities(
@@ -264,7 +272,7 @@ public final class GestureActivity extends ListActivity {
       found.put(found.containsKey(label) ? label + ", " + name : label, name);
     }
     List<String> names = new ArrayList<>(found.values());
-    new AlertDialog.Builder(this)
+    new AlertDialog.Builder(context)
         .setTitle(R.string.gesture_open_app)
         .setItems(
             found.keySet().toArray(new String[0]),
@@ -274,10 +282,14 @@ public final class GestureActivity extends ListActivity {
   }
 
   private String appName(String name) {
+    return appName(this, name);
+  }
+
+  private static String appName(Context context, String name) {
     if (name.isEmpty()) {
-      return getString(R.string.gestures_all);
+      return context.getString(R.string.gestures_all);
     }
-    PackageManager manager = getPackageManager();
+    PackageManager manager = context.getPackageManager();
     try {
       return String.valueOf(manager.getApplicationLabel(manager.getApplicationInfo(name, 0)));
     } catch (PackageManager.NameNotFoundException e) {

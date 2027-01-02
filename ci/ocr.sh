@@ -71,4 +71,6 @@ with open("ocr.txt", "w") as out:
 P
 cat ocr.txt
 cp ocr.txt "$O/assets/"
+# والمستجدات تنعرض داخل التطبيق
+cp "$ROOT/engine/NOTES.md" "$O/assets/news-ar.txt"; cp "$ROOT/engine/NOTES.en.md" "$O/assets/news-en.txt"
 cp ocr-*.zip "$ROOT/"
