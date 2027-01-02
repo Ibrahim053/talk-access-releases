@@ -1,3 +1,80 @@
+    if "board" in sys.argv:
+        # The keys of VoiceOver while the user writes on a connected keyboard.
+        device, board = None, None
+        for line in adb("shell", "getevent", "-pl").splitlines():
+            found = re.search(r"add device \d+: (\S+)", line)
+            device = found[1] if found else device
+            if re.search(r"name:.*AT Translated", line):
+                board = device
+        if not board:
+            print("معلومة: %s: ما فيه لوحة مفاتيح للفحص" % label)
+            sys.exit(0)
+        CTRL, ALT, SHIFT, WIN, UP, LEFT, RIGHT, DOWN = 29, 56, 42, 125, 103, 105, 106, 108
+
+        def keys(*codes):
+            adb("logcat", "-c")
+            data = b"".join(event(EV_KEY, code, 1) + event(EV_SYN, 0, 0) for code in codes)
+            data += b"".join(event(EV_KEY, code, 0) + event(EV_SYN, 0, 0) for code in reversed(codes))
+            with tempfile.NamedTemporaryFile(delete=False) as file:
+                file.write(data)
+            subprocess.run(["adb", "push", file.name, "/data/local/tmp/keys"], capture_output=True)
+            adb("shell", "cat /data/local/tmp/keys > " + board)
+            time.sleep(1.8)
+            return " | ".join(heard())
+
+        adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.lab/com.talkaccess.ext.compat.LuaActivity "
+            "--es path /data/data/com.talkaccess.lab/files/tools/writing/main.lua")
+        time.sleep(8)
+        for _ in range(4):
+            if "one two" in hear(swipe(1, R), 2):
+                break
+        print("المربع:", hear(tap(1, 2), 3))
+        for name, pressed, wanted in (
+                ("بداية النص", (WIN, UP), "Start of the text"),
+                ("كلمة بعد", (ALT, RIGHT), "one"),
+                ("كلمة ثانية", (ALT, RIGHT), "two"),
+                ("تحديد كلمة", (ALT, SHIFT, RIGHT), "three, selected"),
+                ("إلغاء تحديدها", (ALT, SHIFT, LEFT), "three, not selected"),
+                ("بداية السطر", (WIN, LEFT), "Start of the text"),
+                ("نهاية السطر", (WIN, RIGHT), "three"),
+                ("الفقرة بعد", (ALT, DOWN), "six"),
+                ("بداية السطر الثاني", (WIN, LEFT), "four"),
+                ("كلمة قبل", (ALT, LEFT), "three"),
+                ("نهاية النص", (WIN, DOWN), "End of the text"),
+                ("تحديد لبداية الفقرة", (ALT, SHIFT, UP), "end, selected"),
+                ("نسخ", (WIN, 46), "opied"),
+                ("تحديد الكل", (WIN, 30), "ll"),
+                ("قص", (WIN, 45), "ut"),
+                ("تراجع", (WIN, 44), "ndone"),
+                ("لصق", (WIN, 47), "asted")):
+            said = keys(*pressed)
+            print("مفاتيح:", name, "|", said)
+            expect("لوحة: " + name, said, wanted)
+        front = " ".join(re.findall(r"mCurrentFocus.*", adb("shell", "dumpsys", "window")))
+        expect("لوحة: ما انفتح شي ثاني", front, "lab")
+        out = [keys(CTRL, ALT, RIGHT) for _ in range(3)]
+        print("خروج من المربع:", out)
+        expect("لوحة: الخروج من المربع", " ".join(out), "under the box")
+        # Ctrl alone stops a long text, and then it goes on.
+        adb("shell", "am start -W -f 0x10008000 -a android.settings.SETTINGS")
+        time.sleep(4)
+
+        def done():
+            return re.findall(r"key (\w+)", adb("logcat", "-d", "-s", "TalkAccessGesture"))
+
+        keys(CTRL, ALT, 48)
+        stopped = (keys(CTRL), done())
+        time.sleep(2)
+        quiet = len(heard())
+        time.sleep(3)
+        still = len(heard()) == quiet
+        on = (keys(CTRL), done())
+        print("كنترول:", stopped, still, on)
+        expect("لوحة: كنترول يوقف", "نعم" if still and "PAUSE" in stopped[1] else "لا", "نعم")
+        expect("لوحة: كنترول يكمل", "نعم" if on[0] else "لا", "نعم")
+        keys(1)
+        expect("لوحة: رجوع", " ".join(done()), "BACK")
+        sys.exit(1 if bad else 0)
     if "users" in sys.argv:
         # What the users wrote on the first of January.
         def turn_to(name, most=50):
