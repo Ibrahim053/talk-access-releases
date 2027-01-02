@@ -944,10 +944,22 @@ public final class ReaderService extends AccessibilityService {
             place ->
                 main.post(
                     () -> {
-                      if (canPass()) {
-                        Log.i("TalkAccessGesture", "the app feels the finger");
-                        ((Fingers) fingers).passHold(place);
+                      if (!canPass() || engine == null) {
+                        return;
                       }
+                      Fingers used = (Fingers) fingers;
+                      Engine held = engine;
+                      used.whenHeld(
+                          held.isHoldable() ? STAY_MS : STAY_SHORT_MS,
+                          () -> {
+                            Log.i("TalkAccessGesture", "the app feels the finger");
+                            speaker.play(Sounds.HOLD);
+                            used.passHold(place);
+                          },
+                          () -> {
+                            Log.i("TalkAccessGesture", "held, and lifted");
+                            held.onGesture(() -> held.click(true));
+                          });
                     }));
         return;
       }
@@ -989,6 +1001,12 @@ public final class ReaderService extends AccessibilityService {
     private Typing.Key lastKey;
 
     private static final long KEY_HOLD_MS = 700;
+
+    /** Who stays longer wants to drag the item, or to record as long as the finger is there. */
+    private static final long STAY_MS = 1300;
+
+    /** Nothing says that this item can be held, so most of all the finger itself is wanted. */
+    private static final long STAY_SHORT_MS = 800;
 
     private static final long KEY_SAY_MS = 180;
 

@@ -50,6 +50,15 @@ final class Watcher {
 
   /** Begins with the item of the reader, or ends when something is watched already. */
   void turn() {
+    turn(8);
+  }
+
+  /** After the menu has closed, Android needs a moment to give the item back. */
+  private void turn(int tries) {
+    if (item == null && tries > 0 && engine.here() == null) {
+      main.postDelayed(() -> engine.post(() -> turn(tries - 1)), 250);
+      return;
+    }
     if (item != null) {
       end(R.string.watch_off);
       return;
