@@ -141,6 +141,24 @@
   <string name="shortcut_own">%1$s: %2$s, changed</string>
   <string name="shortcut_app">Nothing in the reader, the app gets the key</string>
   <string name="shortcuts_clear">Restore the original shortcuts</string>
+  <string name="watch">Say when this item changes, or stop that</string>
+  <string name="watch_on">It is said when this changes: %1$s</string>
+  <string name="watch_off">The item is not watched any more</string>
+  <string name="watch_gone">The watched item is gone</string>
+  <string name="marks">Marks in long pages</string>
+  <string name="mark_here">Mark this place: %1$s</string>
+  <string name="mark_saved">The place is marked</string>
+  <string name="mark_go">Go there</string>
+  <string name="mark_opens">Opening %1$s</string>
+  <string name="mark_lost">The place is not on this page. Open its page first: %1$s</string>
+  <string name="marks_none">There are no marks yet</string>
+  <string name="camera_color">Colors, without the internet</string>
+  <string name="camera_color_off">Stop saying colors</string>
+  <string name="camera_bright">Light, without the internet</string>
+  <string name="camera_bright_off">Stop saying the light</string>
+  <string name="color_dark">Too dark for colors. Turn on the light of the camera</string>
+  <string name="color_light">light %1$s</string>
+  <string name="color_deep">dark %1$s</string>
   <string name="news_of">What is new in version %1$s</string>
   <string name="news_said">Talk Access was updated to version %1$s. What is new is in the notifications, and in the settings under Updates and backup</string>
   <string name="update_checking">Looking for an update</string>
@@ -566,6 +584,30 @@
     <item>A key is typed</item>
     <item>The screen comes on</item>
   </string-array>
+  <string-array name="color_names">
+    <item>black</item>
+    <item>dark gray</item>
+    <item>gray</item>
+    <item>light gray</item>
+    <item>white</item>
+    <item>red</item>
+    <item>orange</item>
+    <item>yellow</item>
+    <item>green</item>
+    <item>turquoise</item>
+    <item>blue</item>
+    <item>purple</item>
+    <item>pink</item>
+    <item>brown</item>
+    <item>beige</item>
+  </string-array>
+  <string-array name="light_names">
+    <item>dark</item>
+    <item>dim light</item>
+    <item>normal light</item>
+    <item>bright</item>
+    <item>very bright</item>
+  </string-array>
   <string-array name="key_names">
     <item>Space</item>
     <item>Enter</item>
@@ -648,6 +690,8 @@
     <item>Dictate</item>
     <item>Granular browsing: split the item into lines, words or letters</item>
     <item>Explore the picture of the item with the finger</item>
+    <item>Say when the item changes, or stop</item>
+    <item>Marks in long pages</item>
     <item>Nothing</item>
   </string-array>
   <string-array name="gesture_names">
