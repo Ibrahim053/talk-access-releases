@@ -70,6 +70,35 @@ public final class ReaderService extends AccessibilityService {
   private Watcher watcher;
   private Bookmarks marks;
 
+  /** Where the reader was when the menu opened. */
+  private volatile AccessibilityNodeInfo opened;
+
+  /**
+   * Goes back to the item from before the menu. Some Androids put the frame around the whole list
+   * instead, or nowhere. The task comes afterwards, and may be null.
+   */
+  void backToItem(Runnable then) {
+    Engine used = engine;
+    if (used == null) {
+      return;
+    }
+    used.post(
+        () -> {
+          AccessibilityNodeInfo known = opened;
+          AccessibilityNodeInfo here = used.here();
+          AccessibilityNodeInfo root = used.root();
+          if (known != null && root != null && known.getWindowId() == root.getWindowId()
+              && (here == null || Nodes.name(here).isEmpty() || here.isScrollable())
+              && known.refresh() && Nodes.isVisible(known)) {
+            Log.i("TalkAccessWindow", "back to the item from before the menu");
+            used.showAgain(known);
+          }
+          if (then != null) {
+            main.post(then);
+          }
+        });
+  }
+
   /** Grows with each thing that the user does. */
   volatile int gestureCount;
   private Curtain curtain;
@@ -1495,6 +1524,7 @@ public final class ReaderService extends AccessibilityService {
             () -> {
               AccessibilityNodeInfo editor = used.editor();
               String item = used.itemText();
+              opened = used.here();
               String key = action == Gesture.MENU ? used.itemKey() : "";
               main.post(
                   () -> {
