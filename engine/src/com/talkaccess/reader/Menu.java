@@ -96,9 +96,11 @@ final class Menu {
     }
     add(titles, tasks, R.string.describe, this::showDescribe);
     add(titles, tasks, R.string.bookmarks,
-        () -> main.postDelayed(() -> service.perform(Gesture.MARKS), 2 * CLOSE_MS));
+        () -> main.postDelayed(
+            () -> service.backToItem(() -> service.perform(Gesture.MARKS)), 2 * CLOSE_MS));
     add(titles, tasks, R.string.watch,
-        () -> main.postDelayed(() -> service.perform(Gesture.WATCH), 2 * CLOSE_MS));
+        () -> main.postDelayed(
+            () -> service.backToItem(() -> service.perform(Gesture.WATCH)), 2 * CLOSE_MS));
     add(titles, tasks, R.string.camera, this::openCamera);
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.pieces,
@@ -1146,6 +1148,17 @@ final class Menu {
       return null;
     }
     dialog = created;
+    created.setOnDismissListener(
+        window -> {
+          int did = service.gestureCount;
+          main.postDelayed(
+              () -> {
+                if (!isShowing() && service.gestureCount == did) {
+                  service.backToItem(null);
+                }
+              },
+              900);
+        });
     return created;
   }
 }
