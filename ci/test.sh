@@ -509,6 +509,11 @@ test_on() {
   adb shell settings put secure accessibility_enabled 1
   sleep 12
   check "أندرويد $api: التشغيل"
+  if [ -z "$(adb shell pidof $PKG)" ]; then
+    # بدون القارئ ما فيه شي ينفحص
+    adb logcat -b crash -d | tail -40
+    return
+  fi
   steady
   # "[جزء form more]" في رسالة الرفع: هذي الأجزاء بس، لفحص سريع
   local part parts

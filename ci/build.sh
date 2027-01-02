@@ -50,6 +50,7 @@ cat > "$O/rules.pro" <<'R'
 -keep public class com.talkaccess.reader.BrailleKeyboard
 -keep public class * extends android.app.Activity
 -keep public class com.talkaccess.reader.UpdateResult
+-keep public class com.talkaccess.reader.SharedFiles
 # المكتبة الأصلية تنادي هذي بالاسم
 -keep class com.googlecode.** { *; }
 -keep class com.talkaccess.reader.TextReader { public static void load(...); }
@@ -59,6 +60,11 @@ cat > "$O/rules.pro" <<'R'
 R
 java -cp "$T/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 30 --lib "$P" \
   --pg-conf "$O/rules.pro" --output "$O/dex" "$O/classes.jar"
+# أندرويد يشغّل هذي بالاسم، وإذا نقص واحد ما يشتغل التطبيق أبداً
+"$T/dexdump" "$O/dex/classes.dex" | grep "Class descriptor" > "$O/classes.txt"
+for PART in $(grep -oE '<(activity|service|provider|receiver) android:name="[^"]*' engine/AndroidManifest.xml | sed 's/.*"//; s/^\.//'); do
+  grep -q "'Lcom/talkaccess/reader/$PART;'" "$O/classes.txt" || { echo "error: $PART ناقص من التطبيق"; exit 1; }
+done
 # مفتاح التوقيع سر في إعدادات المشروع، وما ينكتب في الكود أبداً.
 # بدونه تنبني نسخة للفحص فقط، بمفتاح مؤقت، وما تنشر.
 if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ]; then
