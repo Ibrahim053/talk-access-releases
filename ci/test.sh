@@ -402,6 +402,23 @@ page({"first button", "open it"}, function()
   page({"second page", "below"})
 end)
 L
+  mkdir -p ext/tools/writing
+  cat > ext/tools/writing/main.lua <<'L'
+import "android.widget.*"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local box = EditText(activity)
+box.setInputType(131073)
+box.setText("one two three\nfour five six\nend")
+box.setShowSoftInputOnFocus(false)
+rows.addView(box)
+local under = Button(activity)
+under.setText("under the box")
+rows.addView(under)
+activity.setTitle("writing")
+activity.setContentView(rows)
+box.requestFocus()
+L
   cat > ext/tools/keys/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -603,6 +620,7 @@ test_on() {
       serve_update
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" apple $several || BAD=1
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" users $several || BAD=1
+      timeout 600 python3 -I ci/gestures.py "أندرويد $api" board $several || BAD=1
       kill "$SERVER" 2> /dev/null
       check "أندرويد $api: دليل فويس أوفر"
     fi
