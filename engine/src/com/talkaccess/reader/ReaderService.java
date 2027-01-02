@@ -343,6 +343,10 @@ public final class ReaderService extends AccessibilityService {
     main.postDelayed(lookForUpdate, UPDATE_FIRST_MS);
     speaker.play(Sounds.WAKE);
     speaker.say(getString(R.string.welcome), true);
+    String news = NewsActivity.afterUpdate(this);
+    if (news != null) {
+      speaker.say(news, false);
+    }
   }
 
   @Override
@@ -439,8 +443,27 @@ public final class ReaderService extends AccessibilityService {
       return false;
     }
     boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+    if (Shortcuts.take(event)) {
+      return true;
+    }
     engine.onKey();
     int code = event.getKeyCode();
+    String own = Shortcuts.find(this, event);
+    if (own != null) {
+      Gesture wanted = Gesture.named(own);
+      if (wanted == Gesture.NOTHING) {
+        return false;
+      }
+      if (down && (wanted != null || event.getRepeatCount() == 0)) {
+        Log.i("TalkAccessGesture", "own key " + own);
+        if (wanted != null) {
+          perform(wanted);
+        } else if (own.startsWith(Schemes.APP)) {
+          openApp(own.substring(Schemes.APP.length()));
+        }
+      }
+      return true;
+    }
     if (down && (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT)) {
       hush();
       return false;
