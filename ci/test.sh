@@ -110,7 +110,7 @@ serve_update() {
   now=$(adb shell dumpsys package $PKG | grep -m1 -o "versionCode=[0-9]*" | cut -d= -f2)
   mkdir -p served; cp next.apk ocr-*.zip served/
   cat > served/releases.json <<J
-[{"tag_name": "build-$((now + 1))", "name": "توك اكسس السريع 9.9 تجريبية", "draft": false, "prerelease": false, "assets": [{"name": "next.apk",
+[{"tag_name": "build-$((now + 1))", "name": "توك اكسس السريع 9.9 تجريبية", "draft": false, "prerelease": false, "body": "## جديد\n- سطر عربي\n<!-- en -->\n## New\n- A line of news\n\n### نتيجة\n- hidden", "assets": [{"name": "next.apk",
   "browser_download_url": "http://10.0.2.2:8765/next.apk", "size": $(stat -c %s next.apk)}]}]
 J
   (cd served && exec python3 -m http.server 8765) > server.log 2>&1 &
@@ -520,7 +520,9 @@ test_on() {
   parts=$(git log -1 --format=%B | grep -o "\[جزء [a-z ]*\]" | tr -dc 'a-z ')
   if [ -n "$parts" ]; then
     put_screens
-    [[ " $parts " != *" apple "* ]] || serve_update
+    [[ " $parts " != *" apple "* && " $parts " != *" update "* ]] || serve_update
+    adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow > /dev/null 2>&1
+    adb shell settings put global package_verifier_enable 0
     for part in $parts; do
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" $part $several || BAD=1
     done
