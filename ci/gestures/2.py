@@ -888,7 +888,7 @@
                 print("بلوحة المفاتيح:", words)
                 expect("ألت مع السهم", "نعم" if words[1] and words[0] == words[2] and words[1] != words[0] else "لا", "نعم")
                 # Alt with K (37) gets the time, and Alt with B (48) goes to the app.
-                group(5)
+                group(4)
                 go_to("Shortcuts of a connected", 15)
                 hear(tap(1, 2), 4)
                 listed = [hear(swipe(1, R), 1.5) for _ in range(5)]
@@ -904,7 +904,7 @@
                 print("اختصار خاص:", chosen, "|", own)
                 expect("الحرف وحده ما ينفع", alone, "A letter alone")
                 expect("اختصار من المستخدم", own, "battery")
-                group(5)
+                group(4)
                 go_to("Shortcuts of a connected", 15)
                 hear(tap(1, 2), 4)
                 expect("الاختصار في القائمة", go_to("changed", 6), "Alt + K: Time and battery")
