@@ -9,6 +9,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.ImageFormat;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
@@ -18,7 +19,12 @@ import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureFailure;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
+import android.hardware.camera2.TotalCaptureResult;
 import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Bundle;
@@ -51,6 +57,23 @@ public final class CameraActivity extends Activity {
   private TextView answer;
   private Button again;
   private Button light;
+  private Button colors;
+  private Button bright;
+
+  // What is said again and again without the internet.
+  private static final int OFF = 0;
+  private static final int COLORS = 1;
+  private static final int BRIGHT = 2;
+  private static final long SENSE_MS = 450;
+  private static final int TONE_RATE = 22050;
+
+  private int sense = OFF;
+  private int seen = -1;
+  private int told = -1;
+  private volatile long exposure;
+  private volatile int sensitivity;
+  private volatile float aperture;
+  private AudioTrack tone;
   private CameraDevice camera;
   private CameraCaptureSession session;
   private ImageReader reader;
@@ -75,6 +98,8 @@ public final class CameraActivity extends Activity {
     add(content, R.string.camera_ask, this::ask);
     again = add(content, 0, this::turnAgain);
     light = add(content, 0, this::turnLight);
+    colors = add(content, 0, () -> turnSense(COLORS));
+    bright = add(content, 0, () -> turnSense(BRIGHT));
     answer = new TextView(this);
     answer.setTextSize(18);
     answer.setTextIsSelectable(true);
@@ -106,6 +131,8 @@ public final class CameraActivity extends Activity {
   private void name() {
     again.setText(goesOn ? R.string.camera_again_off : R.string.camera_again_on);
     light.setText(lit ? R.string.camera_light_off : R.string.camera_light_on);
+    colors.setText(sense == COLORS ? R.string.camera_color_off : R.string.camera_color);
+    bright.setText(sense == BRIGHT ? R.string.camera_bright_off : R.string.camera_bright);
   }
 
   @Override
@@ -151,6 +178,8 @@ public final class CameraActivity extends Activity {
   protected void onPause() {
     open = false;
     goesOn = false;
+    sense = OFF;
+    endTone();
     lit = false;
     busy = false;
     name();
@@ -311,7 +340,7 @@ public final class CameraActivity extends Activity {
     }
     try {
       session.setRepeatingRequest(
-          request(CameraDevice.TEMPLATE_PREVIEW, preview).build(), null, main);
+          request(CameraDevice.TEMPLATE_PREVIEW, preview).build(), watch, main);
     } catch (CameraAccessException | RuntimeException e) {
       say(getString(R.string.camera_failed));
     }
@@ -412,9 +441,118 @@ public final class CameraActivity extends Activity {
 
   private void turnAgain() {
     goesOn = !goesOn;
+    sense = OFF;
+    endTone();
     name();
     if (goesOn) {
       shoot(Describer.Wish.SHORT);
+    }
+  }
+
+  // ---------------------------------------------------------------- without the internet
+
+  private final CameraCaptureSession.CaptureCallback watch =
+      new CameraCaptureSession.CaptureCallback() {
+        @Override
+        public void onCaptureCompleted(
+            CameraCaptureSession made, CaptureRequest asked, TotalCaptureResult result) {
+          Long time = result.get(CaptureResult.SENSOR_EXPOSURE_TIME);
+          Integer strength = result.get(CaptureResult.SENSOR_SENSITIVITY);
+          Float opening = result.get(CaptureResult.LENS_APERTURE);
+          exposure = time == null ? 0 : time;
+          sensitivity = strength == null ? 0 : strength;
+          aperture = opening == null ? 0 : opening;
+        }
+      };
+
+  private void turnSense(int wanted) {
+    sense = sense == wanted ? OFF : wanted;
+    goesOn = false;
+    seen = -1;
+    told = -1;
+    name();
+    endTone();
+    main.removeCallbacks(feel);
+    if (sense != OFF) {
+      main.postDelayed(feel, SENSE_MS);
+    }
+  }
+
+  private final Runnable feel = this::feel;
+
+  private void feel() {
+    if (sense == OFF || !open) {
+      return;
+    }
+    main.postDelayed(feel, SENSE_MS);
+    if (session == null || !view.isAvailable()) {
+      return;
+    }
+    Bitmap picture = view.getBitmap(48, 48);
+    if (picture == null) {
+      return;
+    }
+    int[] pixels = new int[48 * 48];
+    picture.getPixels(pixels, 0, 48, 0, 0, 48, 48);
+    picture.recycle();
+    double brightness = Sight.brightness(pixels);
+    double light = Sight.light(brightness, exposure, sensitivity, aperture);
+    int now;
+    String text;
+    if (sense == BRIGHT) {
+      beep(light);
+      now = Sight.level(light);
+      text = getResources().getStringArray(R.array.light_names)[now];
+    } else if (!lit && Sight.level(light) == 0) {
+      now = 1000;
+      text = getString(R.string.color_dark);
+    } else {
+      now = Sight.color(Sight.middle(pixels, 48, 48));
+      String name = getResources().getStringArray(R.array.color_names)[now % Sight.LIGHT];
+      text =
+          now >= Sight.DEEP ? getString(R.string.color_deep, name)
+              : now >= Sight.LIGHT ? getString(R.string.color_light, name) : name;
+    }
+    // Only what is the same twice is said. The hand always moves a little.
+    if (now == seen && now != told) {
+      told = now;
+      say(text);
+    }
+    seen = now;
+  }
+
+  private void beep(double light) {
+    short[] wave = Sight.tone(light, TONE_RATE);
+    endTone();
+    try {
+      tone =
+          new AudioTrack.Builder()
+              .setAudioAttributes(
+                  new AudioAttributes.Builder()
+                      .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                      .build())
+              .setAudioFormat(
+                  new AudioFormat.Builder()
+                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                      .setSampleRate(TONE_RATE)
+                      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                      .build())
+              .setTransferMode(AudioTrack.MODE_STATIC)
+              .setBufferSizeInBytes(wave.length * 2)
+              .build();
+      tone.write(wave, 0, wave.length);
+      tone.play();
+    } catch (RuntimeException e) {
+      // The words are enough.
+      tone = null;
+    }
+  }
+
+  private void endTone() {
+    if (tone != null) {
+      tone.release();
+      tone = null;
     }
   }
 

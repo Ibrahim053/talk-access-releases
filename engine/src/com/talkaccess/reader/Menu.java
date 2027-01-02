@@ -95,6 +95,10 @@ final class Menu {
       add(titles, tasks, R.string.ocr, this::showOcr);
     }
     add(titles, tasks, R.string.describe, this::showDescribe);
+    add(titles, tasks, R.string.marks,
+        () -> main.postDelayed(() -> service.perform(Gesture.MARKS), 2 * CLOSE_MS));
+    add(titles, tasks, R.string.watch,
+        () -> main.postDelayed(() -> service.perform(Gesture.WATCH), 2 * CLOSE_MS));
     add(titles, tasks, R.string.camera, this::openCamera);
     if (!item.isEmpty()) {
       add(titles, tasks, R.string.pieces,
@@ -664,6 +668,63 @@ final class Menu {
       result.append(c);
     }
     return result.toString().trim();
+  }
+
+  // ---------------------------------------------------------------- marks in long pages
+
+  /** The place of the reader comes first, and then what was marked, in this app first. */
+  void showMarks(Bookmarks marks, Bookmarks.Mark here) {
+    if (isLocked()) {
+      return;
+    }
+    List<String> titles = new ArrayList<>();
+    List<Runnable> tasks = new ArrayList<>();
+    if (here != null) {
+      titles.add(service.getString(R.string.mark_here, here.text));
+      tasks.add(
+          () -> {
+            Bookmarks.add(service, here);
+            tell(service.getString(R.string.mark_saved));
+          });
+    }
+    List<Bookmarks.Mark> all = Bookmarks.all(service);
+    String app = here == null ? "" : here.app;
+    for (boolean own : new boolean[] {true, false}) {
+      for (Bookmarks.Mark mark : all) {
+        if (mark.app.equals(app) == own) {
+          titles.add(
+              mark.text + ", " + (mark.title.isEmpty() ? appName(mark.app) : mark.title));
+          tasks.add(() -> showMark(marks, mark));
+        }
+      }
+    }
+    if (titles.isEmpty()) {
+      tell(service.getString(R.string.marks_none));
+      return;
+    }
+    show(
+        builder(R.string.marks)
+            .setItems(
+                titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
+            .setNegativeButton(R.string.close, null));
+  }
+
+  private void showMark(Bookmarks marks, Bookmarks.Mark mark) {
+    show(
+        builder(R.string.marks)
+            .setItems(
+                new String[] {
+                  service.getString(R.string.mark_go), service.getString(R.string.delete)
+                },
+                (window, which) -> {
+                  if (which == 0) {
+                    main.postDelayed(() -> marks.goTo(mark), 2 * CLOSE_MS);
+                  } else {
+                    Bookmarks.delete(service, mark);
+                    tell(service.getString(R.string.deleted_one));
+                  }
+                })
+            .setNegativeButton(R.string.close, null));
   }
 
   // ---------------------------------------------------------------- text in pictures
