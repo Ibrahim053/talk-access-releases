@@ -86,6 +86,8 @@
 
         holds = [tap_and_hold(*times) for times in ((0.04, 0.1, 0.65), (0.2, 0.12, 0.65), (0.04, 0.3, 0.65), (0.04, 0.1, 2.2))]
         print("دليل الضغطة الثانية المطولة:", holds)
+        kept = adb("shell", "cat /data/user_de/0/com.talkaccess.reader/shared_prefs/settings.xml /data/data/com.talkaccess.reader/shared_prefs/settings.xml /data/user_de/0/com.talkaccess.reader/shared_prefs/gestures.xml 2> /dev/null")
+        print("دليل الإعدادات الباقية:", " ".join(re.findall(r'name="[^>]*', kept))[:1500])
         for _ in range(4):
             adb("logcat", "-c")
             longer = tap_and_hold(0.04, 0.1, 2.2)
