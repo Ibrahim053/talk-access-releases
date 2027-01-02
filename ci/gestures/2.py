@@ -748,9 +748,8 @@
         hear(swipe(1, R), 1.5)
         tool("names")
         hear(swipe(1, R), 1.5)
-        # The screen of an extension does not count as an app, so the reader itself is the one before.
-        expect("التطبيق السابق", hear(swipe(4, R), 5), "Talk Access")
-        expect("التطبيق التالي", hear(swipe(4, L), 5), "Settings", "Search")
+        expect("التطبيق السابق", hear(swipe(4, R), 5), "Settings", "Search")
+        expect("التطبيق التالي", hear(swipe(4, L), 5), "Lab", "names")
         hear(tap(4, 2), 4)
         expect("التدريب بأربع أصابع", hear(swipe(4, D), 3), "Voice assistant")
         hear(rub(), 3)
