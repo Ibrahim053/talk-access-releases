@@ -50,4 +50,5 @@ runs:
         path: |
           app.apk
           next.apk
+          lab.apk
           ocr-*.zip

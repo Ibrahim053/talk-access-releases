@@ -159,7 +159,7 @@ ONE_FINGER = [
     ("إصبع لليمين ثم لفوق", swipe(1, R, U), "READ_FROM_CURRENT"),
     ("إصبع لليمين ثم لتحت", swipe(1, R, D), "TA_SCREEN_LIST"),
     ("إصبع لليمين ثم لليسار (3)", swipe(1, R, L), "BACK"),
-    ("إصبع لفوق ثم لليسار", swipe(1, U, L), "TA_EXTENSIONS"),
+    ("إصبع لفوق ثم لليسار", swipe(1, U, L), "NOTHING"),
     ("إصبع لليمين ثم لليسار (4)", swipe(1, R, L), "BACK"),
     ("إصبع لفوق ثم لليمين", swipe(1, U, R), "TA_OPERATIONS"),
     ("إصبع لليمين ثم لليسار (5)", swipe(1, R, L), "BACK"),
@@ -587,8 +587,8 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             return ""
 
         def tool(name):
-            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.reader/com.talkaccess.ext.compat.LuaActivity "
-                "--es path /data/data/com.talkaccess.reader/files/extensions/tools/%s/main.lua" % name)
+            adb("shell", "am start -W -f 0x10008000 -n com.talkaccess.lab/com.talkaccess.ext.compat.LuaActivity "
+                "--es path /data/data/com.talkaccess.lab/files/tools/%s/main.lua" % name)
             time.sleep(8)
 
     if "finger" in sys.argv:
@@ -740,29 +740,6 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
             time.sleep(2)
             print("الكتابة فيه:", " | ".join(heard()))
         adb("shell", "am", "force-stop", "com.ibrahim.whatsappaccess")
-        sys.exit(1 if bad else 0)
-    if "ext" in sys.argv:
-        # ci/test.sh has put the extensions there.
-        def run(name, wait=4):
-            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
-            time.sleep(4)
-            for _ in range(3):
-                hear(swipe(1, R))
-            open_menu()
-            go_to("Extensions", 18)
-            print("الإضافات:", hear(tap(1, 2), 3))
-            found = go_to(name, 30)
-            said = hear(tap(1, 2), wait) if found else ""
-            if not found:
-                # An open list would lie above everything that comes later.
-                adb("shell", "input", "keyevent", "4")
-            return said
-
-        expect("إضافة تنطق وتقرأ الشاشة", run("talker"), "lua says 42")
-        expect("إضافة فيها خطأ", run("broken"), "Error in broken")
-        expect("أداة لها شاشة", run("window", 6), "lua screen")
-        expect("أمر مكتوب", run("order", 6), "order done")
-        expect("إدارة الإضافات", run("Add and manage"), "Extensions")
         sys.exit(1 if bad else 0)
     if "translate" in sys.argv:
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.SETTINGS")
