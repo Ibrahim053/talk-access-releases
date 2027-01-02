@@ -141,6 +141,24 @@
   <string name="shortcut_own">%1$s: %2$s، متغير</string>
   <string name="shortcut_app">بدون وظيفة في القارئ، ويصل المفتاح للتطبيق</string>
   <string name="shortcuts_clear">استعادة الاختصارات الأصلية</string>
+  <string name="watch">نطق تغيّر هذا العنصر، أو إيقاف ذلك</string>
+  <string name="watch_on">سينطق القارئ أي تغيّر في: %1$s</string>
+  <string name="watch_off">توقفت مراقبة العنصر</string>
+  <string name="watch_gone">العنصر الذي تراقبه لم يعد موجودًا</string>
+  <string name="marks">العلامات في الصفحات الطويلة</string>
+  <string name="mark_here">وضع علامة هنا: %1$s</string>
+  <string name="mark_saved">تم حفظ العلامة</string>
+  <string name="mark_go">الانتقال إليها</string>
+  <string name="mark_opens">جارٍ فتح %1$s</string>
+  <string name="mark_lost">العلامة غير موجودة في هذه الصفحة. افتح صفحتها أول: %1$s</string>
+  <string name="marks_none">لا توجد علامات</string>
+  <string name="camera_color">كاشف الألوان، بدون إنترنت</string>
+  <string name="camera_color_off">إيقاف كاشف الألوان</string>
+  <string name="camera_bright">كاشف الضوء، بدون إنترنت</string>
+  <string name="camera_bright_off">إيقاف كاشف الضوء</string>
+  <string name="color_dark">المكان مظلم والألوان ما تبان. شغّل ضوء الكاميرا</string>
+  <string name="color_light">%1$s فاتح</string>
+  <string name="color_deep">%1$s غامق</string>
   <string name="news_of">مستجدات الإصدار %1$s</string>
   <string name="news_said">تحدث توك اكسس إلى الإصدار %1$s. تجد المستجدات في الإشعارات، وفي الإعدادات ضمن التحديثات والنسخة الاحتياطية</string>
   <string name="update_checking">جارٍ البحث عن تحديث</string>
@@ -566,6 +584,30 @@
     <item>كتابة حرف</item>
     <item>تشغيل الشاشة</item>
   </string-array>
+  <string-array name="color_names">
+    <item>أسود</item>
+    <item>رمادي غامق</item>
+    <item>رمادي</item>
+    <item>رمادي فاتح</item>
+    <item>أبيض</item>
+    <item>أحمر</item>
+    <item>برتقالي</item>
+    <item>أصفر</item>
+    <item>أخضر</item>
+    <item>فيروزي</item>
+    <item>أزرق</item>
+    <item>بنفسجي</item>
+    <item>وردي</item>
+    <item>بني</item>
+    <item>بيج</item>
+  </string-array>
+  <string-array name="light_names">
+    <item>مظلم</item>
+    <item>إضاءة خافتة</item>
+    <item>إضاءة عادية</item>
+    <item>إضاءة قوية</item>
+    <item>إضاءة قوية جدًا</item>
+  </string-array>
   <string-array name="key_names">
     <item>المسافة</item>
     <item>الإدخال</item>
@@ -648,6 +690,8 @@
     <item>الإملاء الصوتي</item>
     <item>التصفح الدقيق: تقسيم العنصر إلى أسطر أو كلمات أو أحرف</item>
     <item>استكشاف صورة العنصر بالإصبع</item>
+    <item>نطق تغيّر العنصر أو إيقافه</item>
+    <item>العلامات في الصفحات الطويلة</item>
     <item>بدون وظيفة</item>
   </string-array>
   <string-array name="gesture_names">
