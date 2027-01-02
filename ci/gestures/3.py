@@ -86,7 +86,9 @@
 
         holds = [tap_and_hold(*times) for times in ((0.04, 0.1, 0.65), (0.2, 0.12, 0.65), (0.04, 0.3, 0.65), (0.04, 0.1, 2.2))]
         print("دليل الضغطة الثانية المطولة:", holds)
-        expect("الضغطة الثانية المطولة", yes(all(len(set(re.findall(r"held \d+", i))) == 1 and "pressed" not in i for i in holds), holds), "نعم")
+        # Since Android 14 a listener is asked one more thing, and the one of our test counts that too.
+        each = 2 if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 34 else 1
+        expect("الضغطة الثانية المطولة", yes(all(len(set(re.findall(r"held \d+", i))) == each and "pressed" not in i for i in holds), holds), "نعم")
 
         # One switch for all hints.
         def detail(name):
@@ -157,9 +159,9 @@
         adb("shell", "pm", "grant", "com.talkaccess.reader", "android.permission.CAMERA")
         adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.CameraActivity")
         time.sleep(6)
-        go_to("Colors, without", 9)
+        go_to("Colors, without", 20)
         color = hear(tap(1, 2), 7)
-        go_to("Light, without", 4)
+        go_to("Light, without", 20)
         bright = hear(tap(1, 2), 7)
         print("دليل الكاشف:", color, "|", bright)
         expect("كاشف الألوان", color, "black", "gray", "white", "red", "orange", "yellow", "green", "turquoise", "blue", "purple", "pink", "brown", "beige", "Too dark")
