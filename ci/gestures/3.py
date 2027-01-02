@@ -43,9 +43,9 @@
                 ("نهاية النص", (WIN, DOWN), "End of the text"),
                 ("تحديد لبداية الفقرة", (ALT, SHIFT, UP), "end, selected"),
                 ("نسخ", (WIN, 46), "opied"),
-                ("تحديد الكل", (WIN, 30), "ll"),
+                ("تحديد الكل", (WIN, 30), "whole text is selected"),
                 ("قص", (WIN, 45), "ut"),
-                ("تراجع", (WIN, 44), "ndone"),
+                ("تراجع", (WIN, 44), "Taken back"),
                 ("لصق", (WIN, 47), "asted")):
             said = keys(*pressed)
             print("مفاتيح:", name, "|", said)
