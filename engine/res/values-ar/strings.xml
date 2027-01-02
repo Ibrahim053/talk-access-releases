@@ -145,7 +145,7 @@
   <string name="watch_on">سينطق القارئ أي تغيّر في: %1$s</string>
   <string name="watch_off">توقفت مراقبة العنصر</string>
   <string name="watch_gone">العنصر الذي تراقبه لم يعد موجودًا</string>
-  <string name="marks">العلامات في الصفحات الطويلة</string>
+  <string name="bookmarks">العلامات في الصفحات الطويلة</string>
   <string name="mark_here">وضع علامة هنا: %1$s</string>
   <string name="mark_saved">تم حفظ العلامة</string>
   <string name="mark_go">الانتقال إليها</string>
