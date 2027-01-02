@@ -69,39 +69,12 @@
         expect("التمرير يتوقف", yes("stops" in stop and "Nothing more" in str(last) and not any("tweet of one" in i for i in last), last), "نعم")
         adb("shell", "setprop", "log.tag.TalkAccessWrap", "VERBOSE")
 
-        # Extensions of Jieshuo.
-        def extension(name):
-            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
-            time.sleep(4)
-            go_to(name, 25)
-            hear(tap(1, 2), 3)
-            go_to("Run", 5)
-            return hear(tap(1, 2), 7)
-
-        shot = extension("shot")
-        lacks = extension("lacks")
-        closed = extension("sealed")
-        print("دليل الإضافات:", shot, "|", lacks, "|", closed)
-        expect("صورة للإضافة", shot, "picture ok")
-        expect("اسم الناقص في الإضافة", lacks, "service.flyToMoon")
-        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
-        time.sleep(4)
-        sort = go_to("Sort by", 8)
-        order = [hear(swipe(1, R), 1.5) for _ in range(4)]
-        def open_list():
-            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/com.talkaccess.ext.ui.ExtensionsActivity")
-            time.sleep(4)
-            go_to("Sort by", 8)
-
-        open_list()
-        hear(tap(1, 2), 3)
-        go_to("Name", 6)
-        named = hear(tap(1, 2), 3)
-        open_list()
-        names = [hear(swipe(1, R), 1.5) for _ in range(4)]
-        print("دليل الترتيب:", sort, order, named, names)
-        expect("الترتيب بآخر استخدام", yes("sealed" in order[1] and "lacks" in order[2], order), "نعم")
-        expect("الترتيب بالاسم", yes("broken" in names[1], names), "نعم")
+        # The extensions are gone. An old gesture that ran one is the usual one again.
+        open_menu()
+        first = [hear(swipe(1, R), 1.5) for _ in range(22)]
+        adb("shell", "input", "keyevent", "4")
+        print("دليل القائمة:", first)
+        expect("القائمة بدون إضافات", yes(any("Describe" in i for i in first) and not any("xtension" in i for i in first), first), "نعم")
 
         # A sound pack of Jieshuo.
         adb("push", "ext/jieshuo.spk", "/sdcard/Download/jieshuo.zip")

@@ -8,6 +8,7 @@ if [ "$API" = 0 ]; then
   exit 0
 fi
 PKG=com.talkaccess.reader
+LAB=com.talkaccess.lab
 SERVICE="$PKG/$PKG.ReaderService"
 # الفحص في جزأين، لأن الملف كبير على الرفع
 cat ci/gestures/1.py ci/gestures/3.py ci/gestures/2.py > ci/gestures.py
@@ -131,22 +132,11 @@ locked_start() {
   adb shell locksettings clear --old 1234
 }
 
-put_extensions() {
-  # مجلد التطبيق نفسه، والجوال الافتراضي يسمح للجذر يكتب فيه
-  local home=/data/data/$PKG owner
-  rm -rf ext && mkdir -p ext/plugins/talker ext/plugins/broken ext/tools/window ext/commands
-  cat > ext/plugins/talker/main.lua <<'L'
-local count = #service.getAllTextList()
-print(count > 3 and "lua says " .. (6 * 7) or "few items " .. count)
-L
-  echo 'local x = nil; x.y = 1' > ext/plugins/broken/main.lua
-  cat > ext/tools/window/main.lua <<'L'
-import "android.widget.*"
-local text = TextView(activity)
-text.setText("lua screen")
-activity.setTitle("lua screen")
-activity.setContentView(text)
-L
+put_screens() {
+  # شاشات الفحص في تطبيق الفحص lab.apk، مو في القارئ. والجوال الافتراضي يسمح للجذر يكتب فيه
+  local home=/data/data/$LAB owner
+  adb install -r lab.apk > /dev/null || { echo "error: تطبيق الفحص ما تثبت"; return; }
+  rm -rf ext
   mkdir -p ext/tools/web ext/tools/form ext/tools/finger ext/tools/pages ext/tools/keys ext/tools/names ext/tools/burst ext/tools/spell ext/tools/posts ext/tools/story
   (cd ext && python3 - <<'P'
 import struct, wave, zipfile
@@ -162,17 +152,7 @@ with zipfile.ZipFile("jieshuo.spk", "w") as z:
         z.write("click.wav", name + ".wav")
 P
   )
-  mkdir -p ext/plugins/shot ext/plugins/lacks ext/plugins/sealed ext/tools/feed ext/tools/tweets
-  cat > ext/plugins/shot/main.lua <<'L'
-require "import"
-import "com.nirenr.screencapture.ScreenCaptureListener"
-service.getScreenShot(luajava.createProxy("com.nirenr.screencapture.ScreenCaptureListener", {
-  onScreenCaptureDone = function(bitmap) print(bitmap.getWidth() > 100 and "picture ok" or "small") end,
-  onScreenCaptureError = function(message) print("bad " .. message) end
-}))
-L
-  echo 'service.flyToMoon()' > ext/plugins/lacks/main.lua
-  echo '=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo0NTY3ODk' > ext/plugins/sealed/main.lua
+  mkdir -p ext/tools/feed ext/tools/tweets
   cat > ext/tools/feed/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)
@@ -485,14 +465,13 @@ view.loadDataWithBaseURL("https://example.com/", page, "text/html", "UTF-8", nil
 activity.setTitle("page")
 activity.setContentView(view)
 L
-  printf '%%انطق/order done\n' > ext/commands/order
-  adb shell mkdir -p "$home/files/extensions"
-  adb push ext/plugins ext/tools ext/commands "$home/files/extensions/" > /dev/null
+  adb shell mkdir -p "$home/files"
+  adb push ext/tools "$home/files/" > /dev/null
   # أندرويد 14 غيّر الاسم في هذا التقرير
-  owner=$(adb shell "dumpsys package $PKG" | grep -m1 -oE "(userId|appId)=[0-9]+" | cut -d= -f2)
+  owner=$(adb shell "dumpsys package $LAB" | grep -m1 -oE "(userId|appId)=[0-9]+" | cut -d= -f2)
   [ -n "$owner" ] || echo "ما انعرف رقم التطبيق"
   adb shell "chown -R $owner:$owner $home/files; chmod -R 700 $home/files; chcon -R \$(ls -Zd $home | tr ' ' '\n' | grep -m1 :object_r:) $home/files"
-  adb shell "ls -lR $home/files/extensions" | head -20
+  adb shell "ls $home/files/tools" | tr '\n' ' '
 }
 
 # آخر نسخة تجريبية من تطبيق واتساب اكسس حق المستخدم، من صفحته العامة
@@ -535,7 +514,7 @@ test_on() {
   local part parts
   parts=$(git log -1 --format=%B | grep -o "\[جزء [a-z ]*\]" | tr -dc 'a-z ')
   if [ -n "$parts" ]; then
-    put_extensions
+    put_screens
     [[ " $parts " != *" apple "* ]] || serve_update
     for part in $parts; do
       timeout 1500 python3 -I ci/gestures.py "أندرويد $api" $part $several || BAD=1
@@ -574,9 +553,7 @@ test_on() {
   if [ "$api" -lt 24 ] || [ "$api" -ge 29 ]; then
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" voice $several || BAD=1
     check "أندرويد $api: المساعد الصوتي"
-    put_extensions
-    timeout 900 python3 -I ci/gestures.py "أندرويد $api" ext $several || BAD=1
-    check "أندرويد $api: الإضافات"
+    put_screens
     timeout 900 python3 -I ci/gestures.py "أندرويد $api" typing $several || BAD=1
     check "أندرويد $api: الكتابة والتدوير"
     if [ "$api" -ge 33 ]; then
