@@ -21,7 +21,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.pm.ResolveInfo;
-import com.talkaccess.ext.ui.ExtensionsActivity;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -304,9 +303,6 @@ public final class MainActivity extends Activity {
   }
 
   private void addTools() {
-    addButton(
-        getString(R.string.extensions),
-        () -> startActivity(new Intent(this, ExtensionsActivity.class)));
     Button gemini = addButton("", null);
     gemini.setText(geminiState());
     gemini.setOnClickListener(view -> askForKey(gemini));

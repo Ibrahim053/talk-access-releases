@@ -20,9 +20,6 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import com.talkaccess.ext.ExtensionManager;
-import com.talkaccess.ext.ExtensionStore;
-import com.talkaccess.ext.ui.ExtensionsActivity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +109,6 @@ final class Menu {
     if (!key.isEmpty()) {
       add(titles, tasks, R.string.label, () -> askName(key));
     }
-    add(titles, tasks, R.string.extensions, () -> main.postDelayed(this::openExtensions, CLOSE_MS));
     if (!spoken.isEmpty()) {
       add(titles, tasks, R.string.last_copy, () -> tell(copyText(spoken)));
       add(titles, tasks, R.string.last_repeat, () -> tell(spoken));
@@ -420,7 +416,7 @@ final class Menu {
                 return;
               }
               android.net.Uri address =
-                  com.talkaccess.ext.ui.SharedFiles.address(service, file);
+                  SharedFiles.address(service, file);
               Intent send =
                   new Intent(Intent.ACTION_SEND)
                       .setType("application/vnd.android.package-archive")
@@ -668,38 +664,6 @@ final class Menu {
       result.append(c);
     }
     return result.toString().trim();
-  }
-
-  // ---------------------------------------------------------------- extensions
-
-  /** The extensions and commands, and below them the screen where they are added. */
-  void openExtensions() {
-    ExtensionManager extensions = ExtensionManager.get();
-    if (extensions == null || isLocked()) {
-      return;
-    }
-    List<String> titles = new ArrayList<>();
-    List<Runnable> tasks = new ArrayList<>();
-    for (ExtensionStore.Kind kind : ExtensionStore.Kind.values()) {
-      if (kind == ExtensionStore.Kind.VOICE) {
-        // These wait for a sentence.
-        continue;
-      }
-      for (String name : extensions.names(kind)) {
-        titles.add(name);
-        tasks.add(
-            () ->
-                main.postDelayed(
-                    () -> extensions.run(kind, name, extensions.host().focus()), 2 * CLOSE_MS));
-      }
-    }
-    add(titles, tasks, R.string.extensions_manage,
-        () -> open(new Intent(service, ExtensionsActivity.class)));
-    show(
-        builder(R.string.extensions)
-            .setItems(
-                titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
-            .setNegativeButton(R.string.close, null));
   }
 
   // ---------------------------------------------------------------- text in pictures
