@@ -256,6 +256,7 @@
   <string name="marks_all">كل العلامات بأسمائها</string>
   <string name="say_kinds">نطق نوع العنصر، مثل زر</string>
   <string name="say_rows">نطق رقم الصف في القوائم</string>
+  <string name="no_hints">تعطيل جميع تلميحات الاستخدام</string>
   <string name="say_hints">نطق تلميحات الاستخدام</string>
   <string name="say_capitals">نطق كلمة كبير قبل الحرف الإنجليزي الكبير</string>
   <string name="say_phonetic">نطق كلمة تبدأ بالحرف عند التوقف عليه</string>
