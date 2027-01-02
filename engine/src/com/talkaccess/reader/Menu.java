@@ -95,7 +95,7 @@ final class Menu {
       add(titles, tasks, R.string.ocr, this::showOcr);
     }
     add(titles, tasks, R.string.describe, this::showDescribe);
-    add(titles, tasks, R.string.marks,
+    add(titles, tasks, R.string.bookmarks,
         () -> main.postDelayed(() -> service.perform(Gesture.MARKS), 2 * CLOSE_MS));
     add(titles, tasks, R.string.watch,
         () -> main.postDelayed(() -> service.perform(Gesture.WATCH), 2 * CLOSE_MS));
@@ -703,7 +703,7 @@ final class Menu {
       return;
     }
     show(
-        builder(R.string.marks)
+        builder(R.string.bookmarks)
             .setItems(
                 titles.toArray(new String[0]), (window, which) -> main.post(tasks.get(which)))
             .setNegativeButton(R.string.close, null));
@@ -711,7 +711,7 @@ final class Menu {
 
   private void showMark(Bookmarks marks, Bookmarks.Mark mark) {
     show(
-        builder(R.string.marks)
+        builder(R.string.bookmarks)
             .setItems(
                 new String[] {
                   service.getString(R.string.mark_go), service.getString(R.string.delete)
