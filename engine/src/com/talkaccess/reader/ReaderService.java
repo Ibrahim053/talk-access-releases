@@ -320,6 +320,7 @@ public final class ReaderService extends AccessibilityService {
     speaker = new Speaker(this);
     second = new SecondVoice(this, speaker);
     engine = new Engine(this, speaker, second);
+    editKeys = new EditKeys(this, engine, speaker);
     Labels.load(this);
     curtain = new Curtain(this);
     upright = new Upright(this);
@@ -502,9 +503,39 @@ public final class ReaderService extends AccessibilityService {
       }
       return true;
     }
-    if (down && (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT)) {
-      hush();
+    if (code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_CTRL_RIGHT) {
+      onCtrl(event, down);
       return false;
+    }
+    ctrlAt = 0;
+    if (code == KeyEvent.KEYCODE_META_LEFT || code == KeyEvent.KEYCODE_META_RIGHT) {
+      // Android opens something when it sees this key alone. It was part of a shortcut.
+      boolean part = !down && metaUsed;
+      metaUsed = false;
+      return part;
+    }
+    boolean likeIphone = settings.layout == Settings.LIKE_IPHONE;
+    if (likeIphone && engine.isInText() && !Keys.isQuick() && EditKeys.isFor(event)) {
+      metaUsed = event.isMetaPressed();
+      if (down) {
+        KeyEvent pressed = new KeyEvent(event);
+        EditKeys keys = editKeys;
+        engine.onGesture(
+            () -> {
+              Gesture usual = keys.run(pressed) ? null : Keys.find(pressed);
+              if (usual != null) {
+                main.post(() -> perform(usual));
+              }
+            });
+      }
+      return true;
+    }
+    if (likeIphone && code == KeyEvent.KEYCODE_ESCAPE && event.hasNoModifiers()
+        && !engine.isInText()) {
+      if (down && event.getRepeatCount() == 0) {
+        arrows.perform(Gesture.BACK);
+      }
+      return true;
     }
     if (event.isCtrlPressed() && event.isAltPressed() && code == KeyEvent.KEYCODE_Q) {
       if (down && event.getRepeatCount() == 0) {
@@ -544,6 +575,29 @@ public final class ReaderService extends AccessibilityService {
       perform(action);
     }
     return true;
+  }
+
+  private EditKeys editKeys;
+
+  /** When Ctrl went down, or 0 as soon as another key belongs to it. */
+  private long ctrlAt;
+
+  private boolean metaUsed;
+
+  /** Ctrl alone stops the speech, and the next time it goes on. */
+  private void onCtrl(KeyEvent event, boolean down) {
+    if (!down) {
+      if (ctrlAt != 0 && event.getEventTime() - ctrlAt < 500) {
+        arrows.perform(Gesture.PAUSE);
+      }
+      ctrlAt = 0;
+    } else if (event.getRepeatCount() == 0) {
+      boolean alone = (event.getMetaState()
+          & (KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON | KeyEvent.META_META_ON)) == 0;
+      ctrlAt = alone ? event.getEventTime() : 0;
+      engine.onFinger();
+      second.stop();
+    }
   }
 
   private final Keys.Pair arrows =
