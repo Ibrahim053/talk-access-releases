@@ -145,7 +145,7 @@
   <string name="watch_on">It is said when this changes: %1$s</string>
   <string name="watch_off">The item is not watched any more</string>
   <string name="watch_gone">The watched item is gone</string>
-  <string name="marks">Marks in long pages</string>
+  <string name="bookmarks">Marks in long pages</string>
   <string name="mark_here">Mark this place: %1$s</string>
   <string name="mark_saved">The place is marked</string>
   <string name="mark_go">Go there</string>
