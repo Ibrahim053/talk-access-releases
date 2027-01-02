@@ -35,6 +35,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   static final String ROWS = "say_rows";
   static final String HINTS = "say_hints";
 
+  /** No hints at all, whatever else is chosen, and also not the ones that apps write. */
+  static final String NO_HINTS = "no_hints";
+
   /** Whether an item with actions of its own says so. */
   static final String ACTIONS = "say_actions";
 
@@ -126,6 +129,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
   volatile boolean kinds;
   volatile boolean rows;
   volatile boolean hints;
+  volatile boolean noHints;
   volatile boolean sayActions;
   volatile boolean noticeSound;
   volatile boolean capitals;
@@ -227,8 +231,9 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
     sayTime = choice(SAY_TIME, 5);
     kinds = isOn(KINDS);
     rows = isOn(ROWS);
-    hints = isOn(HINTS);
-    sayActions = isOn(ACTIONS);
+    noHints = isOn(NO_HINTS);
+    hints = isOn(HINTS) && !noHints;
+    sayActions = isOn(ACTIONS) && !noHints;
     noticeSound = isOn(NOTICE_SOUND);
     capitals = isOn(CAPITALS);
     phonetic = isOn(PHONETIC);
@@ -398,7 +403,7 @@ final class Settings implements SharedPreferences.OnSharedPreferenceChangeListen
         !key.equals(ROWS) && !key.equals(HINTS) && !key.equals(COVER) && !key.equals(SHAKE)
             && !key.equals(VIBRATE) && !key.equals(BY_SCRIPT) && !key.equals(GROUPED)
             && !key.equals(CAPTIONS) && !key.equals(WRAP) && !key.equals(TESTS)
-            && !key.equals(BIG_FRAME);
+            && !key.equals(BIG_FRAME) && !key.equals(NO_HINTS);
     try {
       return stored.getBoolean(read(key), usual);
     } catch (ClassCastException e) {

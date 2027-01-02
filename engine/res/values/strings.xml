@@ -256,6 +256,7 @@
   <string name="marks_all">all by name</string>
   <string name="say_kinds">Kind of the item, such as button</string>
   <string name="say_rows">Number of the row in a list</string>
+  <string name="no_hints">Turn off all usage hints</string>
   <string name="say_hints">What you can do with the item</string>
   <string name="say_capitals">Say capital before a capital letter</string>
   <string name="say_phonetic">A word for the letter when you wait on it</string>
