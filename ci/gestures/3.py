@@ -86,7 +86,7 @@
 
         holds = [tap_and_hold(*times) for times in ((0.04, 0.1, 0.65), (0.2, 0.12, 0.65), (0.04, 0.3, 0.65), (0.04, 0.1, 2.2))]
         print("دليل الضغطة الثانية المطولة:", holds)
-        expect("الضغطة الثانية المطولة", yes(all("held" in i and "pressed" not in i for i in holds), holds), "نعم")
+        expect("الضغطة الثانية المطولة", yes(all(len(set(re.findall(r"held \d+", i))) == 1 and "pressed" not in i for i in holds), holds), "نعم")
 
         # One switch for all hints.
         def detail(name):
@@ -145,6 +145,12 @@
         above = to_mark()
         print("دليل العلامات:", offered, "|", kept, "|", below, "|", above)
         expect("حفظ علامة", str(kept), "marked")
+        # After the menu was only closed, the reader is still where it was.
+        open_menu()
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(3)
+        after = hear(swipe(1, R), 2)
+        expect("المكان بعد إغلاق القائمة", after, "line 32 of")
         expect("الرجوع للعلامة", yes("line 31 of" in below[-1] and "line 31 of" in above[-1], [below, above]), "نعم")
 
         # The camera without the internet.

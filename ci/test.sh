@@ -368,7 +368,7 @@ local button = ImageButton(activity)
 button.setMinimumHeight(300)
 button.setTooltipText("tip name")
 button.onClick = function(view) view.announceForAccessibility("pressed") end
-button.onLongClick = function(view) view.announceForAccessibility("held") return true end
+button.onLongClick = function(view) holds = (holds or 0) + 1 view.announceForAccessibility("held " .. holds) return true end
 rows.addView(button)
 local row = LinearLayout(activity)
 row.onLongClick = function(view) view.announceForAccessibility("row is held") return true end
