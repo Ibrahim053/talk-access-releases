@@ -152,7 +152,39 @@ with zipfile.ZipFile("jieshuo.spk", "w") as z:
         z.write("click.wav", name + ".wav")
 P
   )
-  mkdir -p ext/tools/feed ext/tools/tweets
+  mkdir -p ext/tools/feed ext/tools/tweets ext/tools/ticking ext/tools/long
+  cat > ext/tools/ticking/main.lua <<'L'
+import "android.widget.*"
+import "android.os.Handler"
+local rows = LinearLayout(activity)
+rows.setOrientation(1)
+local count = TextView(activity)
+count.setText("price 1")
+rows.addView(count)
+for i = 1, 4 do
+  local row = TextView(activity)
+  row.setText("quiet row " .. i)
+  rows.addView(row)
+end
+activity.setTitle("ticking")
+activity.setContentView(rows)
+local n = 1
+local function tick()
+  n = n + 1
+  count.setText("price " .. n)
+  task(6000, tick)
+end
+task(6000, tick)
+L
+  cat > ext/tools/long/main.lua <<'L'
+import "android.widget.*"
+local lines = {}
+for i = 1, 150 do lines[i] = "line " .. i .. " of the story" end
+local list = ListView(activity)
+list.setAdapter(ArrayAdapter(activity, 17367043, lines))
+activity.setTitle("long")
+activity.setContentView(list)
+L
   cat > ext/tools/feed/main.lua <<'L'
 import "android.widget.*"
 local rows = LinearLayout(activity)

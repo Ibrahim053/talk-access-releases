@@ -76,6 +76,62 @@
         print("دليل القائمة:", first)
         expect("القائمة بدون إضافات", yes(any("Describe" in i for i in first) and not any("xtension" in i for i in first), first), "نعم")
 
+        # An item that is watched speaks when it changes.
+        def from_menu(name):
+            open_menu()
+            there = go_to(name, 25)
+            return there and hear(tap(1, 2), 4)
+
+        tool("ticking")
+        go_to("price", 6)
+        started = from_menu("Say when this item changes")
+        away = hear(swipe(1, R), 1.5)
+        adb("logcat", "-c")
+        time.sleep(14)
+        told = heard()
+        ended = from_menu("Say when this item changes")
+        adb("logcat", "-c")
+        time.sleep(10)
+        silent = heard()
+        print("دليل المراقبة:", started, "|", away, "|", told, "|", ended, "|", silent)
+        expect("مراقبة عنصر", yes("price" in str(started) and len([t for t in told if t.startswith("price")]) >= 2, told), "نعم")
+        expect("إيقاف المراقبة", yes("not watched" in str(ended) and "price" not in str(silent), [ended, silent]), "نعم")
+
+        # A mark in a long list, and back to it from above and from below.
+        tool("long")
+        go_to("line 30 of", 34)
+        offered = from_menu("Marks in long pages")
+        kept = hear(tap(1, 2), 3) if "Mark this place" in str(offered) else go_to("Mark this place", 3) and hear(tap(1, 2), 3)
+        hear(swipe(1, D, U), 4)
+
+        def to_mark():
+            from_menu("Marks in long pages")
+            row = go_to("line 30 of the story, ", 5)
+            hear(tap(1, 2), 3)
+            go_to("Go there", 3)
+            hear(tap(1, 2), 25)
+            return row, hear(swipe(1, R), 2)
+
+        below = to_mark()
+        hear(swipe(1, U, D), 6)
+        above = to_mark()
+        print("دليل العلامات:", offered, "|", kept, "|", below, "|", above)
+        expect("حفظ علامة", str(kept), "marked")
+        expect("الرجوع للعلامة", yes("line 31 of" in below[1] and "line 31 of" in above[1], [below, above]), "نعم")
+
+        # The camera without the internet.
+        adb("shell", "pm", "grant", "com.talkaccess.reader", "android.permission.CAMERA")
+        adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.CameraActivity")
+        time.sleep(6)
+        go_to("Colors, without", 9)
+        color = hear(tap(1, 2), 7)
+        go_to("Light, without", 4)
+        bright = hear(tap(1, 2), 7)
+        print("دليل الكاشف:", color, "|", bright)
+        expect("كاشف الألوان", color, "black", "gray", "white", "red", "orange", "yellow", "green", "turquoise", "blue", "purple", "pink", "brown", "beige", "Too dark")
+        expect("كاشف الضوء", bright, "| dark", "dim light", "normal light", "bright", "dark |")
+        adb("shell", "input", "keyevent", "3")
+
         # A sound pack of Jieshuo.
         adb("push", "ext/jieshuo.spk", "/sdcard/Download/jieshuo.zip")
         adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/jieshuo.zip")
