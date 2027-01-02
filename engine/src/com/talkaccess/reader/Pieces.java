@@ -183,7 +183,7 @@ final class Pieces {
   }
 
   /** How far down each letter is on the screen, or null when the app does not tell. */
-  private static int[] rows(AccessibilityNodeInfo node, int length) {
+  static int[] rows(AccessibilityNodeInfo node, int length) {
     String key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY;
     if (length == 0 || !node.getAvailableExtraData().contains(key)) {
       return null;

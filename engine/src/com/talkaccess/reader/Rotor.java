@@ -873,7 +873,7 @@ final class Rotor {
     return from <= 0 ? from : text.offsetByCodePoints(from, -1);
   }
 
-  private static int word(String text, int from, boolean forward) {
+  static int word(String text, int from, boolean forward) {
     int place = from;
     if (forward) {
       while (place < text.length() && Character.isWhitespace(text.charAt(place))) {
