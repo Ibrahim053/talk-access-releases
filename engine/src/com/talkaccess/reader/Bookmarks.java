@@ -126,8 +126,17 @@ final class Bookmarks {
   // ---------------------------------------------------------------- where the reader is
 
   void ask(Listener listener) {
+    ask(listener, 8);
+  }
+
+  /** After the menu has closed, Android needs a moment to give the item back. */
+  private void ask(Listener listener, int tries) {
     engine.post(
         () -> {
+          if (tries > 0 && engine.here() == null) {
+            main.postDelayed(() -> ask(listener, tries - 1), 250);
+            return;
+          }
           String text = engine.itemText();
           AccessibilityNodeInfo root = engine.root();
           String app = root == null ? "" : String.valueOf(root.getPackageName());

@@ -182,6 +182,12 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     if (state == TouchInteractionController.STATE_CLEAR && touches.isTouched()) {
       touches.reset();
     }
+    if (state == TouchInteractionController.STATE_CLEAR && lookedFrom > 0) {
+      long from = lookedFrom;
+      lookedFrom = 0;
+      guard(() -> touches.lookedShortly(
+          from, SystemClock.uptimeMillis(), lastX / perCm, lastY / perCm));
+    }
   }
 
   /** Whether the fingers are ours now, and Android does nothing with them. */
@@ -228,6 +234,8 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
         measure();
         owner.onFirstFinger();
         touches.reset();
+        endStay();
+        lookedFrom = 0;
         sliding = false;
         onKeys = false;
         if (owner.isWriting()) {
@@ -249,6 +257,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       case MotionEvent.ACTION_POINTER_DOWN:
         onKeys = false;
         main.removeCallbacks(appKeys);
+        endStay();
         down(event, index, time);
         break;
       case MotionEvent.ACTION_MOVE:
@@ -265,9 +274,15 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       case MotionEvent.ACTION_UP:
         main.removeCallbacks(appKeys);
         touches.up(event.getPointerId(index), time);
+        Runnable lifted = onLifted;
+        endStay();
+        if (lifted != null) {
+          lifted.run();
+        }
         break;
       case MotionEvent.ACTION_CANCEL:
         touches.cancel();
+        endStay();
         break;
       default:
         break;
@@ -431,6 +446,42 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
     return y < EDGE_CM * perCm || y > height - EDGE_CM * perCm;
   }
 
+  /**
+   * Waits until the finger has stayed for this time. An app that gets it only for a moment takes it
+   * for a tap. When the finger was lifted before, the other task does the long press.
+   */
+  void whenHeld(long time, Runnable stays, Runnable lifted) {
+    if (!isHeld()) {
+      lifted.run();
+      return;
+    }
+    onLifted = lifted;
+    onStay = stays;
+    main.postDelayed(stay, Math.max(1, touches.began() + time - SystemClock.uptimeMillis()));
+  }
+
+  private Runnable onLifted;
+  private Runnable onStay;
+  private final Runnable stay =
+      () -> {
+        Runnable task = onStay;
+        endStay();
+        if (task != null) {
+          task.run();
+        }
+      };
+
+  private void endStay() {
+    main.removeCallbacks(stay);
+    onStay = null;
+    onLifted = null;
+  }
+
+  private boolean isHeld() {
+    return started && touches.isTouched()
+        && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING;
+  }
+
   /** The next touch goes to the app as it is. */
   void passNext() {
     passNext = true;
@@ -438,8 +489,7 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
 
   /** The finger is still on the screen after a double tap. From now on the app feels it. */
   void passHold(Rect item) {
-    if (started && touches.isTouched()
-        && controller.getState() == TouchInteractionController.STATE_TOUCH_INTERACTING) {
+    if (isHeld()) {
       touches.reset();
       if (item.contains(lastX, lastY)) {
         // The finger is on the item already, so nothing has to be moved to it.
@@ -546,9 +596,13 @@ final class Fingers implements TouchInteractionController.Callback, Touches.List
       return;
     }
     if (isOurs()) {
+      lookedFrom = touches.began();
       controller.requestTouchExploration();
     }
   }
+
+  /** When the finger has landed that looks around now, or 0. */
+  private long lookedFrom;
 
   @Override
   public void onDrag(int pointer) {

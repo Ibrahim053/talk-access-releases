@@ -16,11 +16,11 @@ public final class ReadingActivity extends ListActivity {
   private static final int[] MARKS = {R.string.marks_voice, R.string.marks_some, R.string.marks_all};
 
   private static final String[] KEYS = {
-    Settings.KINDS, Settings.ROWS, Settings.HINTS, Settings.ACTIONS, Settings.CAPITALS, Settings.PHONETIC,
+    Settings.NO_HINTS, Settings.KINDS, Settings.ROWS, Settings.HINTS, Settings.ACTIONS, Settings.CAPITALS, Settings.PHONETIC,
     Settings.SKIP_NAMELESS
   };
   private static final int[] TITLES = {
-    R.string.say_kinds, R.string.say_rows, R.string.say_hints, R.string.say_actions,
+    R.string.no_hints, R.string.say_kinds, R.string.say_rows, R.string.say_hints, R.string.say_actions,
     R.string.say_capitals,
     R.string.say_phonetic, R.string.skip_nameless
   };

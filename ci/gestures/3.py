@@ -76,6 +76,34 @@
         print("دليل القائمة:", first)
         expect("القائمة بدون إضافات", yes(any("Describe" in i for i in first) and not any("xtension" in i for i in first), first), "نعم")
 
+        # A tap, and then a second one that is held: also with a slow hand.
+        tool("names")
+        go_to("tip name", 6)
+
+        def tap_and_hold(first, between, hold):
+            steps = [(frame(fingers(1), "down"), first), (frame(fingers(1), "up"), between)]
+            return hear(steps + [(frame(fingers(1), "down"), hold), (frame(fingers(1), "up"), 0)], 3)
+
+        holds = [tap_and_hold(*times) for times in ((0.04, 0.1, 0.65), (0.2, 0.12, 0.65), (0.04, 0.3, 0.65), (0.04, 0.1, 2.2))]
+        print("دليل الضغطة الثانية المطولة:", holds)
+        expect("الضغطة الثانية المطولة", yes(all("held" in i and "pressed" not in i for i in holds), holds), "نعم")
+
+        # One switch for all hints.
+        def detail(name):
+            adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", "com.talkaccess.reader/.ReadingActivity")
+            time.sleep(4)
+            go_to(name, 12)
+            return hear(tap(1, 2), 3)
+
+        detail("What you can do")
+        loud = hear(swipe(1, R), 2)
+        off = detail("Turn off all usage hints")
+        calm = hear(swipe(1, R), 2)
+        print("دليل التلميحات:", loud, "|", off, "|", calm)
+        expect("تعطيل كل التلميحات", yes("double tap" in loud and ": on" in off and calm and "double tap" not in calm, [loud, off, calm]), "نعم")
+        detail("Turn off all usage hints")
+        detail("What you can do")
+
         # An item that is watched speaks when it changes.
         def from_menu(name):
             open_menu()
@@ -101,23 +129,23 @@
         tool("long")
         go_to("line 30 of", 34)
         offered = from_menu("Marks in long pages")
-        kept = hear(tap(1, 2), 3) if "Mark this place" in str(offered) else go_to("Mark this place", 3) and hear(tap(1, 2), 3)
+        kept = go_to("Mark this place", 4) and hear(tap(1, 2), 3)
         hear(swipe(1, D, U), 4)
 
         def to_mark():
             from_menu("Marks in long pages")
-            row = go_to("line 30 of the story, ", 5)
+            row = go_to("line 30 of the story, long", 5)
             hear(tap(1, 2), 3)
-            go_to("Go there", 3)
-            hear(tap(1, 2), 25)
-            return row, hear(swipe(1, R), 2)
+            go = go_to("Go there", 3)
+            went = hear(tap(1, 2), 25)
+            return [row, go, went[-200:], hear(swipe(1, R), 2)]
 
         below = to_mark()
         hear(swipe(1, U, D), 6)
         above = to_mark()
         print("دليل العلامات:", offered, "|", kept, "|", below, "|", above)
         expect("حفظ علامة", str(kept), "marked")
-        expect("الرجوع للعلامة", yes("line 31 of" in below[1] and "line 31 of" in above[1], [below, above]), "نعم")
+        expect("الرجوع للعلامة", yes("line 31 of" in below[-1] and "line 31 of" in above[-1], [below, above]), "نعم")
 
         # The camera without the internet.
         adb("shell", "pm", "grant", "com.talkaccess.reader", "android.permission.CAMERA")
