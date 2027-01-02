@@ -501,7 +501,11 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
                 item = hear(swipe(1, R), 1)
                 if "Check for updates" in item or "The update failed" in item:
                     break
-        expect("لقى النسخة", press("newest", "too old", "failed", "ready"), "Version 9.9 is ready")
+        # The reader looks by itself as well, and then the button is ready without a press.
+        time.sleep(3)
+        hear(swipe(1, R), 2)
+        now = hear(swipe(1, L), 2)
+        expect("لقى النسخة", now if "is ready" in now else press("newest", "too old", "failed", "ready"), "Version 9.9 is ready")
         coming = go_to("What is new in version 9.9", 4)
         hear(tap(1, 2), 4)
         shown = [hear(swipe(1, R), 1.5) for _ in range(3)]

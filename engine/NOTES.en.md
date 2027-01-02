@@ -7,6 +7,11 @@ What is new in Talk Access 1.3.
 - Watch an item: choose it in the menu and go somewhere else on the screen. You hear each change of a price or a counter.
 - Marks in long pages: keep your place in an article or a list, and go back to it later from the menu. In a browser the page is opened when it is closed.
 - Colors and light in the camera screen, without the internet and without a key. A higher tone means more light.
+- One switch turns off all usage hints, also the ones that apps write into the names of their items. In the settings for what is spoken.
+
+## Fixes
+
+- A tap and then a second tap that is held works reliably: also with a slow hand, and lifting the finger early no longer opens the item.
 
 ## Notes
 
