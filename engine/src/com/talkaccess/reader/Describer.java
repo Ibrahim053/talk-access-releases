@@ -15,7 +15,6 @@ import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.view.Display;
-import com.talkaccess.ext.ui.SharedFiles;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
