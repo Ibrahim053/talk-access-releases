@@ -83,6 +83,15 @@ final class Touches {
   private static final long FAST_MS = 300;
   private static final long LONGEST_SWIPE_MS = 600;
 
+  /** A hand that wants to hold the second tap often comes back later than for two quick taps. */
+  private static final long LATE_HOLD_MS = 480;
+
+  /** A first tap may be so long that the reader looks around already. */
+  private static final long LONG_TAP_MS = 340;
+
+  /** The second tap of one finger comes near the first one. */
+  private static final float NEAR = 2;
+
   private static final float START = 0.75f;
 
   /** A tapping hand slips a little. */
@@ -205,6 +214,15 @@ final class Touches {
   private float tapX;
   private float tapY;
 
+  /** When one finger has tapped once, also after the time for a second tap is over. */
+  private long singleAt;
+
+  /** This finger came late after a tap, and can only hold the item or look around. */
+  private boolean late;
+
+  /** The item under the long tap was spoken already. */
+  private boolean heard;
+
   Touches(Listener listener) {
     this.listener = listener;
   }
@@ -238,9 +256,11 @@ final class Touches {
 
   void down(int id, float x, float y, long time) {
     if (fingers.isEmpty()) {
-      if (taps > 0 && time - tapped > pause()) {
+      if (taps > 0 && (time - tapped > pause() || heard && !isNear(x, y))) {
         endTaps();
       }
+      late = taps == 0 && singleAt > 0 && time - singleAt <= LATE_HOLD_MS && isNear(x, y);
+      singleAt = 0;
       mode = Mode.WAITING;
       writing = listener.isWriting();
       line.clear();
@@ -278,6 +298,32 @@ final class Touches {
     }
     lastProgress = time;
     add(time);
+  }
+
+  private boolean isNear(float x, float y) {
+    return Math.hypot(x - tapX, y - tapY) <= NEAR;
+  }
+
+  /**
+   * A finger that began to look around was lifted soon after it, so it was a slow tap. Android has
+   * said the item under it already.
+   */
+  void lookedShortly(long from, long time, float x, float y) {
+    if (!fingers.isEmpty() || time - from > LONG_TAP_MS) {
+      return;
+    }
+    taps = 1;
+    tapFingers = 1;
+    most = 1;
+    tapped = time;
+    tapX = x;
+    tapY = y;
+    heard = true;
+    listener.later(pause());
+  }
+
+  long began() {
+    return began;
   }
 
   void move(int id, float x, float y) {
@@ -412,11 +458,12 @@ final class Touches {
       return;
     }
     float way = distance();
-    if (taps == 1 && tapFingers == 1) {
+    if (late || taps == 1 && tapFingers == 1) {
       if (way > START) {
         explore();
       } else if (held >= HOLD_ONE_MS) {
         taps = 0;
+        heard = false;
         mode = Mode.OVER;
         gesture(AccessibilityService.GESTURE_DOUBLE_TAP_AND_HOLD);
       }
@@ -704,10 +751,15 @@ final class Touches {
 
   private void endTaps() {
     int count = taps;
+    boolean known = heard;
     taps = 0;
+    heard = false;
     if (tapFingers == 1) {
       if (count == 1) {
-        listener.onTap(tapX, tapY);
+        singleAt = tapped;
+        if (!known) {
+          listener.onTap(tapX, tapY);
+        }
       } else {
         gesture(count == 2 ? AccessibilityService.GESTURE_DOUBLE_TAP : ONE_FINGER_THREE_TAPS);
       }

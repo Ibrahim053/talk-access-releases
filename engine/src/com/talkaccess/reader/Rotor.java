@@ -577,7 +577,8 @@ final class Rotor {
     head = Math.max(0, item.getTextSelectionEnd());
     anchor = on ? head : -1;
     speaker.play(Sounds.CLICK);
-    speaker.say(context.getString(on ? R.string.selecting : R.string.selecting_end), true);
+    int text = Settings.get(context).noHints ? R.string.rotor_select : R.string.selecting;
+    speaker.say(context.getString(on ? text : R.string.selecting_end), true);
   }
 
   /** How much a swipe selects, like in the text selection of the iPhone. The last one is all. */

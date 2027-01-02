@@ -19,7 +19,8 @@ final class Marks {
   private Marks() {}
 
   /** Puts the names of the marks into the text. 0: none, 1: some, 2: all. */
-  static String name(Context context, String text, int level) {
+  static String name(Context context, String given, int level) {
+    String text = Settings.get(context).noHints ? Hints.without(given) : given;
     if (level == 0 || text.isEmpty()) {
       return text;
     }
