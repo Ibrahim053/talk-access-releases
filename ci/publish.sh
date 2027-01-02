@@ -9,6 +9,8 @@ done
 BUILD="$1"; NAME="$2"; BUILT="$3"; TESTED="$4"; SIGNED="$5"; ALL="$6"
 {
   cat engine/NOTES.md
+  # التطبيق يعرض الجزء اللي بلغة الجوال
+  echo; echo "<!-- en -->"; echo; cat engine/NOTES.en.md
   echo; echo "### نتيجة الاختبار الآلي"
   cat logs/*.txt 2> /dev/null | grep -E "^(سليم|error|السرعة|الذاكرة|إيماءات)" | grep -v "الإيماءة:" | sed 's/^/- /' | cut -c1-200
 } > notes.md

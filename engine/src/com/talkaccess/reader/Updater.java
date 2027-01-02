@@ -85,6 +85,7 @@ final class Updater {
   private int build;
   private String name = "";
   private String address = "";
+  private String news = "";
   private long size;
   private int percent;
   private String error = "";
@@ -193,6 +194,11 @@ final class Updater {
     stored.edit().putLong("next", System.currentTimeMillis() + time).apply();
   }
 
+  /** What is new in the version that was found, or an empty text. */
+  String news() {
+    return build > Errors.version(context) ? news : "";
+  }
+
   /** What people call the new version. */
   String name() {
     return name;
@@ -219,6 +225,7 @@ final class Updater {
                     build = best.optInt("build");
                     name = best.optString("name");
                     address = best.optString("address");
+                    news = best.optString("news");
                     size = best.optLong("size");
                     set(Stage.FOUND);
                     long now = System.currentTimeMillis();
@@ -308,6 +315,7 @@ final class Updater {
               new JSONObject()
                   .put("build", build)
                   .put("name", nameOf(release, build))
+                  .put("news", NewsActivity.of(release.optString("body")))
                   .put("address", file.getString("browser_download_url"))
                   .put("size", file.getLong("size"));
         }

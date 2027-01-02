@@ -291,6 +291,9 @@ public final class MainActivity extends Activity {
     addSwitch(Settings.CAPITALS, R.string.say_capitals);
     addSwitch(Settings.SHAKE_UNDO, R.string.shake_undo);
     addButton(
+        getString(R.string.shortcuts),
+        () -> startActivity(new Intent(this, ShortcutActivity.class)));
+    addButton(
         getString(R.string.braille),
         () -> open(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)));
   }
@@ -363,18 +366,35 @@ public final class MainActivity extends Activity {
 
   private void addUpdates() {
     update = addButton("", this::pressUpdate);
+    // Before he installs it, the user can hear what it brings.
+    Button coming =
+        addButton(
+            "",
+            () -> startActivity(
+                NewsActivity.open(this, Updater.get(this).name(), Updater.get(this).news())));
+    showComing(coming);
+    addButton(
+        getString(R.string.news_of, Errors.name(this)),
+        () -> startActivity(NewsActivity.open(this, null, null)));
     addSwitch(Settings.AUTO_UPDATE, R.string.update_auto);
     addSwitch(Settings.TESTS, R.string.update_tests);
     updates =
         stage -> {
           String text = Updater.get(this).describe();
           update.setText(text);
+          showComing(coming);
           content.announceForAccessibility(text);
         };
     Updater.get(this).listen(updates);
     addButton(getString(R.string.backup_write), this::askWhereToWrite);
     addButton(getString(R.string.backup_read), this::askWhatToRead);
     addButton(getString(R.string.settings_reset), () -> askReset(false));
+  }
+
+  private void showComing(Button button) {
+    Updater updater = Updater.get(this);
+    button.setText(getString(R.string.news_of, updater.name()));
+    button.setVisibility(updater.news().isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
   }
 
   private void addHelp() {
