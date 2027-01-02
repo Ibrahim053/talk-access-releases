@@ -399,7 +399,7 @@ if "walk" in sys.argv:
         len(set(there)), len(there), twice))
     sys.exit(0 if good else 1)
 # The actions of an item, sliders and typing.
-if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp", "finger", "typing", "iphone", "notes", "apple", "users"} & set(sys.argv):
+if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "ext", "ocr", "locked", "web", "details", "call", "form", "more", "braille", "last", "whatsapp", "finger", "typing", "iphone", "notes", "apple", "users", "board"} & set(sys.argv):
     label, bad = sys.argv[1], 0
 
     def hear(steps, wait=1.5):
@@ -594,7 +594,7 @@ if {"work", "menu", "update", "own", "second", "words", "voice", "translate", "e
         expect("قراءة عنصر", text, place.split(",")[0].split(" ")[0])
         adb("shell", "settings", "delete", "global", "talk_access_test_update")
         sys.exit(1 if bad else 0)
-    if {"web", "form", "finger", "typing", "iphone", "notes", "apple", "users"} & set(sys.argv):
+    if {"web", "form", "finger", "typing", "iphone", "notes", "apple", "users", "board"} & set(sys.argv):
         def rotor(name):
             for _ in range(30):
                 said = hear(swipe(1, R, D))
