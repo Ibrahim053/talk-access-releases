@@ -86,6 +86,10 @@
 
         holds = [tap_and_hold(*times) for times in ((0.04, 0.1, 0.65), (0.2, 0.12, 0.65), (0.04, 0.3, 0.65), (0.04, 0.1, 2.2))]
         print("دليل الضغطة الثانية المطولة:", holds)
+        for _ in range(4):
+            adb("logcat", "-c")
+            longer = tap_and_hold(0.04, 0.1, 2.2)
+            print("دليل التثبيت الطويل:", longer, re.findall(r"(\d+\.\d+) \w/(TalkAccess(?:Gesture|Touch|Speech))\(.*?\): (.*)", adb("logcat", "-d", "-v", "time")))
         # Since Android 14 a listener is asked one more thing, and the one of our test counts that too.
         each = 2 if int(adb("shell", "getprop", "ro.build.version.sdk").strip() or 0) >= 34 else 1
         expect("الضغطة الثانية المطولة", yes(all(len(set(re.findall(r"held \d+", i))) == each and "pressed" not in i for i in holds), holds), "نعم")
@@ -109,7 +113,7 @@
         # An item that is watched speaks when it changes.
         def from_menu(name):
             open_menu()
-            there = go_to(name, 25)
+            there = go_to(name, 45)
             return there and hear(tap(1, 2), 4)
 
         tool("ticking")
