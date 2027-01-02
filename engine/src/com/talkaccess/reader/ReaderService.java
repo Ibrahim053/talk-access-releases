@@ -67,6 +67,11 @@ public final class ReaderService extends AccessibilityService {
   private Engine engine;
   private Menu menu;
   private TextReader textReader;
+  private Watcher watcher;
+  private Bookmarks marks;
+
+  /** Grows with each thing that the user does. */
+  volatile int gestureCount;
   private Curtain curtain;
   private Upright upright;
   private Captions captions;
@@ -294,6 +299,8 @@ public final class ReaderService extends AccessibilityService {
     apps = new Apps(this);
     textReader = new TextReader(this, curtain);
     menu = new Menu(this, speaker, engine, textReader);
+    watcher = new Watcher(this, speaker, engine);
+    marks = new Bookmarks(this, speaker, engine);
     assistant = new Assistant(this, speaker, second, engine);
     AccessibilityServiceInfo info = getServiceInfo();
     if (info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -375,6 +382,8 @@ public final class ReaderService extends AccessibilityService {
     captions.set(false);
     assistant.close();
     textReader.close();
+    watcher.close();
+    marks.close();
     main.removeCallbacks(lookForUpdate);
     Speaker old = speaker;
     speaker = null;
@@ -1231,6 +1240,8 @@ public final class ReaderService extends AccessibilityService {
     }
     if (textReader != null) {
       textReader.close();
+      watcher.close();
+      marks.close();
     }
     if (assistant != null) {
       assistant.close();
@@ -1376,6 +1387,7 @@ public final class ReaderService extends AccessibilityService {
 
   /** Does what a gesture, the menu or a spoken sentence asks for. */
   boolean perform(Gesture action) {
+    gestureCount++;
     if (engine == null || resting || action == Gesture.NOTHING) {
       return true;
     }
@@ -1571,6 +1583,14 @@ public final class ReaderService extends AccessibilityService {
         break;
       case PIECES:
         used.onGesture(used::splitItem);
+        break;
+      case WATCH:
+        used.onGesture(watcher::turn);
+        break;
+      case MARKS:
+        Menu shows = menu;
+        Bookmarks asked = marks;
+        asked.ask(here -> shows.showMarks(asked, here));
         break;
       case READ_ALL:
         used.onGesture(used::readAll);
