@@ -201,50 +201,6 @@
   <string name="translate_wait">Translating</string>
   <string name="translate_failed">The translation failed: %1$s</string>
   <string name="update_restart">Talk Access was updated, but Android did not start it again. Restart the phone, or turn the reader off and on in the accessibility settings</string>
-  <string name="ta_command_new">New command</string>
-  <string name="ta_command_nothing">%1$s did not find where to start</string>
-  <string name="ta_command_steps">Steps, one on each line</string>
-  <string name="ta_command_stopped">The command stopped. This was not found: %1$s</string>
-  <string name="ta_commands">Commands</string>
-  <string name="ta_copied">Copied</string>
-  <string name="ta_crash_copy">Copy the error report</string>
-  <string name="ta_delete">Delete</string>
-  <string name="ta_delete_question">Delete %1$s?</string>
-  <string name="ta_deleted">Deleted</string>
-  <string name="ta_edit">Edit</string>
-  <string name="ta_ext_add">Add files</string>
-  <string name="ta_ext_error">Error in %1$s: %2$s</string>
-  <string name="ta_ext_failed">%1$s could not be opened</string>
-  <string name="ta_ext_help">Add extension files of the Jieshuo reader (ppk, xpk, vpk or lua) and command files. Then run them from the Talk Access menu, by voice or with a gesture.</string>
-  <string name="ta_ext_imported">%1$s was added</string>
-  <string name="ta_ext_install">Install</string>
-  <string name="ta_ext_large">%1$s is too large</string>
-  <string name="ta_ext_last_error">The last error of an extension</string>
-  <string name="ta_ext_locked">%1$s has locked code, so it works only in its original app. Ask its author for the open version.</string>
-  <string name="ta_ext_missing">%1$s is not installed</string>
-  <string name="ta_ext_no_picker">There is no app to choose files with</string>
-  <string name="ta_ext_none">There is nothing here yet</string>
-  <string name="ta_ext_run">Run</string>
-  <string name="ta_ext_unknown">%1$s is not an extension that can run here</string>
-  <string name="ta_ext_warning">An extension can read the screen and tap in your apps. Install it only when you trust its author.</string>
-  <string name="ta_extensions">Extensions</string>
-  <string name="ta_name">Name</string>
-  <string name="ta_plugins">Extensions of the reader</string>
-  <string name="ta_record_not_saved">It was not saved. Check the name.</string>
-  <string name="ta_rename">Rename</string>
-  <string name="ta_rename_failed">This name cannot be used</string>
-  <string name="ta_saved">Saved</string>
-  <string name="ta_share">Share the file</string>
-  <string name="ta_tools">Tools with their own screen</string>
-  <string name="ta_voice_project_code">Code</string>
-  <string name="ta_voice_project_example">local text = tostring(cmd or \"\")\nlocal words = text:match(\"^repeat (.+)$\")\nif words then\n  service.speak(words)\n  return true\nend\nreturn false</string>
-  <string name="ta_voice_project_new">New smart voice command</string>
-  <string name="ta_voice_projects">Smart voice commands</string>
-  <string name="extensions">Extensions</string>
-  <string name="extensions_manage">Add and manage extensions</string>
-  <string name="gesture_runs">Extension %1$s</string>
-  <string name="ext_no_action">Talk Access does not have this action yet</string>
-  <string name="ta_ext_confirm">Install extensions: %1$d?</string>
   <string name="ocr">Read text from pictures</string>
   <string name="ocr_item">Read this item</string>
   <string name="ocr_screen">Read the whole screen</string>
@@ -368,7 +324,7 @@
   <string name="group_gestures">Gestures, touch and rotor</string>
   <string name="group_typing">Typing and braille</string>
   <string name="group_notices">Notifications, time and charger</string>
-  <string name="group_tools">Extensions and permissions</string>
+  <string name="group_tools">Tools and permissions</string>
   <string name="group_updates">Updates and backup</string>
   <string name="group_help">Help and speed test</string>
   <string name="sounds">Sounds while you move</string>
@@ -635,7 +591,6 @@
     <item>Talk Access settings</item>
     <item>Voice assistant</item>
     <item>Translate the item</item>
-    <item>Extensions</item>
     <item>Read from the top</item>
     <item>Previous setting of the rotor</item>
     <item>Read the text in the picture of the item</item>
@@ -745,7 +700,7 @@
     <item>Four fingers right or left: the app before or after this one (Android 13 and newer). Down: the voice assistant</item>
     <item>From the bottom edge up until it buzzes: home. Further, until the second buzz: recent apps</item>
     <item>From the top edge down: quick settings. Further: notifications. Three fingers down on the bar with the time: notifications. Up: quick settings</item>
-    <item>Down then right: the menu with everything. Down then left: the voice assistant. Up then left: the extensions</item>
+    <item>Down then right: the menu with everything. Down then left: the voice assistant.</item>
     <item>Right then left: back. Left then right: recent apps. Left then up: notifications</item>
     <item>Right then up: read from here. Right then down: next setting of the rotor. Up then right: long press</item>
     <item>In a text box, copy, cut, paste and select are in the rotor under Edit. Move two fingers apart: select the whole text. Together: select nothing. Also three fingers one tap and hold: paste. Two taps and hold: cut. Two fingers three taps and hold: add the item to the last copied text. Three fingers three taps and hold: the clipboard</item>
@@ -874,9 +829,4 @@
   <string name="parts_copy">Copy this part</string>
   <string name="parts_copy_from">Copy from here to the end</string>
   <string name="parts_copy_all">Copy all</string>
-  <string name="sort_by">Sort by: %1$s</string>
-  <string name="sort_used">Last used</string>
-  <string name="sort_added">Date of import</string>
-  <string name="sort_name">Name</string>
-  <string name="ext_missing_part">It needs %1$s, which Talk Access does not have yet</string>
 </resources>
