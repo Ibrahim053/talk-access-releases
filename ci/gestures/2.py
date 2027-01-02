@@ -786,7 +786,7 @@
         def choose(*names):
             text = open_menu()
             for name in names:
-                go_to(name, 25)
+                go_to(name, 45)
                 text = hear(tap(1, 2), 3)
             return text
 
